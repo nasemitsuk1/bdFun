@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,11 +52,12 @@ fun FullscreenSeekBar(
     } else {
         0f
     }
+    val latestRatio = rememberUpdatedState(ratio)
     val shown = if (dragRatio >= 0f) dragRatio else ratio
     BoxWithConstraints(
         modifier = modifier
             .height(24.dp)
-            .fullscreenSeekGestures(durationMs, ui, onInteract, onSeek, onScrubStart, onScrubEnd, onLookChanged, onScrubPreview),
+            .fullscreenSeekGestures(durationMs, latestRatio, ui, onInteract, onSeek, onScrubStart, onScrubEnd, onLookChanged, onScrubPreview),
         contentAlignment = Alignment.CenterStart,
     ) {
         FullscreenSeekTrack(maxWidth, shown, durationMs, bufferedMs, pressed || externalPressed, dragLook, externalLook)
@@ -62,7 +65,7 @@ fun FullscreenSeekBar(
 }
 
 private fun Modifier.fullscreenSeekGestures(
-    durationMs: Long, ui: FullscreenSeekBarUiStateHolder,
+    durationMs: Long, latestRatio: State<Float>, ui: FullscreenSeekBarUiStateHolder,
     onInteract: () -> Unit, onSeek: (Long) -> Unit,
     onScrubStart: () -> Unit, onScrubEnd: () -> Unit,
     onLookChanged: (Float) -> Unit, onScrubPreview: (Long) -> Unit,
@@ -71,46 +74,69 @@ private fun Modifier.fullscreenSeekGestures(
     var dragRatio by ui.dragRatio
     var dragLook by ui.dragLook
     return pointerInput(durationMs) {
+        val touchSlop = viewConfiguration.touchSlop
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             pressed = true
             dragLook = 0f
-            onScrubStart()
-            onLookChanged(0f)
-            var lastX = down.position.x
+            val startX = down.position.x
+            var lastX = startX
+            var dragging = false
+            var completedUp = false
+            val anchorRatio = latestRatio.value
             onInteract()
-            if (durationMs > 0) {
-                dragRatio = (down.position.x / size.width).coerceIn(0f, 1f)
-                onScrubPreview((dragRatio * durationMs).toLong())
-            }
-            while (true) {
-                val event = awaitPointerEvent()
-                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) break
-                val dx = change.position.x - lastX
-                if (kotlin.math.abs(dx) > 0.5f) {
-                    dragLook = (dragLook + dx / (size.width * 0.08f))
-                        .coerceIn(-1f, 1f)
-                    onLookChanged(dragLook)
+            try {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) {
+                        completedUp = !change.isConsumed
+                        break
+                    }
+                    val dx = change.position.x - lastX
+                    if (!dragging && kotlin.math.abs(change.position.x - startX) > touchSlop) {
+                        dragging = true
+                        onScrubStart()
+                        onLookChanged(0f)
+                        if (durationMs > 0 && size.width > 0) {
+                            dragRatio = (anchorRatio + (change.position.x - startX) / size.width)
+                                .coerceIn(0f, 1f)
+                            onScrubPreview((dragRatio * durationMs).toLong())
+                        }
+                    } else if (dragging) {
+                        if (kotlin.math.abs(dx) > 0.5f && size.width > 0) {
+                            dragLook = (dragLook + dx / (size.width * 0.08f))
+                                .coerceIn(-1f, 1f)
+                            onLookChanged(dragLook)
+                        }
+                        if (durationMs > 0 && size.width > 0) {
+                            dragRatio = (dragRatio + dx / size.width).coerceIn(0f, 1f)
+                            onScrubPreview((dragRatio * durationMs).toLong())
+                        }
+                    }
+                    lastX = change.position.x
+                    if (dragging) change.consume()
                 }
-                lastX = change.position.x
-                if (durationMs > 0) {
-                    dragRatio = (change.position.x / size.width).coerceIn(0f, 1f)
-                    onScrubPreview((dragRatio * durationMs).toLong())
+                if (completedUp && durationMs > 0 && size.width > 0) {
+                    val targetRatio = if (dragging && dragRatio >= 0f) {
+                        dragRatio
+                    } else {
+                        (down.position.x / size.width).coerceIn(0f, 1f)
+                    }
+                    onSeek((targetRatio * durationMs).toLong())
                 }
-                change.consume()
+            } finally {
+                dragRatio = -1f
+                dragLook = 0f
+                pressed = false
+                if (dragging) {
+                    onScrubEnd()
+                    onLookChanged(0f)
+                    onScrubPreview(-1L)
+                }
             }
-            if (durationMs > 0 && dragRatio >= 0f) {
-                onSeek((dragRatio * durationMs).toLong())
-            }
-            dragRatio = -1f
-            dragLook = 0f
-            pressed = false
-            onScrubEnd()
-            onLookChanged(0f)
-            onScrubPreview(-1L)
         }
-}
+    }
 }
 
 @Composable
