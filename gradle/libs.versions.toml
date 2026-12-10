@@ -17,6 +17,9 @@ zxing = "3.5.3"
 coroutines = "1.10.2"
 kyantShapes = "1.2.0"
 material3 = "1.5.0-alpha22"
+googleServices = "4.4.2"
+firebaseBom = "34.12.0"
+playServicesBase = "18.5.0"
 
 [libraries]
 brotli-dec = { module = "org.brotli:dec", version = "0.1.2" }
@@ -63,9 +66,13 @@ media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 sharedview-kit = { module = "gsai.sdk:sharedview-kit", version = "1.0.0.6" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+play-services-base = { module = "com.google.android.gms:play-services-base", version.ref = "playServicesBase" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 androidLibrary = { id = "com.android.library", version.ref = "agp" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+googleServices = { id = "com.google.gms.google-services", version.ref = "googleServices" }

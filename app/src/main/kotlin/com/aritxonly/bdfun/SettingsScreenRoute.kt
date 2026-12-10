@@ -42,6 +42,7 @@ private fun openSettingsDestination(context: ComponentActivity, destination: Set
         SettingsDestination.Project -> openSettingsWebLink(context, "https://github.com/QxTeak/bdFun")
         SettingsDestination.Logs -> openLogs(context)
         SettingsDestination.LivePreview -> navigateToLiveRoom(context)
+        SettingsDestination.CustomPush -> Unit
     }
 }
 

@@ -1,0 +1,214 @@
+name: 上游同步与 FCM 自动发布
+
+on:
+  schedule:
+    # 每 6 小时巡检一次上游 QxTeak/bdFun 更新
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      force_release:
+        description: '即使上游无新提交也强制构建并发布 Release'
+        type: boolean
+        required: false
+        default: false
+      release_version:
+        description: '可选：覆盖传给 Gradle 的版本号（格式 x.y.z 或 preview-y.z）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-fcm-release
+  cancel-in-progress: false
+
+jobs:
+  sync-and-release:
+    name: 同步上游并发布 FCM 版 APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: 检出 custom 分支完整历史
+        uses: actions/checkout@v4
+        with:
+          ref: custom
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_PAT || github.token }}
+
+      - name: 同步 upstream/main 并合入 custom
+        id: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_RELEASE: ${{ inputs.force_release }}
+          INPUT_VERSION: ${{ inputs.release_version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/QxTeak/bdFun.git 2>/dev/null || true
+          git fetch origin main:refs/remotes/origin/main
+          git fetch upstream main --tags
+
+          ORIGIN_MAIN_SHA=$(git rev-parse origin/main)
+          UPSTREAM_MAIN_SHA=$(git rev-parse upstream/main)
+          CUSTOM_BEFORE_SHA=$(git rev-parse HEAD)
+
+          UPSTREAM_UPDATED="false"
+          if [ "$ORIGIN_MAIN_SHA" != "$UPSTREAM_MAIN_SHA" ]; then
+            echo "检测到上游 main 新提交: $ORIGIN_MAIN_SHA -> $UPSTREAM_MAIN_SHA"
+            git push origin "refs/remotes/upstream/main:refs/heads/main"
+            UPSTREAM_UPDATED="true"
+          fi
+
+          if ! git merge-base --is-ancestor "$UPSTREAM_MAIN_SHA" "$CUSTOM_BEFORE_SHA"; then
+            echo "正在将 upstream/main 合入 custom..."
+            if ! git merge --no-edit upstream/main; then
+              echo "::error::自动合并 upstream/main 到 custom 时出现冲突，请手动解决。"
+              git merge --abort || true
+              exit 1
+            fi
+            git push origin HEAD:custom
+            UPSTREAM_UPDATED="true"
+          fi
+
+          CUSTOM_SHA=$(git rev-parse --short=8 HEAD)
+          GRADLE_VER="$INPUT_VERSION"
+          if [ -z "$GRADLE_VER" ]; then
+            GRADLE_VER=$(python3 - <<'PY'
+          import re
+          from pathlib import Path
+          text = Path("app/build.gradle.kts").read_text(encoding="utf-8")
+          m = re.search(r'gradleProperty\("releaseVersion"\)\.orElse\("([^"]+)"\)', text)
+          print(m.group(1) if m else "1.1.3")
+          PY
+          )
+          fi
+
+          RELEASE_TAG="fcm-v${GRADLE_VER}-${CUSTOM_SHA}"
+          if gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            ALREADY_EXISTS="true"
+          else
+            ALREADY_EXISTS="false"
+          fi
+
+          SHOULD_BUILD="false"
+          if [ "$FORCE_RELEASE" = "true" ] || [ "$UPSTREAM_UPDATED" = "true" ] || [ "$ALREADY_EXISTS" = "false" ]; then
+            if [ "$UPSTREAM_UPDATED" = "true" ] || [ "$FORCE_RELEASE" = "true" ]; then
+              SHOULD_BUILD="true"
+            elif ! gh release list --repo "${{ github.repository }}" --limit 1 --json tagName --jq '.[0].tagName' | grep -q .; then
+              # 若当前仓库尚无任何 Release，则首次自动构建发布一版
+              SHOULD_BUILD="true"
+            fi
+          fi
+
+          echo "should_build=$SHOULD_BUILD" >> "$GITHUB_OUTPUT"
+          echo "gradle_version=$GRADLE_VER" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "upstream_sha=$UPSTREAM_MAIN_SHA" >> "$GITHUB_OUTPUT"
+          echo "custom_sha=$CUSTOM_SHA" >> "$GITHUB_OUTPUT"
+          echo "upstream_updated=$UPSTREAM_UPDATED" >> "$GITHUB_OUTPUT"
+
+      - name: 配置 JDK 21
+        if: steps.sync.outputs.should_build == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 配置 Android SDK
+        if: steps.sync.outputs.should_build == 'true'
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+
+      - name: 安装 API 37 平台与构建工具
+        if: steps.sync.outputs.should_build == 'true'
+        run: sdkmanager 'platforms;android-37.2' 'build-tools;37.0.0'
+
+      - name: 准备固定 Miuix 源码快照
+        if: steps.sync.outputs.should_build == 'true'
+        run: python3 tools/setup-miuix.py
+
+      - name: 配置 Gradle 缓存
+        if: steps.sync.outputs.should_build == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 注入可选的 FCM 与 Release 签名配置
+        if: steps.sync.outputs.should_build == 'true'
+        env:
+          FCM_JSON_B64: ${{ secrets.FCM_GOOGLE_SERVICES_JSON }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$FCM_JSON_B64" ]; then
+            printf '%s' "$FCM_JSON_B64" | base64 --decode > app/google-services.json
+          fi
+          if [ ! -f app/google-services.json ]; then
+            echo "::error::缺少 app/google-services.json，无法编译 FCM 版本。"
+            exit 1
+          fi
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            umask 077
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "HAS_RELEASE_KEYSTORE=true" >> "$GITHUB_ENV"
+          else
+            echo "HAS_RELEASE_KEYSTORE=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: 运行审计、单测与构建 Release APK
+        if: steps.sync.outputs.should_build == 'true'
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GRADLE_VERSION: ${{ steps.sync.outputs.gradle_version }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :tools:kotlin-audit:checkKotlinSizes :app:testDebugUnitTest :app:assembleRelease "-PreleaseVersion=$GRADLE_VERSION" --no-parallel --max-workers=2
+
+      - name: 校验并整理 Release 产物
+        if: steps.sync.outputs.should_build == 'true'
+        env:
+          RELEASE_TAG: ${{ steps.sync.outputs.release_tag }}
+          UPSTREAM_SHA: ${{ steps.sync.outputs.upstream_sha }}
+          CUSTOM_SHA: ${{ steps.sync.outputs.custom_sha }}
+        run: |
+          mkdir -p dist
+          APK_OUT="dist/bdFun-${RELEASE_TAG}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK_OUT"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$APK_OUT"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+
+          {
+            echo "## bdFun FCM 自建推送定制版 (${RELEASE_TAG})"
+            echo ""
+            echo "- 基于上游 \`QxTeak/bdFun\` 提交：\`${UPSTREAM_SHA:0:8}\`"
+            echo "- \`custom\` 分支提交：\`${CUSTOM_SHA}\`"
+            echo "- 内置 FCM 端到端加密推送组件与 Miuix 设置页"
+            if [ "${HAS_RELEASE_KEYSTORE:-false}" != "true" ]; then
+              echo "- ⚠️ 注意：仓库暂未配置 \`KEYSTORE_BASE64\`，本包采用 debug 签名。"
+            fi
+          } > dist/release-notes.md
+
+      - name: 发布 GitHub Release
+        if: steps.sync.outputs.should_build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.sync.outputs.release_tag }}
+        run: |
+          if gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "dist/bdFun-${RELEASE_TAG}.apk" "dist/SHA256SUMS.txt" --clobber --repo "${{ github.repository }}"
+          else
+            gh release create "$RELEASE_TAG" "dist/bdFun-${RELEASE_TAG}.apk" "dist/SHA256SUMS.txt" \
+              --target custom \
+              --title "bdFun ${RELEASE_TAG}" \
+              --notes-file dist/release-notes.md \
+              --repo "${{ github.repository }}"
+          fi
+
+      - name: 清理临时密钥
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/release.jks"

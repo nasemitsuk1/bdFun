@@ -156,6 +156,7 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:common"))
     testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.json.jvm)
     implementation(project(":core:model"))
     implementation(project(":TeakUI"))
     implementation(project(":danmaku-engine"))
@@ -189,4 +190,12 @@ dependencies {
     implementation(libs.media3.ui)
     implementation(libs.zxing.core)
     implementation(variantOf(libs.sharedview.kit) { artifactType("aar") })
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
+    implementation(libs.play.services.base)
+}
+
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

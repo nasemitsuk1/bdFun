@@ -135,6 +135,9 @@ class MainActivity : BdFunActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        if (com.aritxonly.bdfun.push.PushNotificationRouter.handleIntent(this, intent, ::openLink)) {
+            return
+        }
         val raw = intent?.data?.toString()
             ?: intent?.getStringExtra(Intent.EXTRA_TEXT)
             ?: return
@@ -147,8 +150,10 @@ class MainActivity : BdFunActivity() {
         incomingLinks.clipboard(text)?.let(::openLink)
     }
 
-    private fun openLink(text: String) {
-        incomingLinks.begin(text)?.let(::openLink)
+    private fun openLink(text: String): Boolean {
+        val pending = incomingLinks.begin(text) ?: return false
+        openLink(pending)
+        return true
     }
 
     private fun openLink(request: com.aritxonly.bdfun.core.application.PendingVideoLink) {

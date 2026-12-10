@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "131870739912",
+    "project_id": "bilipai-fcm",
+    "storage_bucket": "bilipai-fcm.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:131870739912:android:654187cc002ec1b6af84fd",
+        "android_client_info": {
+          "package_name": "com.android.purebilibili"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDsLkKlTvLDpUPxjqLPDV_AAjNWIBuUC-Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:131870739912:android:7e14abbd2ca7e757af84fd",
+        "android_client_info": {
+          "package_name": "com.aritxonly.bdfun"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDsLkKlTvLDpUPxjqLPDV_AAjNWIBuUC-Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

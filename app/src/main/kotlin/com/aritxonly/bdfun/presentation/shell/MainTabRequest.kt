@@ -15,11 +15,22 @@ internal class MainTabRequestStateHolder {
     var pendingHome by mutableStateOf(false)
         private set
 
+    var pendingDynamics by mutableStateOf(false)
+        private set
+
     fun requestHome() {
         pendingHome = true
     }
 
     fun consumeHome() {
         pendingHome = false
+    }
+
+    fun requestDynamics() {
+        pendingDynamics = true
+    }
+
+    fun consumeDynamics() {
+        pendingDynamics = false
     }
 }

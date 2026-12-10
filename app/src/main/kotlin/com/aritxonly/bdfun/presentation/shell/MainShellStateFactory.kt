@@ -56,15 +56,7 @@ internal fun rememberMainShellState(background: Color): MainShellState {
 
     BindMainSessionRefresh()
     // 视频页收起态点「回首页」：主壳可能还在后面的栈里，这里消费一次跨页请求。
-    val mainTabRequests = AppGraph.mainTabRequests
-    LaunchedEffect(mainTabRequests.pendingHome) {
-        if (mainTabRequests.pendingHome) {
-            ui.dynamicTabRequested = false
-            tabPagerState.scrollToPage(0)
-            ui.homeSection = 0
-            mainTabRequests.consumeHome()
-        }
-    }
+    BindMainTabRequests(ui = ui, tabPagerState = tabPagerState)
     // 首页数据放在 App 层：进视频/搜索/设置再返回时不会重新拉取，滚动位置也保留。
     val homeFeed = AppGraph.homeFeedState
     // 动态页每个分类独立状态；顶栏和滚动跟踪跟随当前分类。
@@ -101,6 +93,29 @@ internal fun rememberMainShellState(background: Color): MainShellState {
         MainShellBackdrops(backdrop, searchBackdrop, wideNavigation), searchReveal,
         bottom, { AppGraph.searchStateHolder() },
     )
+}
+
+@Composable
+private fun BindMainTabRequests(
+    ui: MainShellUiStateHolder,
+    tabPagerState: androidx.compose.foundation.pager.PagerState,
+) {
+    val mainTabRequests = AppGraph.mainTabRequests
+    LaunchedEffect(mainTabRequests.pendingHome) {
+        if (mainTabRequests.pendingHome) {
+            ui.dynamicTabRequested = false
+            tabPagerState.scrollToPage(0)
+            ui.homeSection = 0
+            mainTabRequests.consumeHome()
+        }
+    }
+    LaunchedEffect(mainTabRequests.pendingDynamics) {
+        if (mainTabRequests.pendingDynamics) {
+            ui.dynamicTabRequested = true
+            tabPagerState.scrollToPage(1)
+            mainTabRequests.consumeDynamics()
+        }
+    }
 }
 
 @Composable
