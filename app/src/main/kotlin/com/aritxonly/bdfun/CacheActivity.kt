@@ -31,7 +31,7 @@ class CacheActivity : BdFunActivity() {
                 options = ActivityPageOptions(
                     title = "离线缓存",
                 ),
-                slots = ActivityPageSlots(topBarActions = { CacheTopActions() }, overlay = { CacheBatchOverlay(batch) }, menuOverlay = { CachePageMenu { batch.visible = true } }),
+                slots = ActivityPageSlots(topBarActions = { CacheTopActions() }, overlay = { CacheBatchOverlay(batch) }, menuOverlay = { CachePageMenu(batchEnabled = batch.supported) { batch.visible = true } }),
             ) {
                 CacheScreen(AppGraph.videoCache, batch) { navigateToVideo(this@CacheActivity, it) }
             }

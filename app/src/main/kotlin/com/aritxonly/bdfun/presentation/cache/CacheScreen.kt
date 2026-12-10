@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.activity.compose.BackHandler
@@ -43,63 +44,75 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState, onOpen: (VideoItem) -> Unit) {
-    val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
     val entries by queue.state.collectAsState()
     val scope = rememberCoroutineScope()
+    var tab by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val local = rememberLocalDownloadState(active = tab == 1)
     BackHandler(enabled = batch.visible) { batch.cancel() }
 
     val list = rememberLazyListState()
     RegisterScrollTop(list, "cache")
     val particle = rememberTeakParticleBurstState()
     CacheBatchBindings(batch, entries, particle, scope, queue)
-    // 只对「删掉了一项」炸：首次加载/整批刷新时只重置基线。
-    TeakParticleRemovalSync(
-        state = particle,
-        generation = null,
-        keys = entries.map { it.id },
-    )
-    Box(Modifier.fillMaxSize()) {
-        TeakSettingsPage(
-            title = "离线缓存",
-            subtitle = entries.takeIf { it.isNotEmpty() }?.let {
-                "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { entry -> entry.totalBytes })}"
-            },
-            listState = list,
-        ) {
-            items(entries, key = { it.id }) { entry ->
-                val oneTake = rememberOneTakeAnchor()
-                val cacheRadiusPx = with(LocalDensity.current) { 10.dp.toPx() }
-                val playable = remember(entry.id, entry.coverPath, entry.videoPath, entry.audioPath) {
-                    queue.video(entry)
-                }
-                CacheRow(
-                    entry = entry,
-                    selection = if (batch.visible) entry.id in batch.selected else null,
-                    onSelect = { batch.selected = if (entry.id in batch.selected) batch.selected - entry.id else batch.selected + entry.id },
-                    video = playable,
-                    modifier = Modifier.animateItem().then(oneTake.modifier)
-                        .teakParticleAnchor(particle, entry.id, colors.surfaceContainerHigh),
-                    onOpen = {
-                        oneTake.open(
-                            context = context,
-                            video = playable,
-                            radiusPx = cacheRadiusPx,
-                        ) { onOpen(playable) }
-                    },
-                    onDelete = {
-                        // 先声明是手动删除，列表随后自动扣掉这一项时才炸粒子。
-                        particle.expectRemoval(listOf(entry.id))
-                        // 删除会在后台递归删文件；界面这边先给提示，列表随后自动更新。
-                        scope.launch { queue.delete(entry.id) }
-                        context.showToast("已删除缓存")
-                    },
-                )
-            }
-        }
-        if (entries.isEmpty()) CacheEmptyState()
-        TeakParticleBurstLayer(particle)
+    TeakParticleRemovalSync(state = particle, generation = null, keys = entries.map { it.id })
 
+    val subtitle = if (tab == 0) {
+        entries.takeIf { it.isNotEmpty() }?.let { "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { e -> e.totalBytes })}" }
+    } else {
+        local.items.takeIf { it.isNotEmpty() }?.let { "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { f -> f.sizeBytes })}" }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        TeakSettingsPage(title = "离线缓存", subtitle = subtitle, listState = list) {
+            item(key = "cache-tabs") {
+                Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
+                    com.aritxonly.teak.common.navigation.TeakPagerTabs(
+                        options = listOf("B 站缓存", "本地下载"),
+                        selected = tab,
+                        onSelect = { tab = it; batch.supported = (it == 0); if (it == 1) batch.cancel() },
+                        itemWidth = 96.dp,
+                        backdrop = null,
+                        plain = true,
+                    )
+                }
+            }
+            if (tab == 0) cachedVideoItems(entries, queue, batch, particle, scope, context, onOpen)
+            else localDownloadItems(local, context)
+        }
+        if (tab == 0 && entries.isEmpty()) CacheEmptyState()
+        TeakParticleBurstLayer(particle)
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.cachedVideoItems(
+    entries: List<com.aritxonly.bdfun.core.model.cache.CachedVideo>,
+    queue: DownloadQueueStateHolder,
+    batch: CacheBatchState,
+    particle: com.aritxonly.teak.common.motion.TeakParticleBurstState,
+    scope: kotlinx.coroutines.CoroutineScope,
+    context: android.content.Context,
+    onOpen: (VideoItem) -> Unit,
+) {
+    items(entries, key = { it.id }) { entry ->
+        val colors = MiuixTheme.colorScheme
+        val oneTake = rememberOneTakeAnchor()
+        val cacheRadiusPx = with(LocalDensity.current) { 10.dp.toPx() }
+        val playable = remember(entry.id, entry.coverPath, entry.videoPath, entry.audioPath) { queue.video(entry) }
+        CacheRow(
+            entry = entry,
+            selection = if (batch.visible) entry.id in batch.selected else null,
+            onSelect = { batch.selected = if (entry.id in batch.selected) batch.selected - entry.id else batch.selected + entry.id },
+            video = playable,
+            modifier = Modifier.animateItem().then(oneTake.modifier)
+                .teakParticleAnchor(particle, entry.id, colors.surfaceContainerHigh),
+            onOpen = { oneTake.open(context = context, video = playable, radiusPx = cacheRadiusPx) { onOpen(playable) } },
+            onDelete = {
+                particle.expectRemoval(listOf(entry.id))
+                scope.launch { queue.delete(entry.id) }
+                context.showToast("已删除缓存")
+            },
+        )
     }
 }
 
@@ -136,16 +149,19 @@ internal fun CacheTopActions() {
 }
 
 @Composable
-internal fun CachePageMenu(onBatch: () -> Unit) {
+internal fun CachePageMenu(batchEnabled: Boolean = true, onBatch: () -> Unit) {
     val chrome = LocalPageChromeState.current
     TeakMorphMenuHost(chrome.moreMenu) { dismiss ->
         GlassPopupItem(text = "回到顶部", onClick = { dismiss { chrome.action?.invoke() } })
-        GlassPopupItem(text = "批量管理", onClick = { dismiss { onBatch() } })
+        if (batchEnabled) {
+            GlassPopupItem(text = "批量管理", onClick = { dismiss { onBatch() } })
+        }
     }
 }
 
 internal class CacheBatchState {
     var visible by mutableStateOf(false)
+    var supported by mutableStateOf(true)
     var selected by mutableStateOf(setOf<String>())
     var all: () -> Unit = {}
     var delete: () -> Unit = {}
@@ -156,7 +172,7 @@ internal class CacheBatchState {
 internal fun CacheBatchOverlay(batch: CacheBatchState) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
         TeakBatchActionBar(
-            visible = batch.visible, selectedCount = batch.selected.size,
+            visible = batch.visible && batch.supported, selectedCount = batch.selected.size,
             actions = listOf(
                 TeakBatchAction("all", "全选"),
                 TeakBatchAction("delete", "删除", enabled = batch.selected.isNotEmpty(), danger = true),

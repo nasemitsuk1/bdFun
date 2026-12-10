@@ -39,7 +39,7 @@ class LocalPlayerActivity : BdFunActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
 
-        val uri = intent?.data
+        val uri = intent.resolveMediaUri()
         if (uri == null) {
             finish()
             return
@@ -56,7 +56,7 @@ class LocalPlayerActivity : BdFunActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        intent.data?.let(::loadUri)
+        intent.resolveMediaUri()?.let(::loadUri)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -136,6 +136,12 @@ class LocalPlayerActivity : BdFunActivity() {
         }
         return uri.lastPathSegment?.substringAfterLast('/').orEmpty().ifBlank { "本地媒体" }
     }
+
+    private fun Intent?.resolveMediaUri(): Uri? =
+        this?.data ?: this?.getStringExtra("local_path")
+            ?.takeIf { it.isNotBlank() }
+            ?.let { java.io.File(it).takeIf { file -> file.isFile } }
+            ?.let(Uri::fromFile)
 
     private fun hideSystemBars() {
         WindowCompat.getInsetsController(window, window.decorView).apply {
