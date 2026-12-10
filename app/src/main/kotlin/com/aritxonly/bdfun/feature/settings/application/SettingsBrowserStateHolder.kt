@@ -43,7 +43,9 @@ internal class SettingsBrowserStateHolder(initial: SettingsBrowserState = Settin
 }
 
 internal fun settingsVisible(setting: Setting, values: Map<String, SettingValue>, loggedIn: Boolean, debug: Boolean, extensions: Set<String> = emptySet()): Boolean =
-    when (val condition = setting.visibleWhen) {
+    if (setting.prefName == "wallpaper_pick" || setting.prefName == "wallpaper_clear") {
+        false
+    } else when (val condition = setting.visibleWhen) {
         null -> true
         "logged_in" -> loggedIn
         "debug" -> debug

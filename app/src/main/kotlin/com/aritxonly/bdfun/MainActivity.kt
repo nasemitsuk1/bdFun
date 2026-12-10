@@ -71,11 +71,6 @@ class MainActivity : BdFunActivity() {
         if (savedInstanceState == null) checkUpdateOnStartup()
         handleIntent(intent)
         setContent {
-            val splashDark = when (settings.darkMode) {
-                1 -> false
-                2 -> true
-                else -> androidx.compose.foundation.isSystemInDarkTheme()
-            }
             val morphMenu = androidx.compose.runtime.remember {
                 com.aritxonly.teak.common.navigation.TeakMorphMenuController()
             }
@@ -93,8 +88,6 @@ class MainActivity : BdFunActivity() {
                     BdFunApp(settings = settings) {
                         com.aritxonly.teak.common.navigation.TeakMorphMenuOverlay(morphMenu)
                     }
-                    //Delete screen opening animation
-                    //com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = splashDark)
                 }
             }
             }
