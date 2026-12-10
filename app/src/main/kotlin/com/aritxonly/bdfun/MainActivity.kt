@@ -93,7 +93,8 @@ class MainActivity : BdFunActivity() {
                     BdFunApp(settings = settings) {
                         com.aritxonly.teak.common.navigation.TeakMorphMenuOverlay(morphMenu)
                     }
-                    com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = splashDark)
+                    //Delete screen opening animation
+                    //com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = splashDark)
                 }
             }
             }
