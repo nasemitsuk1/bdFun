@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -27,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,78 +57,124 @@ import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 
 private val LocalSpeedOptions = listOf(1.0f, 1.25f, 1.5f, 2.0f)
 
-@Composable
-internal fun LocalPlayerScreen(player: ExoPlayer, title: String, onBack: () -> Unit) {
-    var controlsVisible by remember { mutableStateOf(true) }
-    var scrubbing by remember { mutableStateOf(false) }
-    var playing by remember { mutableStateOf(player.isPlaying) }
-    var positionMs by remember { mutableLongStateOf(0L) }
-    var durationMs by remember { mutableLongStateOf(0L) }
-    var previewMs by remember { mutableLongStateOf(-1L) }
-    var speedIndex by remember { mutableIntStateOf(0) }
-    var interactTick by remember { mutableIntStateOf(0) }
+private class LocalPlayerUiState(
+    private val player: ExoPlayer,
+    defaultTopPx: Float,
+    defaultBottomPx: Float,
+) {
+    var controlsVisible by mutableStateOf(true)
+    var scrubbing by mutableStateOf(false)
+    var playing by mutableStateOf(player.isPlaying)
+    var positionMs by mutableLongStateOf(0L)
+    var durationMs by mutableLongStateOf(0L)
+    var previewMs by mutableLongStateOf(-1L)
+    var seekBaseMs by mutableLongStateOf(0L)
+    var seekLook by mutableFloatStateOf(0f)
+    var speedIndex by mutableIntStateOf(0)
+    var interactTick by mutableIntStateOf(0)
+    var topBarHeightPx by mutableFloatStateOf(defaultTopPx)
+    var bottomBarHeightPx by mutableFloatStateOf(defaultBottomPx)
 
-    BindPlayerUiProgress(
-        player = player,
-        scrubbing = scrubbing,
-        onPlayingChanged = { playing = it },
-        onProgressChanged = { pos, dur ->
-            positionMs = pos
-            durationMs = dur
-        },
-    )
-    LaunchedEffect(controlsVisible, scrubbing, playing, interactTick) {
-        if (controlsVisible && !scrubbing && playing) {
-            delay(3500)
-            controlsVisible = false
-        }
-    }
-
-    val togglePlayPause: () -> Unit = {
+    fun togglePlayPause() {
         toggleLocalPlayerPlayback(player)
         interactTick++
+    }
+
+    fun cycleSpeed() {
+        speedIndex = (speedIndex + 1) % LocalSpeedOptions.size
+        player.setPlaybackSpeed(LocalSpeedOptions[speedIndex])
+        interactTick++
+    }
+
+    fun seekTo(target: Long) {
+        positionMs = target
+        player.seekTo(target)
+        interactTick++
+    }
+
+    fun gestureCallbacks(): LocalPlayerGestureCallbacks = LocalPlayerGestureCallbacks(
+        onTap = { controlsVisible = !controlsVisible; if (controlsVisible) interactTick++ },
+        onDoubleTap = ::togglePlayPause,
+        onHorizontalStart = {
+            seekBaseMs = player.currentPosition.coerceAtLeast(0L)
+            previewMs = if (player.duration > 0L) seekBaseMs else -1L
+            seekLook = 0f
+            scrubbing = true
+            controlsVisible = true
+            interactTick++
+        },
+        onHorizontalDrag = { fraction ->
+            seekLook = (fraction / 0.04f).coerceIn(-1f, 1f)
+            val duration = player.duration.coerceAtLeast(0L)
+            if (duration > 0L) {
+                val delta = (fraction * duration * 0.2f).toLong()
+                previewMs = (seekBaseMs + delta).coerceIn(0L, duration)
+            }
+        },
+        onHorizontalEnd = { commitSeek ->
+            val target = previewMs
+            seekLook = 0f
+            previewMs = -1L
+            scrubbing = false
+            controlsVisible = false
+            if (commitSeek && target >= 0L && player.duration > 0L) seekTo(target)
+        },
+        shouldIgnoreDown = { pos, h ->
+            controlsVisible && (pos.y < topBarHeightPx || pos.y > h - bottomBarHeightPx)
+        },
+    )
+}
+
+@Composable
+internal fun LocalPlayerScreen(player: ExoPlayer, title: String, onBack: () -> Unit) {
+    val density = LocalDensity.current
+    val ui = remember(player) {
+        LocalPlayerUiState(player, with(density) { 72.dp.toPx() }, with(density) { 96.dp.toPx() })
+    }
+    BindPlayerUiProgress(player, ui.scrubbing, { ui.playing = it }) { pos, dur ->
+        ui.positionMs = pos
+        ui.durationMs = dur
+    }
+    LaunchedEffect(ui.controlsVisible, ui.scrubbing, ui.playing, ui.interactTick) {
+        if (ui.controlsVisible && !ui.scrubbing && ui.playing) {
+            delay(3500)
+            ui.controlsVisible = false
+        }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onTap = {
-                        controlsVisible = !controlsVisible
-                        if (controlsVisible) interactTick++
-                    },
-                    onDoubleTap = { togglePlayPause() },
-                )
-            },
+            .localPlayerGestures(ui.gestureCallbacks()),
     ) {
         AndroidView(
             factory = { ctx -> PlayerView(ctx).apply { useController = false; this.player = player } },
             modifier = Modifier.fillMaxSize(),
         )
-        if (previewMs >= 0L) LocalSeekPreviewBadge(previewMs, durationMs)
-        AnimatedVisibility(visible = controlsVisible || scrubbing, enter = fadeIn(), exit = fadeOut()) {
+        if (ui.previewMs >= 0L) LocalSeekPreviewBadge(ui.previewMs, ui.durationMs)
+        AnimatedVisibility(visible = ui.controlsVisible || ui.scrubbing, enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxSize()) {
-                LocalPlayerTopBar(title, LocalSpeedOptions[speedIndex], onBack) {
-                    speedIndex = (speedIndex + 1) % LocalSpeedOptions.size
-                    player.setPlaybackSpeed(LocalSpeedOptions[speedIndex])
-                    interactTick++
-                }
+                LocalPlayerTopBar(
+                    title = title,
+                    speed = LocalSpeedOptions[ui.speedIndex],
+                    onHeightChanged = { ui.topBarHeightPx = it },
+                    onBack = onBack,
+                    onCycleSpeed = ui::cycleSpeed,
+                )
                 LocalPlayerBottomBar(
-                    playing = playing,
-                    shownMs = if (previewMs >= 0L) previewMs else positionMs,
-                    durationMs = durationMs,
-                    onTogglePlayPause = togglePlayPause,
-                    onInteract = { interactTick++ },
-                    onSeek = { target ->
-                        positionMs = target
-                        player.seekTo(target)
-                        interactTick++
-                    },
-                    onScrubStart = { scrubbing = true },
-                    onScrubEnd = { scrubbing = false },
-                    onScrubPreview = { previewMs = it },
+                    playing = ui.playing,
+                    shownMs = if (ui.previewMs >= 0L) ui.previewMs else ui.positionMs,
+                    durationMs = ui.durationMs,
+                    externalPressed = ui.scrubbing,
+                    externalLook = ui.seekLook,
+                    onHeightChanged = { ui.bottomBarHeightPx = it },
+                    onTogglePlayPause = ui::togglePlayPause,
+                    onInteract = { ui.interactTick++ },
+                    onSeek = ui::seekTo,
+                    onScrubStart = { ui.scrubbing = true },
+                    onScrubEnd = { ui.scrubbing = false },
+                    onScrubPreview = { ui.previewMs = it },
                 )
             }
         }
@@ -193,6 +240,7 @@ private fun BoxScope.LocalSeekPreviewBadge(previewMs: Long, durationMs: Long) {
 private fun BoxScope.LocalPlayerTopBar(
     title: String,
     speed: Float,
+    onHeightChanged: (Float) -> Unit,
     onBack: () -> Unit,
     onCycleSpeed: () -> Unit,
 ) {
@@ -200,6 +248,7 @@ private fun BoxScope.LocalPlayerTopBar(
         modifier = Modifier
             .align(Alignment.TopCenter)
             .fillMaxWidth()
+            .onSizeChanged { onHeightChanged(it.height.toFloat()) }
             .background(Brush.verticalGradient(listOf(Color.Black.copy(0.65f), Color.Transparent)))
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -237,6 +286,9 @@ private fun BoxScope.LocalPlayerBottomBar(
     playing: Boolean,
     shownMs: Long,
     durationMs: Long,
+    externalPressed: Boolean,
+    externalLook: Float,
+    onHeightChanged: (Float) -> Unit,
     onTogglePlayPause: () -> Unit,
     onInteract: () -> Unit,
     onSeek: (Long) -> Unit,
@@ -248,6 +300,7 @@ private fun BoxScope.LocalPlayerBottomBar(
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
+            .onSizeChanged { onHeightChanged(it.height.toFloat()) }
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(0.7f))))
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -266,6 +319,8 @@ private fun BoxScope.LocalPlayerBottomBar(
             onInteract = onInteract,
             onSeek = onSeek,
             modifier = Modifier.weight(1f),
+            externalPressed = externalPressed,
+            externalLook = externalLook,
             onScrubStart = onScrubStart,
             onScrubEnd = onScrubEnd,
             onScrubPreview = onScrubPreview,
