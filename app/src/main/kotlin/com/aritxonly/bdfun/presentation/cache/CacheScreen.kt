@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -47,41 +50,64 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
     val context = LocalContext.current
     val entries by queue.state.collectAsState()
     val scope = rememberCoroutineScope()
-    var tab by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    val local = rememberLocalDownloadState(active = tab == 1)
+    val pager = rememberPagerState(pageCount = { 2 })
+    val local = rememberLocalDownloadState(active = pager.currentPage == 1)
     BackHandler(enabled = batch.visible) { batch.cancel() }
 
-    val list = rememberLazyListState()
-    RegisterScrollTop(list, "cache")
+    val cacheList = rememberLazyListState()
+    val localList = rememberLazyListState()
+    val activePageState = com.aritxonly.teak.common.chrome.LocalTeakPageScrollState.current
+    val inactivePageState = remember { com.aritxonly.teak.common.chrome.TeakPageScrollState() }
+    RegisterScrollTop(if (pager.currentPage == 0) cacheList else localList, "cache")
     val particle = rememberTeakParticleBurstState()
     CacheBatchBindings(batch, entries, particle, scope, queue)
     TeakParticleRemovalSync(state = particle, generation = null, keys = entries.map { it.id })
 
-    val subtitle = if (tab == 0) {
-        entries.takeIf { it.isNotEmpty() }?.let { "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { e -> e.totalBytes })}" }
-    } else {
-        local.items.takeIf { it.isNotEmpty() }?.let { "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { f -> f.sizeBytes })}" }
+    LaunchedEffect(pager.currentPage) {
+        batch.supported = (pager.currentPage == 0)
+        if (pager.currentPage == 1) batch.cancel()
     }
 
-    Box(Modifier.fillMaxSize()) {
-        TeakSettingsPage(title = "离线缓存", subtitle = subtitle, listState = list) {
-            item(key = "cache-tabs") {
-                Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
-                    com.aritxonly.teak.common.navigation.TeakPagerTabs(
-                        options = listOf("B 站缓存", "本地下载"),
-                        selected = tab,
-                        onSelect = { tab = it; batch.supported = (it == 0); if (it == 1) batch.cancel() },
-                        itemWidth = 96.dp,
-                        backdrop = null,
-                        plain = true,
-                    )
+    HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+        val pageState = if (pager.currentPage == page) activePageState else inactivePageState
+        if (page == 0) {
+            val subtitle = entries.takeIf { it.isNotEmpty() }?.let { "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { e -> e.totalBytes })}" }
+            Box(Modifier.fillMaxSize()) {
+                TeakSettingsPage(title = "离线缓存", subtitle = subtitle, pageState = pageState, listState = cacheList) {
+                    item(key = "cache-tabs") { CacheModeTabs(pager) { scope.launch { pager.animateScrollToPage(it) } } }
+                    cachedVideoItems(entries, queue, batch, particle, scope, context, onOpen)
                 }
+                if (entries.isEmpty()) CacheEmptyState()
+                TeakParticleBurstLayer(particle)
             }
-            if (tab == 0) cachedVideoItems(entries, queue, batch, particle, scope, context, onOpen)
-            else localDownloadItems(local, context)
+        } else {
+            val visible = local.visible
+            val subtitle = visible.takeIf { it.isNotEmpty() }?.let { "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { f -> f.sizeBytes })}" }
+            TeakSettingsPage(title = "离线缓存", subtitle = subtitle, pageState = pageState, listState = localList) {
+                item(key = "local-tabs") { CacheModeTabs(pager) { scope.launch { pager.animateScrollToPage(it) } } }
+                localDownloadItems(local, context)
+            }
         }
-        if (tab == 0 && entries.isEmpty()) CacheEmptyState()
-        TeakParticleBurstLayer(particle)
+    }
+}
+
+@Composable
+private fun CacheModeTabs(pager: androidx.compose.foundation.pager.PagerState, onSelect: (Int) -> Unit) {
+    val progress = remember(pager) {
+        androidx.compose.runtime.derivedStateOf {
+            (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+        }
+    }
+    Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
+        com.aritxonly.teak.common.navigation.TeakPagerTabs(
+            options = listOf("B 站缓存", "本地下载"),
+            selected = pager.currentPage,
+            onSelect = onSelect,
+            itemWidth = 96.dp,
+            backdrop = null,
+            plain = true,
+            position = progress,
+        )
     }
 }
 

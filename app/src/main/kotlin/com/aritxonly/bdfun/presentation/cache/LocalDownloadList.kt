@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,8 +13,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -36,6 +40,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aritxonly.bdfun.LocalPlayerActivity
+import com.aritxonly.bdfun.localplayer.LocalPlaybackQueue
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 
@@ -43,13 +48,28 @@ internal data class LocalDownloadUiState(
     val granted: Boolean = false,
     val loading: Boolean = false,
     val items: List<LocalMediaFile> = emptyList(),
-)
+    val folder: String = "全部",
+    val sort: LocalSortMode = LocalSortMode.Name,
+    val onSelectFolder: (String) -> Unit = {},
+    val onToggleSort: () -> Unit = {},
+) {
+    val folders: List<String>
+        get() {
+            val buckets = items.map { it.rootFolder }.distinct().sortedWith(::compareFolderLabels)
+            return if (buckets.any { it != LOCAL_ROOT_LABEL }) listOf("全部") + buckets else listOf("全部")
+        }
+
+    val visible: List<LocalMediaFile>
+        get() = sortLocalMedia(items, folder, sort)
+}
 
 @Composable
 internal fun rememberLocalDownloadState(active: Boolean): LocalDownloadUiState {
     var granted by remember { mutableStateOf(hasAllFilesAccess()) }
     var loading by remember { mutableStateOf(false) }
     var items by remember { mutableStateOf<List<LocalMediaFile>>(emptyList()) }
+    var folder by remember { mutableStateOf("全部") }
+    var sort by remember { mutableStateOf(LocalSortMode.Name) }
     var reloadTick by remember { mutableIntStateOf(0) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
@@ -68,10 +88,19 @@ internal fun rememberLocalDownloadState(active: Boolean): LocalDownloadUiState {
         if (!active || !granted) return@LaunchedEffect
         loading = true
         items = scanDownloadMedia()
+        if (folder != "全部" && items.none { it.rootFolder == folder }) folder = "全部"
         loading = false
     }
 
-    return LocalDownloadUiState(granted, loading, items)
+    return LocalDownloadUiState(
+        granted = granted,
+        loading = loading,
+        items = items,
+        folder = folder,
+        sort = sort,
+        onSelectFolder = { folder = it },
+        onToggleSort = { sort = if (sort == LocalSortMode.Name) LocalSortMode.Time else LocalSortMode.Name },
+    )
 }
 
 internal fun LazyListScope.localDownloadItems(state: LocalDownloadUiState, context: Context) {
@@ -87,18 +116,70 @@ internal fun LazyListScope.localDownloadItems(state: LocalDownloadUiState, conte
         item(key = "local-empty") { LocalStatusRow("/Download 目录下暂无音视频文件") }
         return
     }
-    items(state.items, key = { it.path }) { item ->
-        LocalDownloadRow(item) { openLocalMedia(context, item.path) }
+    item(key = "local-filter-row") { LocalFilterRow(state) }
+    val visible = state.visible
+    itemsIndexed(visible, key = { _, item -> item.path }) { index, item ->
+        LocalDownloadRow(item) { openLocalMedia(context, visible, index) }
     }
 }
 
-private fun openLocalMedia(context: Context, path: String) {
-    if (!File(path).isFile) {
+private fun openLocalMedia(context: Context, playlist: List<LocalMediaFile>, index: Int) {
+    val target = playlist.getOrNull(index) ?: return
+    if (!File(target.path).isFile) {
         context.showToast("文件不存在或已被移除")
         return
     }
-    val intent = Intent(context, LocalPlayerActivity::class.java).putExtra("local_path", path)
+    val paths = playlist.map { it.path }
+    LocalPlaybackQueue.set(paths, index)
+    val intent = Intent(context, LocalPlayerActivity::class.java)
+        .putExtra("local_path", target.path)
+        .putExtra("local_index", index)
+    if (paths.size <= 100) {
+        intent.putStringArrayListExtra("local_playlist", ArrayList(paths))
+    }
     context.startActivity(intent)
+}
+
+@Composable
+private fun LocalFilterRow(state: LocalDownloadUiState) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (state.folders.size > 1) {
+            Row(
+                modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                state.folders.forEach { name ->
+                    LocalChip(text = name, selected = state.folder == name) { state.onSelectFolder(name) }
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        LocalChip(text = "${state.sort.label} ⇅", selected = true, onClick = state.onToggleSort)
+    }
+}
+
+@Composable
+private fun LocalChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MiuixTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (selected) colors.primary.copy(alpha = 0.16f) else colors.surfaceContainer)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text = text,
+            color = if (selected) colors.primary else colors.onBackgroundVariant,
+            fontSize = 12.sp,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable
