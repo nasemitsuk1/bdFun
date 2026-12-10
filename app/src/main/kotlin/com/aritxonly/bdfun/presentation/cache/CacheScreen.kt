@@ -71,10 +71,11 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
     HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
         val pageState = if (pager.currentPage == page) activePageState else inactivePageState
         if (page == 0) {
-            val subtitle = entries.takeIf { it.isNotEmpty() }?.let { "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { e -> e.totalBytes })}" }
+            val summary = entries.takeIf { it.isNotEmpty() }?.let { "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { e -> e.totalBytes })}" }
             Box(Modifier.fillMaxSize()) {
-                TeakSettingsPage(title = "离线缓存", subtitle = subtitle, pageState = pageState, listState = cacheList) {
+                TeakSettingsPage(title = "离线缓存", pageState = pageState, listState = cacheList) {
                     item(key = "cache-tabs") { CacheModeTabs(pager) { scope.launch { pager.animateScrollToPage(it) } } }
+                    if (summary != null) item(key = "cache-summary") { CacheSummaryLine(summary) }
                     cachedVideoItems(entries, queue, batch, particle, scope, context, onOpen)
                 }
                 if (entries.isEmpty()) CacheEmptyState()
@@ -82,13 +83,24 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
             }
         } else {
             val visible = local.visible
-            val subtitle = visible.takeIf { it.isNotEmpty() }?.let { "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { f -> f.sizeBytes })}" }
-            TeakSettingsPage(title = "离线缓存", subtitle = subtitle, pageState = pageState, listState = localList) {
+            val summary = visible.takeIf { it.isNotEmpty() }?.let { "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { f -> f.sizeBytes })}" }
+            TeakSettingsPage(title = "离线缓存", pageState = pageState, listState = localList) {
                 item(key = "local-tabs") { CacheModeTabs(pager) { scope.launch { pager.animateScrollToPage(it) } } }
+                if (summary != null) item(key = "local-summary") { CacheSummaryLine(summary) }
                 localDownloadItems(local, context)
             }
         }
     }
+}
+
+@Composable
+private fun CacheSummaryLine(text: String) {
+    Text(
+        text = text,
+        color = MiuixTheme.colorScheme.onBackgroundVariant,
+        fontSize = 12.sp,
+        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+    )
 }
 
 @Composable
