@@ -43,6 +43,9 @@ import com.aritxonly.bdfun.LocalPlayerActivity
 import com.aritxonly.bdfun.localplayer.LocalPlaybackQueue
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
+import com.aritxonly.bdfun.presentation.common.TeakCapsuleChip
+import com.aritxonly.teak.common.navigation.TeakChip
+import com.aritxonly.teak.common.navigation.TeakSlidingChipRow
 
 internal data class LocalDownloadUiState(
     val granted: Boolean = false,
@@ -142,24 +145,30 @@ private fun openLocalMedia(context: Context, playlist: List<LocalMediaFile>, ind
 
 @Composable
 private fun LocalFilterRow(state: LocalDownloadUiState) {
+    val folders = state.folders
+    val chips = remember(folders) { folders.map { TeakChip(it, it) } }
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (state.folders.size > 1) {
-            Row(
-                modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                state.folders.forEach { name ->
-                    LocalChip(text = name, selected = state.folder == name) { state.onSelectFolder(name) }
-                }
-            }
+        if (folders.size > 1) {
+            TeakSlidingChipRow(
+                chips = chips,
+                selectedKey = state.folder,
+                onSelect = { chip -> state.onSelectFolder(chip.key as String) },
+                modifier = Modifier.weight(1f),
+            )
             Spacer(Modifier.width(8.dp))
         } else {
             Spacer(Modifier.weight(1f))
         }
-        LocalChip(text = "${state.sort.label} ⇅", selected = true, onClick = state.onToggleSort)
+        TeakCapsuleChip(
+            text = "${state.sort.label} ⇅",
+            // 用中性底色避免和左侧选中目录抢主色焦点；如需高亮可改为 true
+            selected = false,
+            onClick = state.onToggleSort,
+            horizontalPadding = 12.dp,
+        )
     }
 }
 
