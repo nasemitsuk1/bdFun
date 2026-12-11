@@ -1,9 +1,6 @@
 name: 上游同步与 FCM 自动发布
 
 on:
-  schedule:
-    # 每天巡检一次上游 QxTeak/bdFun 更新（UTC 20:23 / 北京时间次日 04:23）
-    - cron: '23 20 * * *'
   workflow_dispatch:
     inputs:
       force_release:
