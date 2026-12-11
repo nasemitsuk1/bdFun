@@ -201,7 +201,7 @@ dependencies {
 
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
-    val localProps = java.util.Properties().apply {
+    val localProps = Properties().apply {
         val localPropsFile = rootProject.file("local.properties")
         if (localPropsFile.exists()) {
             localPropsFile.inputStream().use(::load)
