@@ -263,7 +263,7 @@ internal suspend fun BiliApiContext.sponsorSegments(bvid: String): List<SponsorS
     sponsorSegments.get(bvid)?.let { return@withContext it }
     val result = cancellableCatching {
         val request = Request.Builder()
-            .url("https://www.bsbsb.top/api/skipSegments?videoID=$bvid")
+            .url("https://bsb.mugendaimewtype.com/api/skipSegments?videoID=$bvid")
             .header("User-Agent", UA)
             .get()
             .build()
