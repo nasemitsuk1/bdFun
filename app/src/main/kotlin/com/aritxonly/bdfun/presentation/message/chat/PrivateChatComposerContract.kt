@@ -9,6 +9,6 @@ internal class PrivateChatComposerActions(
     val onPickImage: () -> Unit, val onClearImage: () -> Unit, val onSend: () -> Unit,
 )
 internal data class PrivateChatComposerMaterial(
-    val recipe: com.aritxonly.teak.common.material.GlassMaterialRecipe,
+    val recipe: com.aritxonly.teakui.material.GlassMaterialRecipe,
     val backdrop: top.yukonga.miuix.kmp.blur.Backdrop?,
 )

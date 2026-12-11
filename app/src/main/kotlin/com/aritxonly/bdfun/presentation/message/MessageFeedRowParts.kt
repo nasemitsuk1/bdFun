@@ -49,7 +49,7 @@ internal fun MessageActorHeadline(item: MessageItem, aggregate: Boolean = false)
 @Composable
 internal fun MessageOriginalText(text: String) {
     androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()
-        .clip(com.aritxonly.teak.common.chrome.TeakContinuousCornerShape(10.dp))
+        .clip(com.aritxonly.teakui.chrome.TeakContinuousCornerShape(10.dp))
         .background(MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = .45f))
         .padding(horizontal = 12.dp, vertical = 10.dp)) {
         QuoteBlock("", text)

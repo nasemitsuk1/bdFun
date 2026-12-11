@@ -40,4 +40,12 @@ class FeedRingGeometryTest {
         assertEquals(FeedRingSide.Left, feedRingNearestSide(avatar(10f), width))
         assertEquals(FeedRingSide.Right, feedRingNearestSide(avatar(360f), width))
     }
+    @Test fun estimatedPositionStaysContinuousWhenFirstItemIsRecycled() {
+        val before = feedRingAvatarX(-10, -67, 0, 5, 68f, 56, 46f)
+        val after = feedRingAvatarX(-10, 1, 1, 5, 68f, 56, 46f)
+        assertEquals(before, after, 0.001f)
+        val scrolled = feedRingAvatarX(-10, -9, 1, 5, 68f, 56, 46f)
+        assertEquals(before - 10f, scrolled, 0.001f)
+    }
+
 }

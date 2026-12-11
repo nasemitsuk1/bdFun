@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.aritxonly.bdfun.core.application.PlaybackController
@@ -20,7 +21,7 @@ fun BindPlayerContinuation(
     onPageSelected: (com.aritxonly.bdfun.core.model.video.VideoPage) -> Unit,
     ui: VideoPlayerUiStateHolder, page: PlayerPageHost,
     queue: kotlinx.coroutines.flow.StateFlow<com.aritxonly.bdfun.core.application.PlaybackQueueState>, toast: (String) -> Unit,
-) {
+): Boolean {
     val state = playback.state.collectAsState()
     val queueState by queue.collectAsState()
     val ended by remember(playback) { derivedStateOf { state.value.ended } }
@@ -47,20 +48,14 @@ fun BindPlayerContinuation(
     }
 
     // 播完往哪走由「循环播放」决定，策略在 core:domain 里单独测过。
-    LaunchedEffect(ended, fsLoopMode, fsAutoPlayNext, fsHasNext, fsHasNextPart, fsHasCollection, queueState) {
-        if (!ended) return@LaunchedEffect
-        val queued = queueState.autoContinue && queueState.index >= 0 && queueState.index + 1 < queueState.items.size
-        when (
-            playbackContinuation(
-                loopMode = fsLoopMode,
-                autoPlayNext = fsAutoPlayNext,
-                hasNextPage = fsHasNext,
-                hasNextPart = fsHasNextPart,
-                hasNextInQueue = queued,
-                hasCollection = fsHasCollection,
-                queueLoading = queueState.autoContinue && queueState.index >= 0 && queueState.loadingMore,
-            )
-        ) {
+    val queued = queueState.autoContinue && queueState.index >= 0 && queueState.index + 1 < queueState.items.size
+    val continuation = playbackContinuation(fsLoopMode, fsAutoPlayNext, fsHasNext, fsHasNextPart,
+        queued, fsHasCollection, queueState.autoContinue && queueState.index >= 0 && queueState.loadingMore)
+    var dispatched by remember(playback, ended) { mutableStateOf(false) }
+    LaunchedEffect(ended, continuation) {
+        if (!ended || dispatched || !playback.state.value.ended) return@LaunchedEffect
+        dispatched = continuation != PlaybackContinuation.Stop && continuation != PlaybackContinuation.WaitForQueue
+        when (continuation) {
             PlaybackContinuation.RepeatSingle -> {
                 playback.seekTo(0L)
                 playback.play()
@@ -83,6 +78,7 @@ fun BindPlayerContinuation(
     }
 
     BindPlayerSleepTimer(playback, ui, toast)
+    return ended && (dispatched || continuation != PlaybackContinuation.Stop)
 }
 
 @Composable

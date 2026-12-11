@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.presentation.pgc
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,8 +60,6 @@ import com.aritxonly.bdfun.presentation.common.FullBleedRow
 import com.aritxonly.bdfun.ui.FeedCardShape
 import com.aritxonly.bdfun.ui.TeakLoading
 import com.aritxonly.bdfun.ui.rememberImageRequest
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 番剧页小节标题：与榜单分节标题同一套字号/字重。 */
@@ -160,7 +159,7 @@ private fun RankSectionHeader(title: String, endPadding: Dp, onMore: () -> Unit)
             Text("查看更多", color = colors.onBackgroundVariant, fontSize = 13.sp)
             Spacer(Modifier.width(2.dp))
             androidx.compose.material3.Icon(
-                imageVector = MiuixIcons.Basic.ArrowRight,
+                imageVector = teakIcons.ArrowRight,
                 contentDescription = null,
                 tint = colors.onBackgroundVariant,
                 modifier = Modifier.size(14.dp),

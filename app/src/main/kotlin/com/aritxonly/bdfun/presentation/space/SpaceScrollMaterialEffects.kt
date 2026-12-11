@@ -1,7 +1,7 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.teak.common.chrome.BindTeakPageScrollState
-import com.aritxonly.teak.common.chrome.TrackTeakPageScroll
+import com.aritxonly.teakui.chrome.BindTeakPageScrollState
+import com.aritxonly.teakui.chrome.TrackTeakPageScroll
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

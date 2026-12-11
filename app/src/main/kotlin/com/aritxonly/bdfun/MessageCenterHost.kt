@@ -16,7 +16,7 @@ import com.aritxonly.bdfun.feature.message.application.*
 import com.aritxonly.bdfun.feature.message.application.MessageFeedKind
 import com.aritxonly.bdfun.infra.storage.RouteJsonCodec
 import com.aritxonly.bdfun.ui.*
-import com.aritxonly.teak.common.chrome.centeredListWidth
+import com.aritxonly.teakui.chrome.centeredListWidth
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects

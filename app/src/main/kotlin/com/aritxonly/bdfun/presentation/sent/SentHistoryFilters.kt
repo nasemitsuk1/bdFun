@@ -5,8 +5,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.sent.application.*
-import com.aritxonly.teak.common.navigation.TeakChip
-import com.aritxonly.teak.common.navigation.TeakSlidingChipRow
+import com.aritxonly.teakui.navigation.TeakChip
+import com.aritxonly.teakui.navigation.TeakSlidingChipRow
 
 /**
  * 我的评论/弹幕筛选：直接复用直播分区、收藏夹同一套 [TeakSlidingChipRow]，

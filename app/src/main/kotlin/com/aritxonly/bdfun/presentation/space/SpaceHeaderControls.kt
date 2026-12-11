@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,12 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.icons.LucideIcons
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.*
-import top.yukonga.miuix.kmp.icon.extended.*
-import top.yukonga.miuix.kmp.icon.extended.Messages
+import com.aritxonly.teakui.icons.AppGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -39,7 +35,7 @@ internal fun MessageCircleButton(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MiuixIcons.Regular.Messages,
+            imageVector = teakIcons.Messages,
             contentDescription = "私信",
             tint = BrandPink,
             modifier = Modifier.size(18.dp),
@@ -49,7 +45,7 @@ internal fun MessageCircleButton(onClick: () -> Unit) {
 
 @Composable
 internal fun ChargeGlyph(size: androidx.compose.ui.unit.Dp) {
-    AppGlyph(LucideIcons.ZapFilled, Color(0xFFFFC107), size = size)
+    AppGlyph(teakIcons.drawables.ZapFilled, Color(0xFFFFC107), size = size)
 }
 
 @Composable

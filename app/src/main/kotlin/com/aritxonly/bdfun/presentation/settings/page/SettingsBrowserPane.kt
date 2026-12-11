@@ -1,5 +1,9 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.chrome.TeakRootLayerPage
+import com.aritxonly.teakui.chrome.TeakPageSourceBox
+import com.aritxonly.teakui.chrome.teakPageCapture
+
 import android.content.res.Configuration
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.*
@@ -17,15 +21,19 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.settings.SettingValue
 import com.aritxonly.bdfun.feature.settings.application.*
-import com.aritxonly.teak.common.chrome.TeakLargeTitleSearchUnderlay
-import com.aritxonly.teak.common.chrome.TeakPageScaffold
-import com.aritxonly.teak.common.chrome.centeredListWidth
-import com.aritxonly.teak.common.chrome.rememberTeakPageScrollState
-import com.aritxonly.teak.common.interaction.blockTouches
-import com.aritxonly.teak.common.material.LocalTeakBackdrop
-import com.aritxonly.teak.common.search.TeakSearchTransitionDefaults
-import com.aritxonly.teak.common.search.teakSearchUnderlay
-import top.yukonga.miuix.kmp.basic.Scaffold
+import com.aritxonly.teakui.chrome.TeakLargeTitleSearchUnderlay
+import com.aritxonly.teakui.chrome.TeakRootBar
+import com.aritxonly.teakui.chrome.TeakRootBarSlots
+import com.aritxonly.teakui.chrome.TeakRootOverlays
+import com.aritxonly.teakui.chrome.TeakRootPage
+import com.aritxonly.teakui.chrome.TeakRootTransition
+import com.aritxonly.teakui.chrome.centeredListWidth
+import com.aritxonly.teakui.chrome.rememberTeakPageScrollState
+import com.aritxonly.teakui.interaction.blockTouches
+import com.aritxonly.teakui.material.LocalTeakBackdrop
+import com.aritxonly.teakui.search.TeakSearchTransitionDefaults
+import com.aritxonly.teakui.search.teakSearchUnderlay
+import com.aritxonly.teakui.TeakOverlayHost
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -64,7 +72,7 @@ internal fun SettingsBrowserPane(session: SettingsBrowserSession, values: Map<St
             } else if (!session.browser.back()) runtime.navigation.onBack()
         }
         CompositionLocalProvider(LocalWindowInfo provides window, LocalConfiguration provides configuration,
-            com.aritxonly.teak.common.chrome.LocalWideFoldTopBarOverride provides if (session.wide) true else null) {
+            com.aritxonly.teakui.chrome.LocalWideFoldTopBarOverride provides if (session.wide) true else null) {
             val navigation = runtime.navigation
             val embedded = SettingsNavigation(navigation.onBack, session.browser::requestLogout, { destination ->
                 if (destination in settingsEmbeddedDestinations) session.browser.openDetail(destination.name)
@@ -138,12 +146,16 @@ private fun SettingsPaneScaffold(runtime: SettingsPageRuntime, pane: SettingsPan
             slots = ActivityPageSlots(topBarActions = { if (search != null) SettingsCategorySearchButton(search) }), content = content)
     } else PageChromeScope {
         // 两栏共用主题，但外壳、滚动、弹层和玻璃采样各自持有，不能再套整页内容宽度限制。
-        TeakPageScaffold(title = title, onBack = back, showBackButton = pane == SettingsPane.Categories || detail, limitContentWidth = false,
-            pageState = rememberTeakPageScrollState(), backgroundColor = MiuixTheme.colorScheme.surface,
+        TeakRootPage(
+            bar = TeakRootBar(title, back, showBack = pane == SettingsPane.Categories || detail,
+                slots = TeakRootBarSlots(actions = { if (search != null) SettingsCategorySearchButton(search) })),
+            transition = TeakRootTransition(searchTitle = searchTitle, searchTitleProgress = searchTitleProgress),
+            overlays = TeakRootOverlays(content = { ScrollTopButton(runtime.settings) }),
+            limitContentWidth = false, pageState = rememberTeakPageScrollState(),
+            backgroundColor = MiuixTheme.colorScheme.surface,
             contentModifier = Modifier.background(MiuixTheme.colorScheme.surface).smartRefresh(runtime.settings.smartRefresh),
-            topBarActions = { if (search != null) SettingsCategorySearchButton(search) },
-            searchTitle = searchTitle, searchTitleProgress = searchTitleProgress,
-            overlay = { ScrollTopButton(runtime.settings) }, content = content)
+            content = content,
+        )
     }
 }
 
@@ -153,9 +165,9 @@ private fun SettingsPaneBody(session: SettingsBrowserSession, values: Map<String
     val background = MiuixTheme.colorScheme.surface
     val backdrop = rememberLayerBackdrop { drawRect(background); drawContent() }
     CompositionLocalProvider(LocalTeakBackdrop provides backdrop) {
-        Scaffold(containerColor = Color.Transparent, contentWindowInsets = WindowInsets(0, 0, 0, 0)) {
-            Box(Modifier.fillMaxSize().background(background)) {
-                Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+        TeakOverlayHost(Color.Transparent) {
+            TeakRootLayerPage(Modifier.fillMaxSize().background(background), backdrop = backdrop) {
+                TeakPageSourceBox(Modifier.fillMaxSize().teakPageCapture().layerBackdrop(backdrop)) {
                     Box(Modifier.fillMaxSize().settingsUnderlay(session.navigation.searching, motion)) {
                         if (categories) SettingsCategoryList(session, Modifier.fillMaxSize(), runtime)
                         else SettingsCategoryContent(session, values, runtime, controller, Modifier.fillMaxSize())

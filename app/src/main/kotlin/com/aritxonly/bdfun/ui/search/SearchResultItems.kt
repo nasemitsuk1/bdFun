@@ -34,7 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import coil.compose.AsyncImage
-import com.aritxonly.teak.common.motion.teakParticleAnchor
+import com.aritxonly.teakui.motion.teakParticleAnchor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchResultStatusItems(
@@ -86,9 +86,9 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
     /** 页内标签切换动画：由页面传入 contentSwitchItem()，卡片读同一份进度一起滑入。 */
     itemModifier: Modifier = Modifier,
     /** 省略号 / 长按形变菜单：state 是本次锚点，point 非空表示从手指位置展开。 */
-    onVideoMorph: ((com.aritxonly.bdfun.data.VideoItem, com.aritxonly.teak.common.navigation.TeakMorphMenuState, androidx.compose.ui.geometry.Offset?) -> Unit)? = null,
+    onVideoMorph: ((com.aritxonly.bdfun.data.VideoItem, com.aritxonly.teakui.navigation.TeakMorphMenuState, androidx.compose.ui.geometry.Offset?) -> Unit)? = null,
     /** 删除爆炸的宿主；非空时这一行会登记自己的位置，被删掉时在卡片原位置炸粒子。 */
-    particleState: com.aritxonly.teak.common.motion.TeakParticleBurstState? = null,
+    particleState: com.aritxonly.teakui.motion.TeakParticleBurstState? = null,
     historyEntries: Map<Pair<String, Long>, HistoryItem> = emptyMap(),
 ) {
     // 搜索/热门接口会返回重复 bvid（同一稿件多个入口），只用 bvid 当 key 会直接崩 LazyGrid。
@@ -102,7 +102,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
         val localMorph = LocalVideoCardMorphMenu.current
         val morph: ((
             com.aritxonly.bdfun.data.VideoItem,
-            com.aritxonly.teak.common.navigation.TeakMorphMenuState,
+            com.aritxonly.teakui.navigation.TeakMorphMenuState,
             androidx.compose.ui.geometry.Offset?,
         ) -> Unit)? = androidx.compose.runtime.remember(localMorph, onVideoMorph) {
             onVideoMorph ?: localMorph?.let { handler ->
@@ -111,12 +111,12 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
         }
         val morphState = if (morph != null) {
             androidx.compose.runtime.remember(video.bvid) {
-                com.aritxonly.teak.common.navigation.TeakMorphMenuState()
+                com.aritxonly.teakui.navigation.TeakMorphMenuState()
             }
         } else null
         val pointMenuState = if (morph != null) {
             androidx.compose.runtime.remember(video.bvid) {
-                com.aritxonly.teak.common.navigation.TeakMorphMenuState()
+                com.aritxonly.teakui.navigation.TeakMorphMenuState()
             }
         } else null
         val itemContext = LocalContext.current
@@ -175,7 +175,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultSkel
     keyPrefix: String = "video-skeleton",
 ) {
     item(key = keyPrefix, span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-        com.aritxonly.teak.common.chrome.TeakLoadingArea()
+        com.aritxonly.teakui.chrome.TeakLoadingArea()
     }
 }
 
@@ -195,7 +195,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultFoot
             ) {
                 // 和首页信息流尾部一致：加载图标 + 文案，不再只有一行字。
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    com.aritxonly.teak.common.chrome.TeakLoadingIndicator()
+                    com.aritxonly.teakui.chrome.TeakLoadingIndicator()
                     Spacer(Modifier.height(6.dp))
                     Text("加载中…", color = colors.onBackgroundVariant, fontSize = 12.sp)
                 }
@@ -256,7 +256,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchUserResul
     val error = content.error
     if (loading && users.isEmpty()) {
         item(key = "search-user-loading", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-            com.aritxonly.teak.common.chrome.TeakLoadingArea()
+            com.aritxonly.teakui.chrome.TeakLoadingArea()
         }
     }
     itemsIndexed(items = users, key = { index, user -> "u$index-" + user.mid }) { _, user ->

@@ -4,6 +4,8 @@ import com.aritxonly.bdfun.core.common.AppError
 import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.domain.*
 import com.aritxonly.bdfun.core.model.video.*
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -14,6 +16,7 @@ data class VideoMetadataState(
     val subtitles: List<SubtitleTrack> = emptyList(), val selectedSubtitle: SubtitleTrack? = null,
     val subtitleCues: List<SubtitleCue> = emptyList(),
     val tags: List<VideoTag> = emptyList(),
+    val chapterCid: Long = 0, val chapters: List<VideoChapter> = emptyList(),
 )
 
 class VideoMetadataStateHolder(private val repository: VideoMetadataRepository) {
@@ -49,15 +52,19 @@ class VideoMetadataStateHolder(private val repository: VideoMetadataRepository) 
         if (version == tagsRevision) mutableState.update { it.copy(tags = tags) }
     }
 
-    suspend fun loadSubtitles(aid: Long, cid: Long) {
+    suspend fun loadSubtitles(aid: Long, cid: Long) = coroutineScope {
         val version = ++pageRevision
         // 旧字幕响应不能在切 P 后恢复旧字幕；列表仍等接口返回后再按旧行为重置。
         subtitleRevision++
+        mutableState.update { it.copy(chapterCid = cid, chapters = emptyList()) }
+        val chapters = async { repository.chapters(aid, cid).valueOr(emptyList()) }
         val tracks = repository.subtitles(aid, cid).valueOr(emptyList())
         if (version == pageRevision) {
             subtitleRevision++
             mutableState.update { it.copy(subtitles = tracks, selectedSubtitle = null, subtitleCues = emptyList()) }
         }
+        val loadedChapters = chapters.await()
+        if (version == pageRevision) mutableState.update { it.copy(chapterCid = cid, chapters = loadedChapters) }
     }
 
     suspend fun selectSubtitle(track: SubtitleTrack?) {

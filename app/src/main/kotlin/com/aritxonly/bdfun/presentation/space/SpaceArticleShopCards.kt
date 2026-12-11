@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.teakui.teakContainerShape
 import com.aritxonly.bdfun.ui.rememberImageRequest
 
 import androidx.compose.foundation.background
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -91,7 +91,7 @@ internal fun SpaceShopCard(
     val colors = MiuixTheme.colorScheme
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(teakContainerShape(14.dp))
             .background(colors.surfaceContainer)
             .clickable(interactionSource = null, indication = null, onClick = onClick),
     ) {

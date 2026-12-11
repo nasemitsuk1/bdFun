@@ -34,7 +34,7 @@ import com.aritxonly.bdfun.ui.rememberVideoCardMorphMenuHandler
 import com.aritxonly.bdfun.ui.videoResultFooter
 import com.aritxonly.bdfun.ui.videoResultRows
 import com.aritxonly.bdfun.ui.videoResultSkeleton
-import com.aritxonly.teak.common.chrome.TeakScrollContainer
+import com.aritxonly.teakui.chrome.TeakScrollContainer
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -158,20 +158,20 @@ private fun PopularPageEffects(state: PopularPageStateHolder) {
 @Composable
 private fun rememberPopularVideoMorphItems(
     state: PopularPageStateHolder,
-): (com.aritxonly.bdfun.core.model.video.VideoItem) -> List<com.aritxonly.teak.common.navigation.TeakMorphMenuItem> {
+): (com.aritxonly.bdfun.core.model.video.VideoItem) -> List<com.aritxonly.teakui.navigation.TeakMorphMenuItem> {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     return remember(context, scope, state) {
         { video ->
             listOf(
-                com.aritxonly.teak.common.navigation.TeakMorphMenuItem(text = video.bvid) {
+                com.aritxonly.teakui.navigation.TeakMorphMenuItem(text = video.bvid) {
                     val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
                     clipboard?.setPrimaryClip(
                         android.content.ClipData.newPlainText("BV 号", video.bvid),
                     )
                     android.widget.Toast.makeText(context, "已复制 BV 号", android.widget.Toast.LENGTH_SHORT).show()
                 },
-                com.aritxonly.teak.common.navigation.TeakMorphMenuItem(text = "添加至稍后再看") {
+                com.aritxonly.teakui.navigation.TeakMorphMenuItem(text = "添加至稍后再看") {
                     scope.launch {
                         val result = com.aritxonly.bdfun.AppGraph.videoActions.watchLater(video.aid)
                         val message = if (result is com.aritxonly.bdfun.core.common.Outcome.Failure) {
@@ -182,7 +182,7 @@ private fun rememberPopularVideoMorphItems(
                         android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
                     }
                 },
-                com.aritxonly.teak.common.navigation.TeakMorphMenuItem(
+                com.aritxonly.teakui.navigation.TeakMorphMenuItem(
                     text = "拉黑 ${video.ownerName}",
                     enabled = video.ownerMid > 0L,
                     danger = true,
@@ -197,7 +197,7 @@ private fun rememberPopularVideoMorphItems(
                         android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
                     }
                 },
-                com.aritxonly.teak.common.navigation.TeakMorphMenuItem(text = "举报", enabled = video.aid > 0, danger = true) {
+                com.aritxonly.teakui.navigation.TeakMorphMenuItem(text = "举报", enabled = video.aid > 0, danger = true) {
                     com.aritxonly.bdfun.ui.openVideoReport(context, video.aid)
                 },
             )

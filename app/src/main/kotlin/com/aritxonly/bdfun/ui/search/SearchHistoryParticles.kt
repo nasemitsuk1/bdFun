@@ -2,7 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.motion.TeakParticleFlow
+import com.aritxonly.teakui.motion.TeakParticleFlow
 import top.yukonga.miuix.kmp.theme.Colors
 
 /**

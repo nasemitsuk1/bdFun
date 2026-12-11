@@ -86,7 +86,10 @@ class JsonSettingsIndexCodecTest {
         // 2026-11-29：首页大卡自动播放 + 自动播放清晰度两项，总数 82。
         // 同日随后移除「信息流帧率」一项，总数 81。
         // 2026-11-30：默认清晰度一项拆成无线/移动两项（+1），总数 82。
-        assertEquals(85, index.settings.size)
+        assertEquals(86, index.settings.size)
+        val reasonDisplay = index.settings.getValue("show_recommendation_tags")
+        assertEquals("switch", reasonDisplay.type)
+        assertEquals("视频推荐理由显示", reasonDisplay.title)
         assertEquals("switch", index.settings.getValue("adaptive_buffering").type)
     }
 }

@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -22,10 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.BrandPink
 import com.aritxonly.bdfun.feature.settings.application.*
-import com.aritxonly.teak.common.icons.AppGlyph
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.*
-import top.yukonga.miuix.kmp.icon.extended.*
+import com.aritxonly.teakui.icons.AppGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.compositionLocalOf
 
@@ -185,7 +183,7 @@ internal fun DmActionRow(
             Text(text = trailing, color = DmSecondary, fontSize = 11.5.sp)
             Spacer(Modifier.width(6.dp))
         }
-        AppGlyph(MiuixIcons.Basic.ArrowRight, size = 16.dp,
+        AppGlyph(teakIcons.ArrowRight, size = 16.dp,
             tint = LocalDanmakuPanelPalette.current.arrow)
     }
 }

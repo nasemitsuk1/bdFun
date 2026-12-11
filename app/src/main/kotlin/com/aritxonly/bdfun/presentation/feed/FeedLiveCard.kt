@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.teakContainerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -28,7 +29,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun FeedLiveCard(live: FeedLiveRecommendation) {
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().clip(ContinuousCornerShape(12.dp))
+    Column(Modifier.fillMaxWidth().clip(teakContainerShape(12.dp))
         .background(colors.surfaceContainerHigh).clickable(enabled = live.roomId > 0) {
             // 站内直播详情页，而不是甩给浏览器。
             navigateToLiveRoom(context, live.roomId)

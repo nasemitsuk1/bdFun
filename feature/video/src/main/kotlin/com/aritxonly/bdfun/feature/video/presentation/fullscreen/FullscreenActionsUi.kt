@@ -1,11 +1,11 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.icons.AppGlyph
+import com.aritxonly.teakui.icons.AppGlyph
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
-import com.aritxonly.teak.common.navigation.rememberTeakReactionPress
+import com.aritxonly.teakui.navigation.rememberTeakReactionPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.icons.rememberAntialiasedIconPainter
+import com.aritxonly.teakui.icons.rememberAntialiasedIconPainter
 import com.kyant.shapes.Capsule
 
 private val FullscreenActionGlyphSize = 22.dp

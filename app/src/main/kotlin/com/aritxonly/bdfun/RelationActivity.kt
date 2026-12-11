@@ -8,7 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import com.aritxonly.bdfun.ui.*
-import com.aritxonly.teak.common.chrome.*
+import com.aritxonly.teakui.chrome.*
 
 class RelationActivity : BdFunActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

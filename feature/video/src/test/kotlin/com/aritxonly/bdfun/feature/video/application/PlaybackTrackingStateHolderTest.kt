@@ -16,7 +16,7 @@ class PlaybackTrackingStateHolderTest {
         override suspend fun reportHistory(aid: Long, cid: Long, progressSec: Long): Outcome<Unit> {
             calls++; progress = progressSec; gate?.await(); return Outcome.Success(Unit)
         }
-        override suspend fun segments(bvid: String): Outcome<List<SponsorSegment>> {
+        override suspend fun segments(bvid: String, cid: Long): Outcome<List<SponsorSegment>> {
             gate?.await(); return Outcome.Success(listOf(SponsorSegment(0, 1000, "sponsor", "skip", bvid)))
         }
     }
@@ -44,8 +44,8 @@ class PlaybackTrackingStateHolderTest {
     @Test fun disablingSegmentsRejectsOlderResponse() = runBlocking {
         val fake = Fake().apply { gate = CompletableDeferred() }
         val holder = PlaybackTrackingStateHolder(fake, fake)
-        val job = launch(start = CoroutineStart.UNDISPATCHED) { holder.loadSegments("one", true) }
-        holder.loadSegments("two", false)
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { holder.loadSegments("one", 1, true) }
+        holder.loadSegments("two", 2, false)
         fake.gate!!.complete(Unit); job.join()
         assertEquals("two", holder.state.value.bvid)
         assertTrue(holder.state.value.segments.isEmpty())
@@ -54,10 +54,10 @@ class PlaybackTrackingStateHolderTest {
         val fake = Fake()
         val holder = PlaybackTrackingStateHolder(fake, fake)
         val segment = SponsorSegment(1000, 2000, "sponsor", "skip", "one")
-        val snapshot = PlaybackTrackingState(bvid = "video-one", segments = listOf(segment))
-        assertEquals(segment, holder.activeSegment(snapshot, "video-one", 1000, emptySet()))
-        assertNull(holder.activeSegment(snapshot, "video-two", 1000, emptySet()))
-        assertNull(holder.activeSegment(snapshot, "video-one", 1000, setOf("one")))
-        assertEquals(segment, holder.activeSegment(snapshot, "video-one", 1000, emptySet()))
+        val snapshot = PlaybackTrackingState(bvid = "video-one", cid = 1, segments = listOf(segment))
+        assertEquals(segment, holder.activeSegment(snapshot, "video-one", 1, 1000, emptySet()))
+        assertNull(holder.activeSegment(snapshot, "video-two", 1, 1000, emptySet()))
+        assertNull(holder.activeSegment(snapshot, "video-one", 2, 1000, emptySet()))
+        assertNull(holder.activeSegment(snapshot, "video-one", 1, 1000, setOf("one")))
     }
 }

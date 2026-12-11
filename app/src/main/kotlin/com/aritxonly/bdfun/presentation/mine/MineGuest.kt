@@ -50,10 +50,10 @@ internal fun MineGuest(cardShape: androidx.compose.ui.graphics.Shape, onLogin: (
                 .clip(CircleShape)
                 .background(colors.primary)
                 .clickable { onLogin() }
-                .padding(horizontal = 28.dp, vertical = 11.dp),
+                .padding(horizontal = 20.dp, vertical = 6.dp),
         ) {
             Text(
-                text = "扫码登录",
+                text = "登录",
                 color = Color.White,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,

@@ -26,6 +26,7 @@ internal data class HomeFeedUiState(
     val endReached: Boolean = false,
     val refreshRequest: Int = 0,
     val scrollRevision: Long = 0,
+    val refreshBoundary: Int? = null,
     val filteredPage: Boolean = false,
     val empty: Boolean = false,
 ) : UiState
@@ -84,7 +85,7 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
     ) {
         if (closed) return
         pendingDismisses[video.bvid] = PendingDismiss(video, creator, category, undo)
-        mutable.update { it.copy(videos = it.videos.filter(exclusions::accepts)) }
+        mutable.update { it.filterExcluded() }
     }
 
     /** 撤销条超时：按原规则把卡从推荐流里排除。 */
@@ -93,7 +94,13 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
         val pending = pendingDismisses.values.toList()
         pendingDismisses.clear()
         pending.forEach { exclusions.exclude(it.video, it.creator, it.category) }
-        mutable.update { it.copy(videos = it.videos.filter(exclusions::accepts)) }
+        mutable.update { it.filterExcluded() }
+    }
+
+    private fun HomeFeedUiState.filterExcluded(): HomeFeedUiState {
+        val filtered = videos.filter(exclusions::accepts)
+        val boundary = refreshBoundary?.let { videos.take(it).count(exclusions::accepts) }
+        return copy(videos = filtered, refreshBoundary = boundary?.takeIf { it in 1 until filtered.size })
     }
 
     /**
@@ -169,8 +176,13 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
                             val retained = if (resetOnRefresh) emptyList() else old.videos
                             val known = retained.mapTo(HashSet()) { it.bvid }
                             val fresh = items.filter { known.add(it.bvid) }
+                            val boundary = when {
+                                resetOnRefresh -> null
+                                fresh.isNotEmpty() && retained.isNotEmpty() -> fresh.size
+                                else -> old.refreshBoundary
+                            }
                             resetOnRefresh = false
-                            old.copy(videos = if (fresh.isEmpty()) retained else fresh + retained,
+                            old.copy(videos = if (fresh.isEmpty()) retained else fresh + retained, refreshBoundary = boundary,
                                 endReached = if (fresh.isNotEmpty()) false else old.endReached,
                                 scrollRevision = old.scrollRevision + 1)
                         }

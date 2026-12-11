@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -18,8 +19,18 @@ import androidx.compose.runtime.collectAsState
 @Composable
 internal fun BackgroundPlayDisc(settings: SettingsBindings, dependencies: DiscDependencies,
     modifier: Modifier = Modifier, size: Dp = 54.dp, outerSize: Dp? = null,
-    breathEnabled: Boolean = true, shadowEnabled: Boolean = true, onOpenFallback: (VideoItem) -> Unit) {
+    breathEnabled: Boolean = true, externalGestureOwner: DiscTapTarget? = null,
+    onOpenFallback: (VideoItem) -> Unit) {
     val runtime = rememberDiscRuntime(settings, dependencies, size, onOpenFallback)
+    if (externalGestureOwner != null) {
+        DisposableEffect(externalGestureOwner, runtime.openOriginal) {
+            val open = runtime.openOriginal
+            externalGestureOwner.openOriginal = open
+            onDispose {
+                if (externalGestureOwner.openOriginal === open) externalGestureOwner.openOriginal = null
+            }
+        }
+    }
     DiscLifecycleEffects(runtime)
     val motion = rememberDiscMotion(runtime)
     DiscExitEffect(runtime)
@@ -27,7 +38,7 @@ internal fun BackgroundPlayDisc(settings: SettingsBindings, dependencies: DiscDe
     DiscCoverEffects(runtime, sampleTint = showBreath && settings.discBreathCoverColor)
     DiscPlaybackEffects(runtime, breathe = showBreath && runtime.session.playing)
     val visual = rememberDiscVisual(runtime, motion, showBreath && runtime.session.playing)
-    DiscSurface(runtime, visual, modifier, outerSize, shadowEnabled)
+    DiscSurface(runtime, visual, modifier, outerSize, handleGestures = externalGestureOwner == null)
 }
 
 @Composable
@@ -46,7 +57,7 @@ private fun rememberDiscRuntime(settings: SettingsBindings, dependencies: DiscDe
     }
     val session by projection.collectAsState(initial)
     val coverPx = with(density) { (size * 0.60f).roundToPx() }
-    val geometry = remember(density) { with(density) { DiscGestureGeometry(32.dp.toPx(), 8.dp.toPx(), 8.dp.toPx()) } }
+    val geometry = remember(density) { density.discGestureGeometry() }
     return remember(settings, dependencies, size, ui, scope, context, oneTake, coverPx, geometry, session, onOpenFallback) {
         DiscRuntime(settings, dependencies, size, ui, scope, context, oneTake, coverPx, geometry, session) {
             val base = dependencies.playback.video

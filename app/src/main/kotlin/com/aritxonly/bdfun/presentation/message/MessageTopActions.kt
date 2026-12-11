@@ -1,22 +1,21 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
 import androidx.compose.runtime.Composable
 import com.aritxonly.bdfun.core.navigation.Route
-import com.aritxonly.teak.common.chrome.teakGlassGlyphColor
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.navigation.TeakMorphMenuAnchor
-import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ContactsBook
+import com.aritxonly.teakui.chrome.teakGlassGlyphColor
+import com.aritxonly.teakui.icons.AppGlyph
+import com.aritxonly.teakui.navigation.TeakMorphMenuAnchor
+import com.aritxonly.teakui.navigation.TeakMorphMenuHost
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
-import com.aritxonly.teak.common.chrome.TeakTopGlassButton
+import com.aritxonly.teakui.chrome.TeakTopGlassButton
 
 /** 右上角操作放在 Activity 的 overlay 里：真玻璃必须在 backdrop 采集层之外，否则会 SIGSEGV。 */
 @Composable
-fun MessageTopActions(showContacts: Boolean = false) {
+fun MessageTopActions(showContacts: Boolean = false) = com.aritxonly.teakui.chrome.TeakToolGroup {
     val MessagePageBus = LocalPageChromeState.current
 
     if (showContacts) {
@@ -24,7 +23,7 @@ fun MessageTopActions(showContacts: Boolean = false) {
         TeakTopGlassButton(
             onClick = { navigate(Route.MessageTools("contacts")) },
             modifier = Modifier.semantics { contentDescription = "联系人" },
-        ) { AppGlyph(MiuixIcons.Regular.ContactsBook, teakGlassGlyphColor(), size = TeakChromeDefaults.TopBarIconSize) }
+        ) { AppGlyph(teakIcons.ContactsBook, teakGlassGlyphColor(), size = TeakChromeDefaults.currentTopBarIconSize) }
     }
     TeakTopGlassButton(onClick = { MessagePageBus.requestReadAll() },
         modifier = Modifier.semantics { contentDescription = "全部已读" }) { MarkReadGlyph() }

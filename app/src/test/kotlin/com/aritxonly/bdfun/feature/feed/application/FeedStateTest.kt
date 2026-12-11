@@ -110,6 +110,43 @@ class FeedStateTest {
         assertFalse(state.refreshing)
     }
 
+    @Test fun settledPageAndRefreshCannotReopenAnExitedAuthorFeed() = runBlocking {
+        val source = Source()
+        val state = FeedStateHolder(source, "video")
+        state.filterTo(7)
+        state.selectUpPage(8, refresh = false)
+        state.selectUpPage(7, refresh = true)
+        assertEquals(8L, state.filterMid)
+        assertEquals(listOf(7L, 8L), source.requests.mapNotNull { it.third })
+        state.switchTo("video", true)
+        state.selectUpPage(9, refresh = false)
+        state.selectUpPage(8, refresh = true)
+        assertNull(state.filterMid)
+        assertEquals("video", state.type)
+        assertEquals(listOf(7L, 8L), source.requests.mapNotNull { it.third })
+    }
+
+    @Test fun selectingAnAuthorClearsTheSharedPortalDotWhileRefreshing() = runBlocking {
+        val unread = FeedPortal(
+            FeedUpPage(listOf(FeedAuthor(7, "UP", "", true), FeedAuthor(8, "另一位", "", true)), "", false),
+            emptyList(),
+            0,
+        )
+        val source = Source().apply { portal = unread }
+        val portal = FeedStateHolder(source)
+        val video = FeedStateHolder(source, "video", loadPortal = false, portalOwner = portal)
+        portal.refreshAuthors()
+        val response = CompletableDeferred<FeedPortal>()
+        source.portalGate = response
+        val refresh = launch(start = CoroutineStart.UNDISPATCHED) { portal.refreshAuthors() }
+        video.filterTo(7)
+        assertFalse(portal.authors.first().hasUpdate)
+        response.complete(unread)
+        refresh.join()
+        assertFalse(portal.authors.first().hasUpdate)
+        assertTrue(portal.authors.last().hasUpdate)
+    }
+
     @Test fun refreshSelectedAuthorKeepsHostAndResetsCursor() = runBlocking {
         val source = Source().apply { feed = { _, _, _ -> page("one", offset = "next", more = true) } }
         val state = FeedStateHolder(source)

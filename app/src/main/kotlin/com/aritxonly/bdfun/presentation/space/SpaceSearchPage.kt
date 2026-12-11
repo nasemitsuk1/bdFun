@@ -1,7 +1,6 @@
 package com.aritxonly.bdfun
 
 import androidx.activity.compose.BackHandler
-import com.aritxonly.bdfun.input.DismissOnBlank
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,9 +19,12 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.ui.*
-import com.aritxonly.teak.common.material.LocalTeakBackdrop
-import com.aritxonly.teak.common.navigation.TeakPagerTabs
-import com.aritxonly.teak.common.search.TeakSearchTransitionDefaults
+import com.aritxonly.teakui.chrome.TeakPageSourceBox
+import com.aritxonly.teakui.chrome.TeakRootLayerPage
+import com.aritxonly.teakui.chrome.teakPageCapture
+import com.aritxonly.teakui.material.LocalTeakBackdrop
+import com.aritxonly.teakui.navigation.TeakPagerTabs
+import com.aritxonly.teakui.search.TeakSearchTransitionDefaults
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Text
@@ -42,7 +44,6 @@ internal fun SpaceSearchOverlay(runtime: SpaceScreenRuntime, chrome: SpaceChrome
     val returnQuery = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val (submit, goBack) = spaceSearchActions(runtime, chrome, returnQuery, focusRequested)
     BackHandler(enabled = ui.search) { goBack() }
-    DismissOnBlank(ui.search) { goBack() }
     AnimatedVisibility(
         visible = ui.search,
         modifier = Modifier.fillMaxSize(),
@@ -66,14 +67,24 @@ internal fun SpaceSearchOverlay(runtime: SpaceScreenRuntime, chrome: SpaceChrome
                 }
             }
         }
-        // 和原独立窗口一致：不采样底层空间页背景，避免把头图带进搜索材质。
+        // 当前搜索层拥有独立背景；工具栏在录制结果列表之后绘制，避免回读自身或底下的头图。
+        val background = MiuixTheme.colorScheme.background
         CompositionLocalProvider(LocalTeakBackdrop provides null) {
-            Column(
-                Modifier.fillMaxSize()
-                    .background(MiuixTheme.colorScheme.background)
-                    .navigationBarsPadding()
-                    .imePadding(),
-            ) {
+            TeakRootLayerPage(Modifier.fillMaxSize().background(background).navigationBarsPadding().imePadding(), backdrop = null) {
+                TeakPageSourceBox(Modifier.matchParentSize().teakPageCapture().background(background)) {
+                    Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = HomeTopBarHeight)) {
+                        Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
+                            TeakPagerTabs(options = listOf("视频", "动态"), selected = if (ui.dynamic) 1 else 0,
+                                onSelect = { ui.dynamic = it == 1 }, itemWidth = 72.dp)
+                        }
+                        val name = runtime.content.snapshot.profile.space?.profile?.name.orEmpty()
+                        Text(if (name.isBlank()) "仅搜索此空间" else "搜索 $name 的空间",
+                            color = MiuixTheme.colorScheme.onBackgroundVariant, fontSize = 12.sp,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+                        if (ui.dynamic) SpaceDynamicSearchResults(runtime, state.query)
+                        else SpaceVideoSearchResults(runtime)
+                    }
+                }
                 HomeTopBar(HomeTopBarContent(null),
                     HomeTopBarSearch(active = true, query = state.query, reveal = 1f,
                         resultsVisible = ui.submitted, focusRequested = focusRequested.value, placeholder = "搜索此空间的视频、动态"),
@@ -83,16 +94,6 @@ internal fun SpaceSearchOverlay(runtime: SpaceScreenRuntime, chrome: SpaceChrome
                         onClearQuery = { controller.query(""); ui.submitted = false },
                         onFocusRequestConsumed = { focusRequested.value = false },
                         onOpenSearchPage = { returnQuery.value = state.query; focusRequested.value = true; ui.submitted = false }))
-                Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
-                    TeakPagerTabs(options = listOf("视频", "动态"), selected = if (ui.dynamic) 1 else 0,
-                        onSelect = { ui.dynamic = it == 1 }, itemWidth = 72.dp)
-                }
-                val name = runtime.content.snapshot.profile.space?.profile?.name.orEmpty()
-                Text(if (name.isBlank()) "仅搜索此空间" else "搜索 $name 的空间",
-                    color = MiuixTheme.colorScheme.onBackgroundVariant, fontSize = 12.sp,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
-                if (ui.dynamic) SpaceDynamicSearchResults(runtime, state.query)
-                else SpaceVideoSearchResults(runtime)
             }
         }
     }

@@ -1,7 +1,8 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.theme.LocalTeakContentColors
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.icons.AppGlyph
+import com.aritxonly.teakui.theme.LocalTeakContentColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -33,8 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.VideoDescriptionMention
 import com.kyant.shapes.Capsule
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -43,7 +42,7 @@ internal fun VideoMetadataIdentifier(
     descProgress: Float, slots: VideoMetadataSlots,
 ) {
     val colors = MiuixTheme.colorScheme
-    val tapFeedback = com.aritxonly.teak.common.theme.rememberTeakTapFeedback()
+    val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
     val detail = content.detail
     val video = content.video
     val bvid = detail?.bvid ?: video.bvid
@@ -89,7 +88,7 @@ internal fun VideoMetadataIdentifier(
 @Composable
 fun VideoDescriptionChevron(tint: Color, progress: () -> Float) {
     AppGlyph(
-        MiuixIcons.Regular.ChevronForward,
+        teakIcons.ChevronForward,
         tint = tint,
         modifier = Modifier.graphicsLayer { rotationZ = 90f + 180f * progress() },
         size = 15.dp,
@@ -104,7 +103,7 @@ internal fun VideoMetadataDescription(
     mentions: List<VideoDescriptionMention> = emptyList(),
 ) {
     val colors = MiuixTheme.colorScheme
-    val tapFeedback = com.aritxonly.teak.common.theme.rememberTeakTapFeedback()
+    val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
     var selecting by remember(descText) { mutableStateOf(false) }
     val tagLabels = tags.map { tag ->
         when (tag.type) {

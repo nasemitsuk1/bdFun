@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.theme.TeakUiStyle
+import com.aritxonly.teakui.theme.TeakUiStyle
 
 import com.aritxonly.bdfun.feature.message.application.visibleSessions
 import androidx.compose.foundation.background
@@ -24,8 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.presentation.common.pullrefresh.HomePullRefreshBox
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
-import com.aritxonly.teak.common.chrome.TeakLargeTitle
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.chrome.TeakLargeTitle
 
 @Composable
 internal fun MessageSessionList(
@@ -83,7 +83,7 @@ internal fun MessageSessionList(
                         .onGloballyPositioned { anchor.attach(it) }
                         .clip(
                             if (classic) androidx.compose.ui.graphics.RectangleShape
-                            else com.aritxonly.teak.common.chrome.TeakContinuousCornerShape(18.dp),
+                            else com.aritxonly.teakui.chrome.TeakContinuousCornerShape(18.dp),
                         )
                         .background(if (navigation?.selectedSessionId == session.id) com.aritxonly.bdfun.BrandPink.copy(alpha = .12f)
                             else androidx.compose.ui.graphics.Color.Transparent)) {

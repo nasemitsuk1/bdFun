@@ -32,6 +32,7 @@ internal class FeedStateHolder(
     initialType: String = "all",
     /** 只有「全部」分类拉 UP/直播 portal；其它分类共享同一份，避免切 Tab 重复请求。 */
     private val loadPortal: Boolean = true,
+    private val portalOwner: FeedStateHolder? = null,
 ) {
     private val mutable = MutableStateFlow(
         FeedUiState(feed = FeedListUiState(type = initialType.takeIf { it in dynamicFeedTypes } ?: "all")),
@@ -42,6 +43,7 @@ internal class FeedStateHolder(
         closed = true
         generation++
         portalGeneration++
+        seenDuringPortalRefresh = null
         mutable.update { it.copy(feed = it.feed.copy(loading = false, refreshing = false),
             portal = it.portal.copy(authorsLoading = false),
             interactions = it.interactions.copy(pending = emptySet())) }
@@ -93,6 +95,7 @@ internal class FeedStateHolder(
     private var authorsOffset = ""
     private var portalLoaded = false
     private var portalGeneration = 0
+    private var seenDuringPortalRefresh: MutableSet<Long>? = null
     private var generation = 0
     private var offset = ""
     private var started = false
@@ -132,7 +135,15 @@ internal class FeedStateHolder(
 
     fun markSeen(mid: Long) {
         if (closed) return
-        authors = authors.map { if (it.mid == mid) it.copy(hasUpdate = false) else it }
+        if (portalOwner != null) {
+            portalOwner.markSeen(mid)
+            return
+        }
+        if (mid <= 0L) return
+        seenDuringPortalRefresh?.add(mid)
+        if (authors.any { it.mid == mid && it.hasUpdate }) {
+            authors = authors.map { if (it.mid == mid) it.copy(hasUpdate = false) else it }
+        }
     }
 
     suspend fun ensureLoaded(loggedIn: Boolean) {
@@ -168,6 +179,12 @@ internal class FeedStateHolder(
         // Tapping the selected author reloads their feed, as in Hyper-PiliPlus.
         if (type == "up" && filterMid == mid) fetch(reset = true)
         else select("up", mid, true)
+    }
+
+    internal suspend fun selectUpPage(mid: Long, refresh: Boolean) {
+        val current = filterMid ?: return
+        val isCurrent = mid == current
+        if (isCurrent == refresh) filterTo(mid)
     }
 
     private suspend fun select(next: String, mid: Long?, loggedIn: Boolean) {
@@ -252,6 +269,8 @@ internal class FeedStateHolder(
     suspend fun refreshAuthors() {
         if (!loadPortal || closed) return
         val ticket = ++portalGeneration
+        // 正在返回的旧 portal 快照不能恢复用户刚清掉的提示。
+        val seen = seenDuringPortalRefresh ?: mutableSetOf<Long>().also { seenDuringPortalRefresh = it }
         authorsLoading = true
         authorsError = null
         try {
@@ -263,7 +282,7 @@ internal class FeedStateHolder(
                 }
             }
             if (ticket != portalGeneration) return
-            authors = portal.upList.items.distinctBy { it.mid }
+            authors = portal.upList.items.distinctBy { it.mid }.map { if (it.mid in seen) it.copy(hasUpdate = false) else it }
             authorsOffset = portal.upList.offset
             authorsHasMore = portal.upList.hasMore && authorsOffset.isNotBlank()
             liveUsers = portal.liveUsers.distinctBy { it.roomId }
@@ -274,7 +293,10 @@ internal class FeedStateHolder(
         } catch (_: Exception) {
             if (ticket == portalGeneration) authorsError = "UP 列表加载失败，点击重试"
         } finally {
-            if (ticket == portalGeneration) authorsLoading = false
+            if (ticket == portalGeneration) {
+                authorsLoading = false
+                seenDuringPortalRefresh = null
+            }
         }
     }
 

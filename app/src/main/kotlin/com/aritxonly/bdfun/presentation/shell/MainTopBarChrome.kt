@@ -14,10 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import com.aritxonly.teak.common.chrome.LocalTopBarScrollProgress
-import com.aritxonly.teak.common.chrome.ProgressiveTopBarMaterial
-import com.aritxonly.teak.common.chrome.TeakPageScrollState
-import com.aritxonly.teak.common.material.LocalTeakBackdrop
+import com.aritxonly.teakui.chrome.ProgressiveTopBarMaterial
+import com.aritxonly.teakui.chrome.TeakPageMaterialFrom
+import com.aritxonly.teakui.chrome.TeakPageScrollState
+import com.aritxonly.teakui.material.LocalTeakBackdrop
 import kotlin.math.abs
 
 /**
@@ -57,52 +57,50 @@ internal fun BoxScope.MainTopBarChrome(
     }
     if (!visible) return
 
-    CompositionLocalProvider(
-        // 搜索页打开后顶栏改采样搜索页自己的 backdrop，否则边缘会露出底下的首页。
-        LocalTeakBackdrop provides if (ui.showSearch) shell.backdrops.search else LocalTeakBackdrop.current,
-        LocalTopBarScrollProgress provides if (ui.showSearch) {
-            shell.chrome.search.materialProgress
-        } else {
-            surface.materialProgress
-        },
-    ) {
-        // 半透明层要撑到材质实际高度：材质比顶栏高三分之一，用它收尾底部模糊；
-        // 只按顶栏高度裁剪会把那段尾巴切断，快速滚动和淡出时就是一条硬边。
-        val density = LocalDensity.current
-        var materialHeightPx by remember { mutableIntStateOf(0) }
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .then(
-                    if (materialHeightPx > 0) {
-                        Modifier.height(with(density) { materialHeightPx.toDp() })
-                    } else {
-                        Modifier
-                    },
-                )
-                .graphicsLayer {
-                    val pageAlpha = (1f - abs(pageFloat() - pageIndex)).coerceIn(0f, 1f)
-                    val searchFade = if (fadesWhenSearchOpens && ui.showSearch) {
-                        (1f - shell.searchReveal).coerceIn(0f, 1f)
-                    } else 1f
-                    alpha = pageAlpha * (1f - bottom.bottomTopBarAlpha.value) * searchFade *
-                        extraAlpha().coerceIn(0f, 1f)
-                },
+    TeakPageMaterialFrom(shell.backdrops.search.takeIf { ui.showSearch }) {
+        CompositionLocalProvider(
+            // 搜索页打开后顶栏改采样搜索页自己的 backdrop，否则边缘会露出底下的首页。
+            LocalTeakBackdrop provides if (ui.showSearch) shell.backdrops.search else LocalTeakBackdrop.current,
         ) {
-            ProgressiveTopBarMaterial(
-                onMaterialHeightPx = { px -> if (px != materialHeightPx) materialHeightPx = px },
-                materialContentHeightLimit = materialContentHeightLimit,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Box(
-                    modifier = Modifier.graphicsLayer {
-                        val searchScale = 1f - 0.1f * bottom.bottomSearchProgress.value
-                        scaleX = searchScale
-                        scaleY = searchScale
-                        translationX = -(pageFloat() - pageIndex) * size.width * 0.92f
+            // 半透明层要撑到材质实际高度：材质比顶栏高三分之一，用它收尾底部模糊；
+            // 只按顶栏高度裁剪会把那段尾巴切断，快速滚动和淡出时就是一条硬边。
+            val density = LocalDensity.current
+            var materialHeightPx by remember { mutableIntStateOf(0) }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .then(
+                        if (materialHeightPx > 0) {
+                            Modifier.height(with(density) { materialHeightPx.toDp() })
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .graphicsLayer {
+                        val pageAlpha = (1f - abs(pageFloat() - pageIndex)).coerceIn(0f, 1f)
+                        val searchFade = if (fadesWhenSearchOpens && ui.showSearch) {
+                            (1f - shell.searchReveal).coerceIn(0f, 1f)
+                        } else 1f
+                        alpha = pageAlpha * (1f - bottom.bottomTopBarAlpha.value) * searchFade *
+                            extraAlpha().coerceIn(0f, 1f)
                     },
+            ) {
+                ProgressiveTopBarMaterial(
+                    scrollProgress = if (ui.showSearch) shell.chrome.search.materialProgress else surface.materialProgress,
+                    onMaterialHeightPx = { px -> if (px != materialHeightPx) materialHeightPx = px },
+                    materialContentHeightLimit = materialContentHeightLimit,
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    content()
+                    Box(
+                        modifier = Modifier.graphicsLayer {
+                            val searchScale = 1f - 0.1f * bottom.bottomSearchProgress.value
+                            scaleX = searchScale
+                            scaleY = searchScale
+                            translationX = -(pageFloat() - pageIndex) * size.width * 0.92f
+                        },
+                    ) {
+                        content()
+                    }
                 }
             }
         }

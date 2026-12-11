@@ -69,9 +69,11 @@ import com.aritxonly.bdfun.infra.bili.parseBiliDurationText as parseDurationText
 import com.aritxonly.bdfun.infra.bili.biliQualityLabel as qualityLabel
 
 internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean = true): List<VideoItem> = withContext(Dispatchers.IO) {
+    // 首页状态页码从 1 开始；PiliPlus 的推荐刷新索引从 0 开始。
+    val requestIndex = (freshIndex - 1).coerceAtLeast(0)
     var primaryError: Exception? = null
     val primary = try {
-        if (web) webRecommend(freshIndex) else appRecommend(freshIndex)
+        if (web) webRecommend(requestIndex) else appRecommend(requestIndex)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -93,7 +95,7 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
 
     // Web 推荐失败/为空时用 App 推荐兜底，反之亦然；总比整页空白强。
     val fallback = try {
-        if (web) appRecommend(freshIndex) else webRecommend(freshIndex)
+        if (web) appRecommend(requestIndex) else webRecommend(requestIndex)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -115,16 +117,13 @@ internal suspend fun BiliApiContext.webRecommend(freshIndex: Int): List<VideoIte
     val data = dataRequest(
         "/x/web-interface/wbi/index/top/feed/rcmd",
         mapOf(
-            "web_location" to "1430650",
-            "y_num" to "5",
+            "version" to "1",
             "fresh_type" to "4",
             "feed_version" to "V8",
-            "fresh_idx_1h" to freshIndex.toString(),
-            "fetch_row" to "1",
             "fresh_idx" to freshIndex.toString(),
-            "brush" to "0",
+            "brush" to freshIndex.toString(),
             "homepage_ver" to "1",
-            "ps" to "12",
+            "ps" to "20",
         ),
         signed = true,
     )
@@ -133,42 +132,41 @@ internal suspend fun BiliApiContext.webRecommend(freshIndex: Int): List<VideoIte
 
 internal suspend fun BiliApiContext.appRecommend(freshIndex: Int): List<VideoItem> {
     // App 推荐域名是 app.bilibili.com；用 api.bilibili.com 会 404，随后悄悄退回 Web 推荐。
-    // 参数与请求头按 PiliPlus 的 rcmdVideoListApp 补齐：缺 device/fnval/flush 等字段时，
-    // 服务端会走降级推荐池，返回的内容明显更旧更窄。
+    // 参数与请求头按 PiliPlus 的 rcmdVideoListApp 配置。
+    val params = mutableMapOf(
+        "build" to "8430300",
+        "c_locale" to "zh_CN",
+        "channel" to "master",
+        "column" to "2",
+        "device" to "phone",
+        "device_name" to "android",
+        "device_type" to "0",
+        "disable_rcmd" to "0",
+        "flush" to "8",
+        "fnval" to "976",
+        "fnver" to "0",
+        "force_host" to "2",
+        "fourk" to "1",
+        "guidance" to "1",
+        "https_url_req" to "1",
+        "idx" to freshIndex.toString(),
+        "mobi_app" to "android_i",
+        "network" to "wifi",
+        "platform" to "android",
+        "player_net" to "1",
+        "pull" to if (freshIndex == 0) "true" else "false",
+        "qn" to "32",
+        "recsys_mode" to "0",
+        "s_locale" to "zh_CN",
+        "splash_id" to "",
+        "statistics" to BILI_APP_STATISTICS,
+        "voice_balance" to "0",
+    )
+    // 与 PiliPlus 的 AccountManager 一致：带可用 access_key 并签名。
+    signAppParams(params)
     val data = dataRequest(
         "/x/v2/feed/index",
-        mapOf(
-            "build" to "8430300",
-            "c_locale" to "zh_CN",
-            "channel" to "master",
-            "column" to "2",
-            "device" to "phone",
-            "device_name" to "android",
-            "device_type" to "0",
-            "disable_rcmd" to "0",
-            "flush" to "8",
-            "fnval" to "976",
-            "fnver" to "0",
-            "force_host" to "2",
-            "fourk" to "1",
-            "guidance" to "1",
-            "https_url_req" to "1",
-            "idx" to freshIndex.toString(),
-            "login_event" to "0",
-            "mobi_app" to "android_i",
-            "network" to "wifi",
-            "platform" to "android",
-            "player_net" to "1",
-            "ps" to "12",
-            "pull" to if (freshIndex == 0) "true" else "false",
-            "qn" to "32",
-            "recsys_mode" to "0",
-            "s_locale" to "zh_CN",
-            "splash_id" to "",
-            "statistics" to BILI_APP_STATISTICS,
-            "style" to "2",
-            "voice_balance" to "0",
-        ),
+        params,
         base = APP,
         userAgent = BILI_APP_HD_UA,
         headers = appRecommendHeaders(),

@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,11 +54,14 @@ private fun BoxScope.PlayerBoostOverlay(ui: VideoPlayerUiStateHolder, fullscreen
     val boosting by ui.boosting
     val boostSpeed by ui.boostSpeed
     if (boosting) {
+        val safeTop = if (fullscreen) maxOf(
+            WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+            WindowInsets.displayCutout.asPaddingValues().calculateTopPadding(),
+        ) else 0.dp
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .then(if (fullscreen) Modifier.statusBarsPadding() else Modifier)
-                .padding(top = 12.dp)
+                .padding(top = safeTop + 12.dp)
                 .clip(Capsule())
                 .background(Color.Black.copy(alpha = 0.50f))
                 .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -64,11 +70,7 @@ private fun BoxScope.PlayerBoostOverlay(ui: VideoPlayerUiStateHolder, fullscreen
                 BoostTriangles(playIcon)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = String.format(
-                        java.util.Locale.US,
-                        "%.1f× 倍速播放中",
-                        boostSpeed,
-                    ),
+                    text = "${trimSpeed(boostSpeed)}×播放中",
                     color = Color.White,
                     fontSize = 12.sp,
                 )

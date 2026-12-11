@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -44,12 +45,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.aritxonly.bdfun.R
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Checkbox
+import com.aritxonly.teakui.settings.TeakCheckbox
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Close
 
 /**
  * 投币页：整页浮层，布局与动效照搬 PiliPlus `lib/pages/video/pay_coins/view.dart`。
@@ -330,7 +327,7 @@ private fun CoinBottomRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // 复用收藏夹 sheet 里的 Miuix 勾选样式；在现有 90% 基础上再缩 20%，和 13sp 文案更齐。
-            Checkbox(
+            TeakCheckbox(
                 state = if (alsoLike) ToggleableState.On else ToggleableState.Off,
                 onClick = { if (!paying) onToggleLike() },
                 modifier = Modifier.graphicsLayer {
@@ -350,7 +347,7 @@ private fun CoinBottomRow(
             )
         }
         Icon(
-            imageVector = MiuixIcons.Regular.Close,
+            imageVector = teakIcons.Close,
             contentDescription = "关闭",
             tint = Color.White,
             modifier = Modifier

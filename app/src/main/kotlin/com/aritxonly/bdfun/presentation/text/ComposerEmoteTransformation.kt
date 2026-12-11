@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.em
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.feature.comment.application.CommentDraftMention
 import kotlin.math.roundToInt
@@ -66,7 +67,9 @@ internal class ComposerEmoteTransformation(
                 val url = emotes[token] ?: emotes[token.removePrefix("[").removeSuffix("]")]
                 if (url != null) {
                     found += ComposerEmote(i, end + 1, length, url)
+                    val start = length
                     append('\u2003')
+                    addStyle(SpanStyle(fontSize = EmoteDisplayScale.em), start, length)
                     i = end + 1
                 } else {
                     append(text[i++])

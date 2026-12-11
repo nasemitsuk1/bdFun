@@ -5,8 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
@@ -33,6 +37,23 @@ internal fun PlayerInlineControls(
     var fsScrubbing by ui.fsScrubbing
     var fsSeekLook by ui.fsSeekLook
     val controlsAlpha = if (controlsVisible && !pictureInPicture) 1f else 0f
+    var chaptersOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(fullscreen, pictureInPicture) {
+        if (fullscreen || pictureInPicture) chaptersOpen = false
+    }
+    val chapters = presentation.fullscreenInfo.chapters
+    val visuals = ports.fullscreenVisuals()
+    if (!fullscreen && !fsAudioOnly && !pictureInPicture && !controlsVisible &&
+        visuals.chapterProgressAlwaysVisible && chapters.isNotEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            AlwaysVisibleChapterProgress(chapters, positionMs, durationMs, true, Modifier) { fsActions.onSeek(it) }
+        }
+    }
+    InlineChaptersSheet(show = chaptersOpen && !fullscreen && !pictureInPicture,
+        chapters = chapters, positionMs = positionMs, alwaysVisible = visuals.chapterProgressAlwaysVisible,
+        onAlwaysVisibleChanged = visuals.onChapterProgressAlwaysVisibleChanged,
+        maxBodyHeight = visuals.chapterSheetMaxHeight, onDismiss = { chaptersOpen = false },
+        onSelect = { fsActions.onSeek(it); chaptersOpen = false })
     // 半屏播放器：参考官方横屏的紧凑条，不再使用竖屏那套完整控件
     if (!fullscreen && !fsAudioOnly && !pictureInPicture) {
         Box(
@@ -54,8 +75,9 @@ internal fun PlayerInlineControls(
                     scrubbing = controlsVisible && fsScrubbing,
                     seekLook = if (controlsVisible) fsSeekLook else 0f,
                     immersiveStatusBar = immersiveStatusBar,
+                    chapters = chapters,
                 ),
-                actions = inlineChromeActions(playback, observed, actions, fsActions, ui),
+                actions = inlineChromeActions(playback, observed, actions, fsActions, ui) { chaptersOpen = true },
                 appearance = ports.inlineAppearance(),
             )
         }
@@ -118,6 +140,7 @@ private fun inlineChromeActions(
     actions: VideoPlayerActions,
     fsActions: FullscreenActions,
     ui: VideoPlayerUiStateHolder,
+    onOpenChapters: () -> Unit,
 ): InlineChromeActions {
     val playing by observed.playing
     val onBackClick = actions.navigation.onBackClick
@@ -166,7 +189,9 @@ private fun inlineChromeActions(
             fsActions.onBackgroundPlayChanged(true)
             fsAudioOnly = true
         },
+        onPictureInPicture = { touch(); fsActions.onPictureInPicture() },
         onCast = { touch(); fsActions.onCast() },
         onMore = { touch(); halfMoreOpen = true },
+        onOpenChapters = { touch(); onOpenChapters() },
     )
 }

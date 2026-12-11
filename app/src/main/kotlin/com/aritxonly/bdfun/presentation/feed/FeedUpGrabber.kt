@@ -13,7 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.chrome.TeakGrabberBar
+import com.aritxonly.teakui.chrome.TeakGrabberBar
 
 /** 拖到一半就当作已经收起，不再响应手势，避免看不见的条抢走滑动。 */
 private const val GrabberHiddenThreshold = 0.5f

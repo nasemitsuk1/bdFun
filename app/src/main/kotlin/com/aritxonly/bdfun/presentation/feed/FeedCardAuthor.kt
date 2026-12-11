@@ -36,7 +36,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun FeedCardAuthor(
     item: FeedItem,
     live: Boolean = false,
-    moreMorphState: com.aritxonly.teak.common.navigation.TeakMorphMenuState? = null,
+    moreMorphState: com.aritxonly.teakui.navigation.TeakMorphMenuState? = null,
     onMore: (() -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme

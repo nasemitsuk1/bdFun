@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.domain.ChatPreferenceAction
 import com.aritxonly.bdfun.feature.message.application.*
-import com.aritxonly.teak.common.modal.TeakActionSheet
+import com.aritxonly.teakui.modal.TeakActionSheet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme

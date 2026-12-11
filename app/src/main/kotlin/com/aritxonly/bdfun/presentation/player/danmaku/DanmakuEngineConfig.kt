@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.purebilibili.danmaku.engine.DanmakuRenderConfig
+import com.android.purebilibili.danmaku.engine.danmakuLineCount
 
 
 internal const val BASE_TRAVEL_MS = 8_500f
@@ -17,19 +18,11 @@ internal fun danmakuEngineConfig(drawing: DanmakuLayerDrawing, viewSize: IntSize
     val density = LocalDensity.current
     val baseTextPx = with(density) { DANMAKU_TEXT_SIZE_SP.sp.toPx() } * drawing.fontScale
     val strokePx = with(density) { drawing.stroke.dp.toPx() }
-    val area = drawing.area
     val speed = drawing.speed
     val subtitleGuard = drawing.subtitleGuard
     val portraitGuard = drawing.portraitGuard
     val typeface = remember { Typeface.create("sans-serif-medium", Typeface.NORMAL) }
     val lineHeightPx = (baseTextPx * 1.9f).coerceAtLeast(1f)
-    val heightPx = viewSize.height.toFloat()
-    val lineCount = if (heightPx > 0f) {
-        // 一页最多 9 行；行高加大后上下弹幕不会挤在一起。
-        (((heightPx * area) / lineHeightPx).toInt()).coerceIn(1, 9)
-    } else {
-        1
-    }
     val bottomMarginPx = with(density) {
         (64.dp + if (subtitleGuard) 22.dp else 0.dp).toPx()
     }
@@ -45,7 +38,7 @@ internal fun danmakuEngineConfig(drawing: DanmakuLayerDrawing, viewSize: IntSize
             .coerceAtLeast(1L),
         lineHeightPx = lineHeightPx,
         lineMarginPx = 0f,
-        lineCount = lineCount,
+        lineCount = danmakuLineCount(drawing.area, viewSize.height.toFloat(), lineHeightPx),
         // 行位置只由 lineCount / lineHeight 决定；计数让位通过引擎的 reservedTop 单独拦截，
         // 不能改 marginTop，否则会让屏上已有弹幕重新排版。
         topMarginPx = 0f,

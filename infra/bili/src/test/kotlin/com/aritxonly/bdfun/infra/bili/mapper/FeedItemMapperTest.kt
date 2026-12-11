@@ -66,6 +66,19 @@ class FeedItemMapperTest {
         assertNull(result.imageAspectRatios["https://img/b.jpg"])
         assertEquals("https://img/pgc.jpg@720w_405h_1c.webp", result.pgcCover)
     }
+    @Test fun emojiNodesFollowSelectedTextAndOriginalForward() {
+        fun summary(token: String, url: String) = JSONObject().put("text", token).put("rich_text_nodes", JSONArray()
+            .put(JSONObject().put("type", "RICH_TEXT_NODE_TYPE_EMOJI").put("orig_text", token)
+                .put("emoji", JSONObject().put("text", token).put("icon_url", url)))
+            .put(JSONObject().put("type", "RICH_TEXT_NODE_TYPE_EMOJI").put("orig_text", "[missing]")))
+        val outer = item(desc = "[外层]")
+        outer.getJSONObject("modules").getJSONObject("module_dynamic").put("desc", summary("[大会员专属身份表情包_接好运]", "//img/outer.png"))
+        val original = item(major = JSONObject().put("opus", JSONObject().put("summary", summary("[原文]", "https://img/orig.png"))))
+        outer.put("orig", original)
+        val result = parseFeedItem(outer)!!
+        assertEquals(mapOf("[大会员专属身份表情包_接好运]" to "https://img/outer.png"), result.emotes)
+        assertEquals(mapOf("[原文]" to "https://img/orig.png"), result.orig!!.emotes)
+    }
     @Test fun originalForwardingStillStopsAfterOneLevel() {
         val raw = item("one").put("orig", item("two").put("orig", item("three")))
         val result = parseFeedItem(raw)!!

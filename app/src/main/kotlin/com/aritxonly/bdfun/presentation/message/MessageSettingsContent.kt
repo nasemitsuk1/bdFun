@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.bdfun.openInAppWebPage
 
 import android.content.Intent
@@ -14,9 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.message.ImSetting
 import com.aritxonly.bdfun.core.navigation.Route
-import com.aritxonly.teak.common.icons.AppGlyph
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import com.aritxonly.teakui.icons.AppGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -56,7 +55,7 @@ internal fun MessageSettingRow(setting: ImSetting, busy: Boolean, onSet: (Boolea
             ) {
                 Box(Modifier.width(24.dp)) {
                     if (choice.selected) {
-                        AppGlyph(MiuixIcons.Regular.Ok, colors.primary, size = 18.dp)
+                        AppGlyph(teakIcons.Ok, colors.primary, size = 18.dp)
                     }
                 }
                 Text(choice.text, color = if (choice.selected) colors.primary else colors.onBackground)

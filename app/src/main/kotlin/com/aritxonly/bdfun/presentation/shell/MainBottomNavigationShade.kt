@@ -6,9 +6,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
-import com.aritxonly.teak.common.chrome.TeakPageBottomShade
-import com.aritxonly.teak.common.theme.TeakUiStyle
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.chrome.TeakPageBottomShade
+import com.aritxonly.teakui.theme.TeakUiStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 仅为竖屏悬浮底栏提供内容渐隐；与底栏共用显隐层，不进入玻璃采样树。 */

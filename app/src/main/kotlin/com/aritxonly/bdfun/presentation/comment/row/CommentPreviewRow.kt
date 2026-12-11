@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import com.aritxonly.teak.common.motion.teakParticleAnchor
+import com.aritxonly.teakui.motion.teakParticleAnchor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Rect
@@ -35,7 +35,7 @@ internal fun CommentPreviewRow(reply: CommentItem, actions: CommentPreviewAction
     val bounds = remember(view) { CardBoundsHolder(view) }
     val pressPosition = remember(reply.rpid) { CardPressPoint() }
     val pointState = remember(reply.rpid) {
-        com.aritxonly.teak.common.navigation.TeakMorphMenuState()
+        com.aritxonly.teakui.navigation.TeakMorphMenuState()
     }
     Row(
         modifier = Modifier

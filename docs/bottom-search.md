@@ -76,7 +76,7 @@ Activity 窗口过渡现在是同一 Activity 内的一层整页 alpha，时间�
 差别只在合成层级（官方是独立 window surface），肉眼不可见。
 
 ## 涉及文件
-- `TeakUI/src/main/kotlin/com/aritxonly/teak/common/search/TeakSearchTransition.kt`（新增）
+- `AdaptiveTeakUI/components/src/main/kotlin/com/aritxonly/teakui/search/TeakSearchTransition.kt`（新增）
 - `app/src/main/kotlin/com/aritxonly/bdfun/ui/BottomSearchPage.kt`（新增）
 - `app/src/main/kotlin/com/aritxonly/bdfun/App.kt`（入口按钮、动画驱动、返回键、触控拦截）
 - `app/src/main/kotlin/com/aritxonly/bdfun/data/SettingsStore.kt`（`bottom_search`，默认 false）

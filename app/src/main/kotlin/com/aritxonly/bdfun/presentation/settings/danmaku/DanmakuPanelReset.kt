@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -15,10 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.feature.settings.application.*
-import com.aritxonly.teak.common.icons.AppGlyph
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.*
-import top.yukonga.miuix.kmp.icon.extended.*
+import com.aritxonly.teakui.icons.AppGlyph
 
 @Composable
 internal fun DanmakuPanelReset(runtime: DanmakuPanelRuntime) {
@@ -46,5 +44,5 @@ internal fun DanmakuPanelReset(runtime: DanmakuPanelRuntime) {
 
 @Composable
 internal fun ResetGlyph() {
-    AppGlyph(MiuixIcons.Regular.Reset, DmSecondary, size = 13.dp)
+    AppGlyph(teakIcons.Reset, DmSecondary, size = 13.dp)
 }

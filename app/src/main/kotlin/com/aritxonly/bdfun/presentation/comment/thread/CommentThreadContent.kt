@@ -14,7 +14,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.theme.LocalTeakContentColors
+import com.aritxonly.teakui.theme.LocalTeakContentColors
 
 @Composable
 internal fun androidx.compose.foundation.layout.BoxScope.CommentThreadContent(render: CommentThreadRender) {
@@ -54,6 +54,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.CommentThreadPane(
         CommentThreadList(render)
 
         CommentThreadFades(background, headerHeight, transient, callbacks)
-        render.runtime.menu.particle?.let { com.aritxonly.teak.common.motion.TeakParticleBurstLayer(it) }
+        render.runtime.menu.particle?.let { com.aritxonly.teakui.motion.TeakParticleBurstLayer(it) }
     }
 }

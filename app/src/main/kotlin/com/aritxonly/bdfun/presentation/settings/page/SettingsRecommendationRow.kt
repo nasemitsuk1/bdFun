@@ -2,7 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.*
 import com.aritxonly.bdfun.core.application.RecommendationOptimizer
-import com.aritxonly.teak.common.settings.*
+import com.aritxonly.teakui.settings.*
 
 @Composable
 internal fun SettingsRecommendationRow(entry: com.aritxonly.bdfun.core.model.settings.Setting, optimizer: RecommendationOptimizer, notify: (String) -> Unit) {

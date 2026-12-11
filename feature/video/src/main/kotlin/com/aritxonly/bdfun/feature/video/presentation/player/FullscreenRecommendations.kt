@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -43,10 +44,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.aritxonly.bdfun.core.model.video.VideoItem
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.chrome.TeakMotion
+import com.aritxonly.teakui.icons.AppGlyph
+import com.aritxonly.teakui.chrome.TeakMotion
 import kotlinx.coroutines.launch
 
 internal fun fullscreenRecommendationInset(width: Dp): Dp = if (width < 530.dp) 16.dp else 38.dp
@@ -64,7 +63,8 @@ internal fun FullscreenRecommendationRow(
     cardSurface: Color = FullscreenOptionPanelFill,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val cardWidth = (maxWidth * 0.22f).coerceIn(128.dp, 190.dp)
+        // 固定卡片宽度让标题和作者行在横竖屏保持相同的整体比例。
+        val cardWidth = 176.dp
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(start = fullscreenRecommendationInset(maxWidth)),
@@ -188,7 +188,7 @@ private fun RecommendationPeek(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.size(width = 20.dp, height = 45.dp), contentAlignment = Alignment.Center) {
-            AppGlyph(MiuixIcons.Basic.ArrowRight, size = 20.dp, tint = Color.White, modifier = Modifier.rotate(180f))
+            AppGlyph(teakIcons.ArrowRight, size = 20.dp, tint = Color.White, modifier = Modifier.rotate(180f))
         }
         image(cover, Modifier.size(width = 102.dp, height = 58.dp).clip(RoundedCornerShape(10.dp)))
     }

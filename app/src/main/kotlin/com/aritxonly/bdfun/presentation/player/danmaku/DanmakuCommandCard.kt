@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,11 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.DanmakuCommand
 import com.aritxonly.bdfun.core.model.video.DanmakuCommandKind
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.icons.LucideIcons
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Close
+import com.aritxonly.teakui.icons.AppGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 /** 互动卡里随视频/弹幕变化的一组状态与回调；集中成一个对象，避免卡片函数参数超限。 */
 internal data class DanmakuCommandInteraction(
@@ -86,7 +83,7 @@ internal fun DanmakuCommandCard(
                 Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp)
                     .clip(CircleShape).background(Color.Black.copy(alpha = 0.6f))
                     .clickable(onClick = onDismiss), contentAlignment = Alignment.Center) {
-                    AppGlyph(MiuixIcons.Regular.Close, Color.White, size = 12.dp, contentDescription = "关闭")
+                    AppGlyph(teakIcons.Close, Color.White, size = 12.dp, contentDescription = "关闭")
                 }
             }
             return
@@ -129,16 +126,16 @@ private fun FollowCommandStrip(
                 .border(0.5.dp, Color.White.copy(alpha = 0.22f), shape).padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            CapsuleIconButton(TeakIcon.like(interaction.videoLiked),
+            CapsuleIconButton(teakIcons.drawables.like(interaction.videoLiked),
                 if (interaction.videoLiked) accent else Color.White,
                 if (interaction.videoLiked) "取消点赞视频" else "点赞视频", actions.onLikeClick)
-            CapsuleIconButton(LucideIcons.CoinsFilled, Color.White, "投币", actions.onCommandCoin)
-            CapsuleIconButton(LucideIcons.Star, Color.White, "收藏", actions.onCommandFavorite)
+            CapsuleIconButton(teakIcons.drawables.CoinsFilled, Color.White, "投币", actions.onCommandCoin)
+            CapsuleIconButton(teakIcons.drawables.Star, Color.White, "收藏", actions.onCommandFavorite)
             if (type == 2) {
-                CapsuleIconButton(MiuixIcons.Regular.Add, if (interaction.followed) accent else Color.White,
+                CapsuleIconButton(teakIcons.Add, if (interaction.followed) accent else Color.White,
                     if (interaction.followed) "已关注" else "关注", interaction.onFollow)
             }
-            CapsuleIconButton(MiuixIcons.Regular.Close, Color.White.copy(alpha = 0.75f), "关闭", onDismiss)
+            CapsuleIconButton(teakIcons.Close, Color.White.copy(alpha = 0.75f), "关闭", onDismiss)
         }
     }
 }
@@ -163,7 +160,7 @@ private fun CommandCardHeader(command: DanmakuCommand, contentColor: Color, onDi
                 .clickable(interactionSource = null, indication = null, onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) {
-            AppGlyph(MiuixIcons.Regular.Close, contentColor.copy(alpha = 0.75f), size = 12.dp, contentDescription = "关闭")
+            AppGlyph(teakIcons.Close, contentColor.copy(alpha = 0.75f), size = 12.dp, contentDescription = "关闭")
         }
     }
 }

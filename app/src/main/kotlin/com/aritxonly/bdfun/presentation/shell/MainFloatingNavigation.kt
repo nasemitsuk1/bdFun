@@ -1,9 +1,9 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.teak.common.theme.TeakStyle
+import com.aritxonly.teakui.theme.TeakStyle
 
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
-import com.aritxonly.teak.common.chrome.isWideFoldTopBar
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.chrome.isWideFoldTopBar
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -17,27 +17,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.navigation.TeakFloatingTabBar
-import com.aritxonly.teak.common.navigation.TeakFloatingTabBarDefaults
-import com.aritxonly.teak.common.navigation.TeakFloatingTabItem
-import com.aritxonly.teak.common.navigation.TeakFloatingTabLayout
+import com.aritxonly.teakui.LocalTeakThemeMode
+import com.aritxonly.teakui.ThemeMode
+import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
+import com.aritxonly.teakui.AdaptiveDockItem
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
-import com.aritxonly.teak.common.interaction.blockTouches
+import com.aritxonly.teakui.interaction.blockTouches
 
 @Composable
 internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
-    settings: SettingsBindings, tabItems: List<TeakFloatingTabItem>, selectedKey: String,
-    onBarItem: (TeakFloatingTabItem) -> Unit, visual: MainBottomNavigationVisual, onBottomSearch: () -> Unit,
+    settings: SettingsBindings, tabItems: List<AdaptiveDockItem>, selectedKey: String,
+    onBarItem: (AdaptiveDockItem) -> Unit, onBarDrag: (AdaptiveDockItem) -> Unit,
+    visual: MainBottomNavigationVisual, onBottomSearch: () -> Unit,
     onOpenVideo: (com.aritxonly.bdfun.core.model.video.VideoItem) -> Unit,
 ) {
 
     val wideFold = isWideFoldTopBar()
-    val bottomSpacing = if (wideFold) 0.dp else 4.dp
     val hasSearch = TeakStyle.fromStoredValue(settings.interfaceStyle).layout.hasBottomSearch
-    val maximumDockWidth = minOf(
-        TeakFloatingTabBarDefaults.MaximumWidth,
-        TeakFloatingTabBarDefaults.MaximumItemWidth * tabItems.size,
-    ) + (if (hasSearch) TeakFloatingTabBarDefaults.Height + TeakFloatingTabBarDefaults.DetachedSpacing else 0.dp) +
+    val origin = LocalTeakThemeMode.current == ThemeMode.Origin
+    val bottomSpacing = if (wideFold || origin) 0.dp else 4.dp
+    val maximumDockWidth = TeakFloatingTabBarDefaults.maximumDockWidth(tabItems.size) + (if (hasSearch) TeakFloatingTabBarDefaults.Height + TeakFloatingTabBarDefaults.DetachedSpacing else 0.dp) +
         TeakFloatingTabBarDefaults.DockHorizontalPadding * 2
     Column(
         modifier = Modifier
@@ -61,25 +60,18 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        androidx.compose.foundation.layout.Row(
-            modifier = Modifier.wrapContentWidth().widthIn(max = maximumDockWidth).fillMaxWidth()
-                .padding(horizontal = TeakFloatingTabBarDefaults.DockHorizontalPadding),
-            verticalAlignment = Alignment.CenterVertically,
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.aritxonly.teakui.LocalAdaptiveDockHeight provides TeakFloatingTabBarDefaults.CurrentHeight,
         ) {
-            TeakFloatingTabBar(
-                items = tabItems,
-                selectedKey = selectedKey,
-                onItemSelected = onBarItem,
-                modifier = Modifier.weight(1f, fill = false),
-                layout = TeakFloatingTabLayout.Stacked,
-                selectedContentColor = visual.barSelectedColor,
+            com.aritxonly.teakui.AdaptiveDock(
+                items = tabItems, selectedKey = selectedKey,
+                onSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarItem) },
+                onDragSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarDrag) },
+                modifier = Modifier.wrapContentWidth().widthIn(max = maximumDockWidth).fillMaxWidth()
+                    .padding(horizontal = TeakFloatingTabBarDefaults.DockHorizontalPadding),
+                selectedColor = visual.barSelectedColor,
+                action = if (hasSearch) {{ MainDockStack(settings, visual, onBottomSearch, onOpenVideo) }} else null,
             )
-            if (hasSearch) {
-                androidx.compose.foundation.layout.Spacer(Modifier.width(TeakFloatingTabBarDefaults.DetachedSpacing))
-                // HyperOS 4：唱片叠在搜索键上。即使当前没有唱片也要保持同一个组件，
-                // 否则 discSlot 跨过阈值时会整块重建，进/出唱片都会硬切一下。
-                MainDockStack(settings, visual, onBottomSearch, onOpenVideo)
-            }
         }
     }
 }

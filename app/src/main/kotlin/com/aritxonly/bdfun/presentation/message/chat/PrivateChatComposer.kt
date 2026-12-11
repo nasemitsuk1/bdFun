@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.BoxScope
 import com.aritxonly.bdfun.ui.ComposerImeDismissEffect
@@ -12,10 +13,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import com.aritxonly.bdfun.input.DismissOnBlank
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.icons.LucideIcons
-import com.aritxonly.teak.common.material.*
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.icons.AppGlyph
+import com.aritxonly.teakui.material.*
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -59,7 +59,7 @@ internal fun BoxScope.PrivateChatComposer(content: PrivateChatComposerContent, a
         collapsedAction = {
             TeakGlassIconButton(onClick = wrapped.onToggleEmoji, size = 46.dp,
                 recipe = material.recipe, backdrop = material.backdrop) {
-                AppGlyph(LucideIcons.FaceGrinning, MiuixTheme.colorScheme.onBackgroundVariant, size = 19.dp)
+                AppGlyph(teakIcons.drawables.FaceGrinning, MiuixTheme.colorScheme.onBackgroundVariant, size = 19.dp)
             }
         },
         toolbar = { PrivateChatExpandedActions(content, wrapped) },

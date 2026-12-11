@@ -10,9 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import com.aritxonly.bdfun.core.model.comment.CommentItem
 import com.aritxonly.bdfun.feature.comment.application.CommentActionsStateHolder
-import com.aritxonly.teak.common.navigation.LocalTeakMorphMenu
-import com.aritxonly.teak.common.navigation.TeakMorphMenuItem
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.navigation.LocalTeakMorphMenu
+import com.aritxonly.teakui.navigation.TeakMorphMenuItem
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -27,7 +27,7 @@ internal class CommentMenuStateHolder(
     private val actions: CommentActionsStateHolder, private val bvid: String,
     private val onReply: (CommentItem) -> Unit, private val onDelete: (CommentItem) -> Unit,
 ) {
-    var particle: com.aritxonly.teak.common.motion.TeakParticleBurstState? = null
+    var particle: com.aritxonly.teakui.motion.TeakParticleBurstState? = null
     var target by mutableStateOf<CommentItem?>(null)
         private set
     var morphState by mutableStateOf<TeakMorphMenuState?>(null)
@@ -171,4 +171,4 @@ private fun commentMorphItems(
     }
 }
 
-internal val LocalCommentParticles = androidx.compose.runtime.staticCompositionLocalOf<com.aritxonly.teak.common.motion.TeakParticleBurstState?> { null }
+internal val LocalCommentParticles = androidx.compose.runtime.staticCompositionLocalOf<com.aritxonly.teakui.motion.TeakParticleBurstState?> { null }

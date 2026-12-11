@@ -15,20 +15,17 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import com.aritxonly.teakui.modal.TeakOverlaySheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun TermsSheet(show: Boolean, onDismiss: () -> Unit) {
     val colors = MiuixTheme.colorScheme
-    // 和归元同一个 Miuix 底部弹层：从底部弹出、顶部有拖动条和标题、可下拉/点外面收起。
-    OverlayBottomSheet(
-        show = show,
+    TeakOverlaySheet(
+        visible = show,
         modifier = Modifier.fillMaxHeight(0.85f),
         title = "使用条款",
-        backgroundColor = colors.background,
-        insideMargin = DpSize(0.dp, 0.dp),
-        onDismissRequest = onDismiss,
+        onDismiss = onDismiss,
     ) {
         Column(
             modifier = Modifier

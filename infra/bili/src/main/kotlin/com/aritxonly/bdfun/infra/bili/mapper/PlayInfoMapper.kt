@@ -19,6 +19,8 @@ internal fun readPlayInfo(data: JSONObject): PlayInfoDto {
         acceptQuality = data.optJSONArray("accept_quality")?.let { array ->
             (0 until array.length()).map { array.optInt(it, 0) }
         }.orEmpty(),
+        supportedQualityIds = data.optJSONArray("support_formats").objects()
+            .map { it.optInt("quality") }.filter { it > 0 },
     )
 }
 
@@ -69,6 +71,8 @@ internal fun mapPlayInfo(
         audioCodec = selectedAudio?.codec.orEmpty(),
         audioInitRange = selectedAudio?.initRange,
         audioIndexRange = selectedAudio?.indexRange,
+        supportedQualities = dto.supportedQualityIds.ifEmpty { dto.acceptQuality }
+            .filter { it > 0 }.associateWith(::qualityLabel),
     )
 }
 

@@ -9,7 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import com.aritxonly.teak.common.chrome.TeakMotion
+import com.aritxonly.teakui.chrome.TeakMotion
 import kotlinx.coroutines.delay
 
 /**

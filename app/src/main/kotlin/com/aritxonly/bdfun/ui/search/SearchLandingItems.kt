@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.theme.TeakUiStyle
+import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.teakui.theme.TeakUiStyle
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -36,7 +37,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.searchSuggestionItem
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(TeakUiStyle.design.cardShape(RoundedCornerShape(18.dp)))
+                    .clip(TeakUiStyle.design.cardShape(teakContainerShape(18.dp)))
                     .background(colors.surfaceContainer)
                     .padding(horizontal = if (classic) 16.dp else 14.dp, vertical = 4.dp),
             ) {
@@ -82,7 +83,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.searchHotItems(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(TeakUiStyle.design.cardShape(RoundedCornerShape(18.dp)))
+                .clip(TeakUiStyle.design.cardShape(teakContainerShape(18.dp)))
                 .background(colors.surfaceContainer)
                 .padding(horizontal = if (classic) 16.dp else 14.dp, vertical = 6.dp),
         ) {
@@ -173,7 +174,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.searchHistoryItems(
                         // 压在胶囊上沿外，clip 会把它切掉。圆角只画在背景上。
                         .background(
                             colors.surfaceContainer,
-                            TeakUiStyle.design.cardShape(RoundedCornerShape(18.dp)),
+                            TeakUiStyle.design.cardShape(teakContainerShape(18.dp)),
                         )
                         .padding(
                             start = if (classic) 16.dp else 14.dp,
@@ -228,7 +229,7 @@ private fun KeywordGrid(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(TeakUiStyle.design.cardShape(RoundedCornerShape(18.dp)))
+            .clip(TeakUiStyle.design.cardShape(teakContainerShape(18.dp)))
             .background(colors.surfaceContainer)
             .padding(horizontal = if (classic) 16.dp else 14.dp, vertical = 6.dp),
     ) {

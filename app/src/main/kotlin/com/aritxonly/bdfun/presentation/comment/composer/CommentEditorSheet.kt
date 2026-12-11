@@ -14,7 +14,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.chrome.TeakComposerBackground
+import com.aritxonly.teakui.chrome.TeakComposerBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable

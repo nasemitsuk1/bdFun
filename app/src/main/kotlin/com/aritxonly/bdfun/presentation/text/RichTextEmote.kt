@@ -17,13 +17,13 @@ import coil.compose.AsyncImage
 import com.aritxonly.bdfun.core.application.*
 
 internal fun AnnotatedString.Builder.appendRichEmote(runtime: RichTextRenderContext, inline: MutableMap<String, InlineTextContent>, hit: RichTextHit, key: String) {
-    val fontSize = runtime.style.fontSize
+    val emoteSize = runtime.style.fontSize * (1.25f * EmoteDisplayScale)
     val token = hit.emoteToken.orEmpty()
     appendInlineContent(key, "[$token]")
     inline[key] = InlineTextContent(
         Placeholder(
-            width = fontSize * 1.25f,
-            height = fontSize * 1.25f,
+            width = emoteSize,
+            height = emoteSize,
             placeholderVerticalAlign = PlaceholderVerticalAlign.Center,
         ),
     ) { _ ->
@@ -32,7 +32,7 @@ internal fun AnnotatedString.Builder.appendRichEmote(runtime: RichTextRenderCont
             imageLoader = emoteImageLoader(),
             contentDescription = token,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize().padding(1.dp),
+            modifier = Modifier.fillMaxSize().padding(1.dp * EmoteDisplayScale),
         )
     }
 

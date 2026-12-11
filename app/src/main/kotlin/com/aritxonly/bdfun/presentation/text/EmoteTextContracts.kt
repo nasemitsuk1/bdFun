@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.application.*
 import com.aritxonly.bdfun.core.model.video.ResolvedVideoLink
 
+internal const val EmoteDisplayScale = 1.2f
+
 @androidx.compose.runtime.Immutable
 internal data class EmoteTextContent(val text: String, val prefix: String? = null,
     val extraEmotes: Map<String, String> = emptyMap(), val mentions: Map<String, Long> = emptyMap(),

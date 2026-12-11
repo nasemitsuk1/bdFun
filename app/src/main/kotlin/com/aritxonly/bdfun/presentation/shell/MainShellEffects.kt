@@ -1,11 +1,9 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.teak.common.chrome.TeakPageChrome
-import com.aritxonly.bdfun.input.DismissOnBlank
+import com.aritxonly.teakui.chrome.TeakPageChrome
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun MainShellEffects(shell: MainShellState) {
@@ -13,12 +11,9 @@ internal fun MainShellEffects(shell: MainShellState) {
     val tabPagerState = shell.navigation.pager
     val selected = tabPagerState.currentPage
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    DismissOnBlank(ui.showSearch || shell.bottom.showBottomSearch) {
-        shell.searchInput(bottomSearch = shell.bottom.showBottomSearch).goBack()
-    }
     androidx.activity.compose.BackHandler(enabled = selected != 0 && !ui.showSearch && !shell.bottom.showBottomSearch) {
         ui.dynamicTabRequested = false
-        scope.launch { tabPagerState.animateScrollToPage(0, animationSpec = com.aritxonly.teak.common.navigation.TeakPageSwitchSpec()) }
+        ui.animateTab(scope, tabPagerState, 0)
     }
     // 首页根返回由 MainActivity 的 OnBackPressedCallback 统一处理（收到后台而不是 finish）；
     // 这里只保留更靠内的返回逻辑：搜索与底栏搜索。后注册者优先，所以它们会先消费。

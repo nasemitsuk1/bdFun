@@ -9,7 +9,7 @@ import kotlin.math.sqrt
  * 图片查看器的入场速度曲线。
  *
  * 参数直接沿用 HyperOS 4 搜索展开的 `FolmeEase.spring(0.97f, 0.4f)`：
- * 阻尼比 0.97、响应 0.4s（换算刚度 247），和 [com.aritxonly.teak.common.search.TeakSearchTransitionDefaults]
+ * 阻尼比 0.97、响应 0.4s（换算刚度 247），和 [com.aritxonly.teakui.search.TeakSearchTransitionDefaults]
  * 是同一套非线性速率，而不是旧的 AccelerateDecelerate。
  *
  * 弹簧本身是无限衰减的，ValueAnimator 需要有限时长；这里把曲线按给定时长采样，

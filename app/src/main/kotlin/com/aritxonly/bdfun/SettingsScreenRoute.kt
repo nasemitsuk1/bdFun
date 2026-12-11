@@ -10,6 +10,9 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.aritxonly.bdfun.ui.SettingsDependencies
 import com.aritxonly.bdfun.ui.SettingsDestination
@@ -47,7 +50,7 @@ private fun openSettingsDestination(context: ComponentActivity, destination: Set
 }
 
 private fun openSettingsWebLink(context: ComponentActivity, url: String) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    runCatching { openInAppWebPage(context, url) }
         .onFailure { context.showToast("无法打开链接") }
 }
 
@@ -57,7 +60,7 @@ private fun openSettingsTelegramGroup(context: ComponentActivity) {
     val telegram = Intent(Intent.ACTION_VIEW, uri).setPackage("org.telegram.messenger")
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (runCatching { context.startActivity(telegram) }.isSuccess) return
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    runCatching { openInAppWebPage(context, uri.toString()) }
         .onFailure { context.showToast("无法打开链接") }
 }
 
@@ -72,15 +75,23 @@ internal fun openSettingsQqGroup(context: android.content.Context) {
     val qqIntent = Intent(Intent.ACTION_VIEW, qqScheme).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (runCatching { context.startActivity(qqIntent) }.isSuccess) return
     val web = Uri.parse("https://qun.qq.com/")
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, web).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    runCatching { openInAppWebPage(context, web.toString()) }
         .onFailure { context.showToast("无法打开 QQ，请确认已安装 QQ") }
 }
 
 /** 推荐保持独立存储，启动层仅向索引渲染器提供三项展示扩展。 */
+@Composable
 private fun recommendationSettingsExtensions(
     optimizer: com.aritxonly.bdfun.core.application.RecommendationOptimizer,
     notify: (String) -> Unit,
-): Map<String, @Composable (com.aritxonly.bdfun.core.model.settings.Setting) -> Unit> =
-    listOf("recommendation_toggle", "recommendation_clear", "recommendation_error").associateWith {
-        { entry -> com.aritxonly.bdfun.ui.SettingsRecommendationRow(entry, optimizer, notify) }
+): Map<String, @Composable (com.aritxonly.bdfun.core.model.settings.Setting) -> Unit> {
+    val state = optimizer.state.collectAsState()
+    val hasError by remember(state) { derivedStateOf { state.value.error != null } }
+    return remember(optimizer, hasError, notify) {
+        // 空的错误项不能占用末行位置，否则上一行会多出分隔线。
+        val rows = listOfNotNull("recommendation_toggle", "recommendation_clear", "recommendation_error".takeIf { hasError })
+        rows.associateWith {
+            { entry -> com.aritxonly.bdfun.ui.SettingsRecommendationRow(entry, optimizer, notify) }
+        }
     }
+}

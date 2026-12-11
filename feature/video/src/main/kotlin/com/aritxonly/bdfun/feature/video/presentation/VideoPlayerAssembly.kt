@@ -39,6 +39,7 @@ private fun fullscreenPlayerInfo(content: VideoPlayerContent): FullscreenPlayerI
     val state = content.interaction
     val metadata = content.metadata
     return FullscreenPlayerInfo(
+        chapters = metadata.chapters.takeIf { metadata.chapterCid == content.selection.cid }.orEmpty(),
         video = FullscreenVideoInfo(
             title = detail?.title ?: video.title,
             author = detail?.ownerName ?: video.ownerName,

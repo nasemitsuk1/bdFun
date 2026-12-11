@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aritxonly.bdfun.core.model.live.LiveChatMessage
 import com.aritxonly.bdfun.core.model.live.LiveRoomInfo
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
 
 internal data class LiveRoomContent(
     val room: LiveRoomInfo,

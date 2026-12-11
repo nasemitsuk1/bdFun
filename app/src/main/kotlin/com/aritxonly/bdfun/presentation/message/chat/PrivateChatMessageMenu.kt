@@ -9,7 +9,7 @@ import com.aritxonly.bdfun.core.model.message.ChatMessage
 import com.aritxonly.bdfun.feature.message.application.PrivateChatStateHolder
 import com.aritxonly.bdfun.ui.ActionSheetRow
 import com.aritxonly.bdfun.ui.showToast
-import com.aritxonly.teak.common.modal.TeakActionSheet
+import com.aritxonly.teakui.modal.TeakActionSheet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme

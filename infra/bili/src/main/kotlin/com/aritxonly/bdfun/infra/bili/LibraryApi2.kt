@@ -92,7 +92,9 @@ internal suspend fun BiliApiContext.enrichHistoryStats(items: List<HistoryItem>)
         if (cached == null) {
             item
         } else {
-            item.copy(play = cached.first.toInt(), danmaku = cached.second.toInt())
+            item.copy(metrics = item.metrics.copy(
+                play = cached.first.toInt(), danmaku = cached.second.toInt(), isCharge = item.isCharge || cached.third,
+            ))
         }
     }
 }

@@ -8,7 +8,7 @@ import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
-import com.aritxonly.teak.common.theme.LocalHapticsEnabled
+import com.aritxonly.teakui.theme.LocalHapticsEnabled
 
 /**
  * 统一的轻触反馈。
@@ -20,6 +20,10 @@ import com.aritxonly.teak.common.theme.LocalHapticsEnabled
 internal class TeakHaptics(private val view: View, private val enabled: Boolean) {
     fun tap() {
         if (enabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+    }
+
+    fun searchTap() {
+        if (enabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
     fun contextClick() {

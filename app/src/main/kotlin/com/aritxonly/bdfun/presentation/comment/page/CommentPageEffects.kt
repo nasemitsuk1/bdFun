@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.comment.CommentMention
 import com.aritxonly.bdfun.feature.comment.application.commentPostTarget
 import com.aritxonly.bdfun.feature.comment.application.threadReplyMessage
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged

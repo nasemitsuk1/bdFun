@@ -1,7 +1,7 @@
 package com.aritxonly.bdfun
 
 import android.os.Bundle
-import com.aritxonly.bdfun.input.setContent
+import com.aritxonly.bdfun.setSessionContent as setContent
 import androidx.activity.enableEdgeToEdge
 import com.aritxonly.bdfun.ui.LibraryPageShell
 
@@ -12,7 +12,7 @@ class HistoryActivity : BdFunActivity() {
         AppGraph.ensure(applicationContext)
         val settings = AppGraph.settings
         setContent {
-            com.aritxonly.teak.common.navigation.TeakMorphMenuProvider {
+            com.aritxonly.teakui.navigation.TeakMorphMenuProvider {
                 LibraryPageShell(
                     context = this,
                     settings = settings,

@@ -37,7 +37,7 @@ internal class LibraryRuntime(
         scope.launch {
             pager.animateScrollToPage(
                 target,
-                animationSpec = com.aritxonly.teak.common.navigation.TeakPageSwitchSpec(),
+                animationSpec = com.aritxonly.teakui.navigation.TeakPageSwitchSpec(),
             )
         }
     }

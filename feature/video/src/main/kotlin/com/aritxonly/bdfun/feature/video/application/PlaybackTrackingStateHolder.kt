@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 data class PlaybackTrackingState(
-    val bvid: String = "", val segments: List<SponsorSegment> = emptyList(),
+    val bvid: String = "", val cid: Long = 0, val segments: List<SponsorSegment> = emptyList(),
     val reporting: Boolean = false, val lastReportedAtMs: Long = 0,
 )
 
@@ -22,17 +22,17 @@ class PlaybackTrackingStateHolder(
     private val mutableState = MutableStateFlow(PlaybackTrackingState())
     val state = mutableState.asStateFlow()
     private var segmentRevision = 0L
-    fun activeSegment(snapshot: PlaybackTrackingState, bvid: String, positionMs: Long, dismissed: Set<String>): SponsorSegment? =
-        activeSponsorSegmentAt(if (snapshot.bvid == bvid) snapshot.segments else emptyList(), positionMs, dismissed)
+    fun activeSegment(snapshot: PlaybackTrackingState, bvid: String, cid: Long, positionMs: Long, dismissed: Set<String>): SponsorSegment? =
+        activeSponsorSegmentAt(if (snapshot.bvid == bvid && snapshot.cid == cid) snapshot.segments else emptyList(), positionMs, dismissed)
 
-    suspend fun loadSegments(bvid: String, enabled: Boolean) {
+    suspend fun loadSegments(bvid: String, cid: Long, enabled: Boolean) {
         val version = ++segmentRevision
-        if (!enabled) {
-            mutableState.update { it.copy(bvid = bvid, segments = emptyList()) }
+        if (!enabled || cid <= 0) {
+            mutableState.update { it.copy(bvid = bvid, cid = cid, segments = emptyList()) }
             return
         }
-        val result = sponsors.segments(bvid)
-        if (version == segmentRevision) mutableState.update { it.copy(bvid = bvid,
+        val result = sponsors.segments(bvid, cid)
+        if (version == segmentRevision) mutableState.update { it.copy(bvid = bvid, cid = cid,
             segments = (result as? Outcome.Success)?.value.orEmpty()) }
     }
     suspend fun reportIfDue(aid: Long, cid: Long, playback: PlaybackSnapshot, nowMs: Long) {

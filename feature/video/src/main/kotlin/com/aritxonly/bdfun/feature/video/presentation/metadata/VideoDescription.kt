@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -28,7 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.chrome.rememberManualProgress
+import com.aritxonly.teakui.chrome.rememberManualProgress
 import com.aritxonly.bdfun.core.model.video.VideoDescriptionMention
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
@@ -227,8 +228,8 @@ fun ExpandChevron(expanded: Boolean) {
         modifier = Modifier.size(width = 24.dp, height = 24.dp),
         contentAlignment = Alignment.Center,
     ) {
-        com.aritxonly.teak.common.icons.AppGlyph(
-            com.aritxonly.teak.common.icons.LucideIcons.ChevronDown,
+        com.aritxonly.teakui.icons.AppGlyph(
+            teakIcons.drawables.ChevronDown,
             tint = colors.onBackgroundVariant,
             modifier = Modifier.graphicsLayer { rotationZ = 180f * progress },
             size = 14.dp,

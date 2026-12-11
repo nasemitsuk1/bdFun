@@ -14,6 +14,8 @@ data class PlayInfo(
     val audioCodec: String = "",
     val audioInitRange: String? = null,
     val audioIndexRange: String? = null,
+    /** 本视频声明支持的画质，可能没有为当前账号返回对应的视频流。 */
+    val supportedQualities: Map<Int, String> = emptyMap(),
 ) {
     val isDash: Boolean get() = qualities.isNotEmpty() && audioUrl != null
 }

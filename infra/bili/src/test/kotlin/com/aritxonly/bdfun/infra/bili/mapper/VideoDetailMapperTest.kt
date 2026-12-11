@@ -11,6 +11,13 @@ import org.junit.Test
 class VideoDetailMapperTest {
     private fun sample(name: String): JSONObject = javaClass.classLoader!!
         .getResourceAsStream("json/$name")!!.bufferedReader().use { JSONObject(it.readText()) }
+    @org.junit.Test fun chargeFlagFlowsFromDetailResponse() {
+        val charged = mapVideoDetail(readVideoDetail(JSONObject("""{"is_upower_exclusive":true}"""))) { it }
+        val ordinary = mapVideoDetail(readVideoDetail(JSONObject())) { it }
+        org.junit.Assert.assertTrue(charged.isCharge)
+        org.junit.Assert.assertFalse(ordinary.isCharge)
+    }
+
     private fun detail(name: String) = mapVideoDetail(
         readVideoDetail(sample(name).getJSONObject("data")), { it },
     )
@@ -20,6 +27,7 @@ class VideoDetailMapperTest {
         assertEquals("BV1orW46aEba", video.bvid)
         assertEquals(117584544403664L, video.aid)
         assertEquals(43443290870L, video.cid)
+        assertEquals(9057050L, video.ugcSeasonId)
         assertEquals(2283296L, video.ownerMid)
         assertEquals("小猪P_", video.ownerName)
         assertEquals("灭建国的爸爸叫什么", video.title)
@@ -39,6 +47,7 @@ class VideoDetailMapperTest {
         assertEquals(548824L, video.ownerMid)
         assertEquals("“灭建国是谁呀😄？？”", video.title)
         assertTrue(video.episodes.isEmpty())
+        assertEquals(0L, video.ugcSeasonId)
         assertEquals("", video.seasonTitle)
     }
 

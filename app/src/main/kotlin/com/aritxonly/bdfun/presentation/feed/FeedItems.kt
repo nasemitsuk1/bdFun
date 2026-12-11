@@ -21,7 +21,7 @@ internal fun androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridSco
         }
         // 每张卡独立形变锚点：省略号从自己的图标长出来，长按则用页面级点锚点。
         val cardMenu = remember(item.id) {
-            com.aritxonly.teak.common.navigation.TeakMorphMenuState()
+            com.aritxonly.teakui.navigation.TeakMorphMenuState()
         }
         // 回调按条目记住，只在内容/交互值变化时才新建：参数身份稳定，卡片才能跳过重组。
         val cardActions = remember(item, actions, media.onToggleMute, cardMenu) {

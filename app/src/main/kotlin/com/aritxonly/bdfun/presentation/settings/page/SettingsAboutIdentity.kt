@@ -66,7 +66,7 @@ internal fun SettingsAboutAppHeader(appName: String, onCheckUpdate: () -> Unit) 
         initialValue = -3f,
         targetValue = 3f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = com.aritxonly.teak.common.search.SineEaseInOut),
+            animation = tween(durationMillis = 2200, easing = com.aritxonly.teakui.search.SineEaseInOut),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "about-logo-offset",

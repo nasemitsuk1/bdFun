@@ -16,13 +16,13 @@ internal data class SpaceScrollContext(
     val layout: SpaceScreenLayout, val listState: androidx.compose.foundation.lazy.LazyListState,
     val density: androidx.compose.ui.unit.Density, val bannerHeightPx: Float,
     val headerScrollState: androidx.compose.foundation.lazy.LazyListState,
-    val pageChrome: com.aritxonly.teak.common.chrome.TeakPageScrollState,
+    val pageChrome: com.aritxonly.teakui.chrome.TeakPageScrollState,
 )
 internal data class SpaceScrollProgress(val blur: androidx.compose.runtime.State<Float>, val anchor: androidx.compose.runtime.State<Float>)
 @Composable
 internal fun rememberSpaceScrollContext(content: SpaceScreenContent): SpaceScrollContext {
     val pagerState = content.pagerState
-    val pageChrome = com.aritxonly.teak.common.chrome.LocalTeakPageScrollState.current
+    val pageChrome = com.aritxonly.teakui.chrome.LocalTeakPageScrollState.current
     val blurDensity = LocalDensity.current
     val windowSize = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
     val windowWidth = with(blurDensity) { windowSize.width.toDp() }

@@ -10,15 +10,33 @@ import com.aritxonly.bdfun.navigation.createRouteIntent
 
 /** 使用游客数据进入真实页面，覆盖 JVM 状态测试看不到的 CompositionLocal 装配顺序。 */
 class PrivateChatLaunchRegression : Instrumentation() {
-    private var messageNavigation = false
+    private var suite: String? = null
+    private var material = "device"
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
-        messageNavigation = arguments?.getString("suite") == "message-navigation"
+        suite = arguments?.getString("suite")
+        material = arguments?.getString("material") ?: "device"
         start()
     }
 
     override fun onStart() {
-        if (messageNavigation) { MessageNavigationRegression(this).run(); return }
+        if (suite == "home-segment") { AdaptiveShellRegression(this, "device").verifyPhoneHomeSegment(); return }
+        if (suite == "origin-switch") { AdaptiveShellRegression(this, "device").verifyOriginSwitch(); return }
+        if (suite == "origin-chrome-press") { AdaptiveShellRegression(this, "device").verifyOriginChromePress(); return }
+        if (suite == "scroll-material") { AdaptiveShellRegression(this, "device").verifyScrollMaterial(); return }
+        if (suite == "origin-pages") { AdaptiveShellRegression(this, "device").verifyOriginPages(); return }
+        if (suite == "action-menus") { AdaptiveShellRegression(this, "device").verifyActionMenus(); return }
+        if (suite == "photo-viewer") { AdaptiveShellRegression(this, "device").verifyPhotoViewer(); return }
+        if (suite == "dock-motion") { AdaptiveShellRegression(this, "device").verifyLiquidChrome(dockOnly = true); return }
+        if (suite == "origin-liquid") { AdaptiveShellRegression(this, "device").verifyLiquidChrome(); return }
+        if (suite == "adaptive-icons") { AdaptiveShellRegression(this, "device").captureIcons(); return }
+        if (suite == "message-navigation") { MessageNavigationRegression(this).run(); return }
+        if (suite in setOf("adaptive-shell", "adaptive-interactions", "settings-material")) {
+            AdaptiveShellRegression(this, material).run(
+                interactions = suite == "adaptive-interactions", settingsMaterial = suite == "settings-material",
+            )
+            return
+        }
         val status = Bundle().apply {
             putString("id", "InstrumentationTestRunner")
             putInt("numtests", 1)

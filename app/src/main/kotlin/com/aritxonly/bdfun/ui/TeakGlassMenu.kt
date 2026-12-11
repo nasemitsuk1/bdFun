@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.modal.TeakAnchoredGlassMenu
+import com.aritxonly.teakui.modal.TeakAnchoredGlassMenu
 
 /**
  * 设置页二级菜单同款的 Miuix 玻璃下拉菜单，可锚定到任意按钮 / 评论位置。

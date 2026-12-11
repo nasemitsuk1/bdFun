@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.theme.LocalTeakContentColors
+import com.aritxonly.teakui.theme.LocalTeakContentColors
 import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.aritxonly.bdfun.ui.CommentEditorScrim
 import com.aritxonly.bdfun.ui.CommentReplyBar
@@ -77,8 +77,8 @@ internal fun FeedDetailContent(
                             showSyncToDynamic = false,
                             collapsedAction = { FeedDetailActionBar(snapshot, actions) { commentScrollRequest++ } },
                         )
-                        com.aritxonly.teak.common.navigation.LocalTeakMorphMenu.current?.let {
-                            com.aritxonly.teak.common.navigation.TeakMorphMenuOverlay(it)
+                        com.aritxonly.teakui.navigation.LocalTeakMorphMenu.current?.let {
+                            com.aritxonly.teakui.navigation.TeakMorphMenuOverlay(it)
                         }
                     }
                 },

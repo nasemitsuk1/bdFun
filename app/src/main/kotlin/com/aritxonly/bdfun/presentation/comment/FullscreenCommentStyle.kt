@@ -5,8 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import com.aritxonly.teak.common.theme.LocalTeakContentColors
-import com.aritxonly.teak.common.theme.TeakContentColors
+import com.aritxonly.teakui.theme.LocalTeakContentColors
+import com.aritxonly.teakui.theme.TeakContentColors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**

@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import com.aritxonly.bdfun.BrandPink
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
@@ -63,7 +62,7 @@ internal fun androidx.compose.foundation.layout.RowScope.HomeSearchEditor(search
         textStyle = ComposerTextStyle.copy(
             color = MiuixTheme.colorScheme.onBackground,
         ),
-        cursorBrush = SolidColor(BrandPink),
+        cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSubmitSearch() }),
         modifier = Modifier.weight(1f).focusRequester(focusRequester),

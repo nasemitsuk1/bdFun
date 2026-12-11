@@ -11,6 +11,7 @@ import com.aritxonly.bdfun.core.model.video.VideoPage
 internal fun androidx.compose.foundation.lazy.LazyListScope.videoDetailCollection(
     detail: VideoDetail?, metaReady: Boolean, currentCid: Long, onPage: (VideoPage) -> Unit, slots: VideoDetailTailSlots,
     maxSheetHeight: androidx.compose.ui.unit.Dp,
+    subscription: VideoCollectionSubscription?,
 ) {
     // 首屏加载统一由元信息区的一个加载图标承担，这里不再重复出现。
     if (detail == null || !metaReady) {
@@ -30,6 +31,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.videoDetailCollectio
                     currentBvid = detail.bvid,
                     maxSheetHeight = maxSheetHeight,
                     slots = slots,
+                    subscription = subscription,
                     onSelect = { episode ->
                         val index = detail.episodes
                             .indexOf(episode)

@@ -2,7 +2,7 @@ package com.aritxonly.bdfun.feature.settings.presentation
 
 import com.aritxonly.bdfun.core.domain.SettingsRepository
 import com.aritxonly.bdfun.feature.settings.application.SettingsStateHolder
-import com.aritxonly.teak.common.chrome.TeakMotion
+import com.aritxonly.teakui.chrome.TeakMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 
@@ -35,6 +35,7 @@ open class SettingsBindings internal constructor(
     override var lowPower: Boolean by projection.property("lowPowerState", { controller.lowPower }, { controller.lowPower = it })
     override var darkMode: Int by projection.property("darkModeState", { controller.darkMode }, { controller.darkMode = it })
     override var colorStyle: Int by projection.property("colorStyleState", { controller.colorStyle }, { controller.colorStyle = it })
+    override var designStyle: Int by projection.property("designStyleState", { controller.designStyle }, { controller.designStyle = it })
     override var interfaceStyle: Int by projection.property("interfaceStyleState", { controller.interfaceStyle }, { controller.interfaceStyle = it })
     override var homeChannels: Set<String> by projection.property("homeChannelsState", { controller.homeChannels }, { controller.homeChannels = it })
     override var homeChannelOrder: List<String> by projection.property(
@@ -58,6 +59,7 @@ open class SettingsBindings internal constructor(
         { controller.dynamicUpdateReminder = it },
     )
     override var homeCardStyle: Int by projection.property("homeCardStyleState", { controller.homeCardStyle }, { controller.homeCardStyle = it })
+    override var showRecommendationTags: Boolean by projection.property("showRecommendationTagsState", { controller.showRecommendationTags }, { controller.showRecommendationTags = it })
     override var shadowsEnabled: Boolean by projection.property("shadowsState", { controller.shadowsEnabled }, { controller.shadowsEnabled = it })
     override var scrollTopEnabled: Boolean by projection.property("scrollTopEnabledState", { controller.scrollTopEnabled }, { controller.scrollTopEnabled = it })
     override var scrollTopSide: Int by projection.property("scrollTopSideState", { controller.scrollTopSide }, { controller.scrollTopSide = it })
@@ -132,6 +134,7 @@ open class SettingsBindings internal constructor(
     override var showFullscreenActions: Boolean by projection.property("showFullscreenActionsState", { controller.showFullscreenActions }, { controller.showFullscreenActions = it })
     override var showCommentCount: Boolean by projection.property("showCommentCountState", { controller.showCommentCount }, { controller.showCommentCount = it })
     override var progressBarMode: Int by projection.property("progressBarModeState", { controller.progressBarMode }, { controller.progressBarMode = it })
+    override var chapterProgressAlwaysVisible: Boolean by projection.property("chapterProgressAlwaysVisibleState", { controller.chapterProgressAlwaysVisible }, { controller.chapterProgressAlwaysVisible = it })
     override var sponsorSkipMode: Int by projection.property("sponsorSkipModeState", { controller.sponsorSkipMode }, { controller.sponsorSkipMode = it })
     override var hotDanmakuEnabled: Boolean by projection.property("hotDanmakuState", { controller.hotDanmakuEnabled }, { controller.hotDanmakuEnabled = it })
     override var bluetoothLatencyMs: Int by projection.property("btLatencyMsState", { controller.bluetoothLatencyMs }, { controller.bluetoothLatencyMs = it })

@@ -32,7 +32,7 @@ internal fun ExpandableSign(text: String) {
     )
     val ui = remember(text) { SpaceSignStateHolder() }
     // 和视频页简介同一个 420ms 补间，箭头旋转与高度展开同步。
-    val progress = com.aritxonly.teak.common.chrome.rememberManualProgress(
+    val progress = com.aritxonly.teakui.chrome.rememberManualProgress(
         target = if (ui.expanded) 1f else 0f,
         durationMs = 420f,
         easing = androidx.compose.animation.core.FastOutSlowInEasing,

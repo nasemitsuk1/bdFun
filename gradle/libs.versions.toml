@@ -1,4 +1,5 @@
 [versions]
+coui = "2.1.0"
 androidxCore = "1.18.0"
 androidxAnnotation = "1.9.1"
 archCore = "2.2.0"
@@ -22,9 +23,18 @@ firebaseBom = "34.12.0"
 playServicesBase = "18.5.0"
 
 [libraries]
+adaptive-segment-compiler = { module = "com.aritxonly.teakui:segment-compiler" }
+adaptive-teakui = { module = "com.aritxonly.teakui:teakui" }
+adaptive-adapter = { module = "com.aritxonly.teakui:adapter" }
+adaptive-theme-color = { module = "com.aritxonly.teakui:theme-color" }
+coui-ui = { module = "io.github.suqi8.coui.kmp:coui-ui-android", version.ref = "coui" }
+coui-blur = { module = "io.github.suqi8.coui.kmp:coui-blur-android", version.ref = "coui" }
+coui-preference = { module = "io.github.suqi8.coui.kmp:coui-preference-android", version.ref = "coui" }
+coui-icons = { module = "io.github.suqi8.coui.kmp:coui-icons-android", version.ref = "coui" }
 brotli-dec = { module = "org.brotli:dec", version = "0.1.2" }
 kotlin-compiler-embeddable = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version.ref = "kotlin" }
 coil-core = { module = "io.coil-kt:coil", version.ref = "coil" }
+androidx-browser = { module = "androidx.browser:browser", version = "1.8.0" }
 androidx-core = { module = "androidx.core:core", version.ref = "androidxCore" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidxAnnotation" }
 androidx-arch-core-common = { module = "androidx.arch.core:core-common", version.ref = "archCore" }

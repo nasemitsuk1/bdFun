@@ -3,6 +3,8 @@ package com.aritxonly.bdfun.infra.bili
 import com.aritxonly.bdfun.core.domain.VideoActionsRepository
 
 class BiliVideoActionsRepository(private val backend: BiliBackend) : VideoActionsRepository {
+    override suspend fun seasonFavorite(bvid: String) = biliOutcome { backend.api.seasonFavorite(bvid) }
+    override suspend fun setSeasonFavorite(seasonId: Long, enabled: Boolean) = biliOutcome { backend.api.setSeasonFavorite(seasonId, enabled) }
     override suspend fun like(aid: Long, enabled: Boolean) = biliOutcome { backend.likeVideo(aid, enabled); Unit }
     override suspend fun dislike(aid: Long, enabled: Boolean) = biliOutcome { backend.dislikeVideo(aid, enabled); Unit }
     override suspend fun coin(aid: Long, count: Int, alsoLike: Boolean) =

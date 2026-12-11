@@ -15,8 +15,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.domain.homeLargeCardColumns
 import com.aritxonly.bdfun.core.model.video.VideoItem
-import com.aritxonly.teak.common.theme.TeakStyle
-import com.aritxonly.teak.common.theme.TeakUiStyle
+import com.aritxonly.teakui.theme.TeakStyle
+import com.aritxonly.teakui.theme.TeakUiStyle
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 @Composable
 internal fun HomeVideoGrid(
@@ -51,12 +52,24 @@ internal fun HomeVideoGrid(
     LazyVerticalGrid(
         columns = columns,
         state = state.gridState,
-        modifier = Modifier.fillMaxSize(),
+        // 在网格的 post-fling 回调处理剩余速度，不等待外层分页或刷新结束。
+        modifier = Modifier.fillMaxSize().overScrollVertical(),
+        overscrollEffect = null,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        homeVideoItems(state, largeCards, autoPlay, ui, onOpenVideo, host)
+        val videos = state.videos
+        val boundary = state.refreshBoundary?.takeIf { it in 1 until videos.size }
+        if (boundary == null) {
+            homeVideoItems(state, largeCards, autoPlay, ui, onOpenVideo, host, videos)
+        } else {
+            homeVideoItems(state, largeCards, autoPlay, ui, onOpenVideo, host, videos.subList(0, boundary))
+            item(key = "refresh-boundary", span = { GridItemSpan(maxLineSpan) }) {
+                HomeRefreshBoundary(state::requestRefresh)
+            }
+            homeVideoItems(state, largeCards, autoPlay, ui, onOpenVideo, host, videos.subList(boundary, videos.size))
+        }
         if (state.videos.isNotEmpty()) {
             item(key = "footer", span = { GridItemSpan(maxLineSpan) }) { HomeFeedFooter(state, scope) }
         }

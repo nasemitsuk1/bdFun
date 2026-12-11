@@ -10,7 +10,7 @@ import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.model.video.RecommendationReason
 import com.aritxonly.bdfun.core.model.video.VideoItem
-import com.aritxonly.teak.common.navigation.TeakMorphMenuItem
+import com.aritxonly.teakui.navigation.TeakMorphMenuItem
 import kotlinx.coroutines.launch
 
 /**
@@ -77,9 +77,6 @@ private fun toast(context: android.content.Context, message: String) {
 private fun publishDate(seconds: Long): String {
     if (seconds <= 0L) return "未知"
     return runCatching {
-        java.time.Instant.ofEpochSecond(seconds)
-            .atZone(java.time.ZoneId.systemDefault())
-            .toLocalDate()
-            .toString()
+        com.aritxonly.bdfun.core.common.formatDate(seconds)
     }.getOrDefault("未知")
 }

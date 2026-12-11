@@ -116,13 +116,17 @@ internal suspend fun BiliApiContext.dynamicUpList(offset: String): FeedUpPage = 
  * opus 正文 / 图片 / 转发内容。失败返回 null，由调用方回退到列表项。
  */
 
-internal suspend fun BiliApiContext.dynamicDetail(id: String): FeedItem? = withContext(Dispatchers.IO) {
+internal suspend fun BiliApiContext.dynamicDetail(id: String): FeedItem? =
+    loadDynamicDetail(mapOf("id" to id, "dynamic_id" to id))
+
+internal suspend fun BiliApiContext.dynamicDetailByAlbum(albumId: String): FeedItem? =
+    loadDynamicDetail(mapOf("rid" to albumId, "type" to "2"))
+
+private suspend fun BiliApiContext.loadDynamicDetail(target: Map<String, String>): FeedItem? = withContext(Dispatchers.IO) {
     cancellableCatching {
         val data = dataRequest(
             "/x/polymer/web-dynamic/v1/detail",
-            mapOf(
-                "id" to id,
-                "dynamic_id" to id,
+            target + mapOf(
                 "platform" to "web",
                 "gaia_source" to "main_web",
                 "web_location" to "333.1368",

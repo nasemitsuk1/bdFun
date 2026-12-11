@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.theme.TeakUiStyle
+import com.aritxonly.teakui.theme.TeakUiStyle
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -13,13 +13,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.settings.*
 import com.aritxonly.bdfun.feature.settings.application.*
-import com.aritxonly.teak.common.settings.TeakSettingsCard
-import com.aritxonly.teak.common.chrome.*
+import com.aritxonly.teakui.chrome.*
+import com.aritxonly.teakui.teakPinnedTitleBarHeight
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.ArrowPreference
+import com.aritxonly.teakui.settings.TeakSettingsGroupCard
+import com.aritxonly.teakui.settings.TeakNavigationPreference
+import com.aritxonly.teakui.settings.TeakSettingsSwitchRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal data class SettingsBrowserSession(
@@ -47,19 +50,19 @@ internal fun SettingsCategoryList(session: SettingsBrowserSession, modifier: Mod
             }
             if (entries.isNotEmpty()) item(key = group.id) {
                 if (group != session.seperation.first()) Spacer(Modifier.height(cardGap))
-                TeakSettingsCard {
+                TeakSettingsGroupCard {
                     entries.forEach { (entry, category) ->
-                        val selected = session.wide && session.selected?.route == category.route
-                        ArrowPreference(title = category.name, startAction = { SettingsCategoryIcon(entry) },
-                            modifier = if (selected) Modifier.background(MiuixTheme.colorScheme.primary.copy(alpha = .08f)) else Modifier,
-                            onClick = { session.browser.open(category.route) })
+                        item(category.route) {
+                            val selected = session.wide && session.selected?.route == category.route
+                            TeakNavigationPreference(title = category.name, selected = selected, startAction = { SettingsCategoryIcon(entry) },
+                                onClick = { session.browser.open(category.route) })
+                        }
                         if (entry.route == "settings/about") {
-                            // 捐赠从「关于」页挪到设置第一页，和关于同一张卡片、排在关于下面；
-                            // 捐赠从「关于」页挪到设置第一页，和关于同一张卡片、排在关于下面；
-                            // 图标用自己的（Miuix BankCards + 珊瑚色块），不再和关于共用。
-                            ArrowPreference(title = "捐赠",
-                                startAction = { SettingsCategoryIcon(iconName = "BankCards", color = "#FF6A3D") },
-                                onClick = { runtime.navigation.onAbout(SettingsDestination.Donation) })
+                            item("donation") {
+                                TeakNavigationPreference(title = "捐赠",
+                                    startAction = { SettingsCategoryIcon(iconName = "BankCards", color = "#FF6A3D") },
+                                    onClick = { runtime.navigation.onAbout(SettingsDestination.Donation) })
+                            }
                         }
                     }
                 }
@@ -68,8 +71,10 @@ internal fun SettingsCategoryList(session: SettingsBrowserSession, modifier: Mod
         session.footers.forEach { footer ->
             item(key = footer.route) {
                 Spacer(Modifier.height(cardGap))
-                TeakSettingsCard {
-                    footer.groups.flatMap { it.settings }.forEach { IndexedActionComponent(it, runtime) }
+                TeakSettingsGroupCard {
+                    footer.groups.flatMap { it.settings }.forEach { setting ->
+                        item(setting.prefName) { IndexedActionComponent(setting, runtime) }
+                    }
                 }
             }
         }
@@ -130,15 +135,17 @@ internal fun SettingsSearchResults(session: SettingsBrowserSession, hits: List<S
         contentPadding = PaddingValues(
             start = insets.calculateLeftPadding(LocalLayoutDirection.current),
             end = insets.calculateRightPadding(LocalLayoutDirection.current),
-            top = insets.calculateTopPadding() + TeakChromeDefaults.TopBarHeight - TeakChromeDefaults.ContentTopPadding,
+            top = insets.calculateTopPadding() + teakPinnedTitleBarHeight(TeakChromeDefaults.TopBarHeight) - TeakChromeDefaults.ContentTopPadding,
             bottom = insets.calculateBottomPadding(),
         ),
     ) {
         items(hits, key = { it.setting.prefName }) { hit ->
-            TeakSettingsCard {
-                if (hit.category.layout == "root_footer") IndexedActionComponent(hit.setting, runtime)
-                else ArrowPreference(title = hit.setting.title, summary = "${hit.category.name} · ${hit.group.title}",
-                    onClick = { session.browser.open(hit.category.route, hit.setting.prefName) })
+            TeakSettingsGroupCard {
+                item(hit.setting.prefName) {
+                    if (hit.category.layout == "root_footer") IndexedActionComponent(hit.setting, runtime)
+                    else TeakNavigationPreference(title = hit.setting.title, summary = "${hit.category.name} · ${hit.group.title}",
+                        onClick = { session.browser.open(hit.category.route, hit.setting.prefName) })
+                }
             }
         }
     }
@@ -154,22 +161,40 @@ internal fun settingsListPadding(): PaddingValues {
 
 @Composable
 internal fun SettingsIndexedGroup(group: SettingsGroup, session: SettingsBrowserSession, values: Map<String, SettingValue>,
-    runtime: SettingsPageRuntime, controller: IndexedSettingsStateHolder, aboutProgress: Float? = null) {
+    runtime: SettingsPageRuntime, controller: IndexedSettingsStateHolder, containerAlpha: Float = 1f, topSpacing: Dp = Dp.Unspecified) {
     if (group.settings.all { it.type == "app_identity" }) {
         group.settings.forEach { SettingsAboutAppHeader(it.title) { runtime.navigation.onAbout(SettingsDestination.Update) } }
         return
     }
-    SettingsIndexGroupCard(group.title, aboutProgress) {
+    TeakSettingsGroupCard(group.title, containerAlpha = containerAlpha, topSpacing = topSpacing) {
         group.settings.forEach { setting ->
-            key(setting.prefName) {
-                val highlight = session.navigation.highlight == setting.prefName
-                val requester = remember { BringIntoViewRequester() }
-                LaunchedEffect(highlight) { if (highlight) { withFrameNanos { }; requester.bringIntoView() } }
-                Column(Modifier.bringIntoViewRequester(requester).then(
-                    if (highlight) Modifier.background(MiuixTheme.colorScheme.primary.copy(alpha = .1f)) else Modifier)) {
-                    IndexedSettingComponent(setting, values[setting.prefName], runtime, controller)
+            val highlight = session.navigation.highlight == setting.prefName
+            if (setting.type == "page_switches") {
+                scrollTopPageEntries.forEachIndexed { index, (page, label) ->
+                    item(setting.prefName to page) {
+                        IndexedSettingHighlight(highlight, scrollTo = highlight && index == 0) {
+                            TeakSettingsSwitchRow(label, checked = runtime.settings.isScrollTopPageEnabled(page),
+                                onCheckedChange = { runtime.settings.setScrollTopPageEnabled(page, it) })
+                        }
+                    }
+                }
+            } else {
+                item(setting.prefName) {
+                    IndexedSettingHighlight(highlight) {
+                        IndexedSettingComponent(setting, values[setting.prefName], runtime, controller)
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun IndexedSettingHighlight(highlight: Boolean, scrollTo: Boolean = highlight, content: @Composable () -> Unit) {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(scrollTo) { if (scrollTo) { withFrameNanos { }; requester.bringIntoView() } }
+    Column(Modifier.bringIntoViewRequester(requester).then(
+        if (highlight) Modifier.background(MiuixTheme.colorScheme.primary.copy(alpha = .1f)) else Modifier)) {
+        content()
     }
 }

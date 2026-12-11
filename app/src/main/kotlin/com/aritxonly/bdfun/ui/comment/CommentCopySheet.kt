@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,13 +22,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.comment.CommentItem
-import com.aritxonly.teak.common.modal.MiuixBottomSheet
-import top.yukonga.miuix.kmp.basic.Button
+import com.aritxonly.teakui.modal.MiuixBottomSheet
+import com.aritxonly.teakui.material.TeakSlotButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
+import com.aritxonly.teakui.TeakIconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -48,10 +47,10 @@ internal fun CommentCopySheet(item: CommentItem?, onDismiss: () -> Unit) {
         title = "自由复制",
         onDismissRequest = onDismiss,
         startAction = {
-            IconButton(onClick = onDismiss) { Icon(MiuixIcons.Regular.Close, "关闭") }
+            TeakIconButton(onClick = onDismiss) { Icon(teakIcons.Close, "关闭") }
         },
         bottomBar = {
-            Button(
+            TeakSlotButton(
                 onClick = {
                     context.copyToClipboard("评论", content.message)
                     context.showToast("已复制")

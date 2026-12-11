@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,22 +15,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.icons.AppGlyph
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Playlist
+import com.aritxonly.teakui.icons.AppGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun VideoCollectionHeader(title: String, count: Int, currentIndex: Int, onClick: () -> Unit) {
-    val tapFeedback = com.aritxonly.teak.common.theme.rememberTeakTapFeedback()
+    val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
     val colors = MiuixTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) { tapFeedback(); onClick() }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppGlyph(MiuixIcons.Regular.Playlist, colors.onBackground, size = 18.dp)
+        AppGlyph(teakIcons.Playlist, colors.onBackground, size = 18.dp)
         Spacer(Modifier.width(8.dp))
         Text("合集 · $title", color = colors.onBackground, fontSize = 13.sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -38,6 +36,6 @@ internal fun VideoCollectionHeader(title: String, count: Int, currentIndex: Int,
             maxLines = 1, softWrap = false, textAlign = androidx.compose.ui.text.style.TextAlign.End,
             modifier = Modifier.widthIn(min = 52.dp))
         Spacer(Modifier.width(4.dp))
-        AppGlyph(MiuixIcons.Regular.ChevronForward, colors.onBackgroundVariant, size = 17.dp)
+        AppGlyph(teakIcons.ChevronForward, colors.onBackgroundVariant, size = 17.dp)
     }
 }

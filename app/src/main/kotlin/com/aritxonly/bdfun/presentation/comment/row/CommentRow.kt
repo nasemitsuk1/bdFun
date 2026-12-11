@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import com.aritxonly.teak.common.motion.teakParticleAnchor
+import com.aritxonly.teakui.motion.teakParticleAnchor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
@@ -36,10 +36,10 @@ internal fun CommentRow(item: CommentItem, disliked: Boolean, actions: CommentRo
     val pressPosition = remember { CardPressPoint() }
     // 每行一个锚点：省略号从图标形变展开，长按用独立锚点从手指位置展开。
     val menuState = remember(item.rpid) {
-        com.aritxonly.teak.common.navigation.TeakMorphMenuState()
+        com.aritxonly.teakui.navigation.TeakMorphMenuState()
     }
     val pointState = remember(item.rpid) {
-        com.aritxonly.teak.common.navigation.TeakMorphMenuState()
+        com.aritxonly.teakui.navigation.TeakMorphMenuState()
     }
     Column(
         modifier = Modifier
@@ -67,7 +67,7 @@ internal fun CommentRow(item: CommentItem, disliked: Boolean, actions: CommentRo
                 },
             )
             .padding(
-                horizontal = if (com.aritxonly.teak.common.theme.TeakUiStyle.isClassic) 6.dp else 12.dp,
+                horizontal = if (com.aritxonly.teakui.theme.TeakUiStyle.isClassic) 6.dp else 12.dp,
                 vertical = 10.dp,
             ),
     ) {

@@ -61,7 +61,7 @@ import androidx.compose.ui.zIndex
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.feature.video.application.VideoBrowsingState
 import com.aritxonly.bdfun.feature.video.application.VideoVisit
-import com.aritxonly.teak.common.material.LocalTeakBackdrop
+import com.aritxonly.teakui.material.LocalTeakBackdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
 import java.text.DateFormat

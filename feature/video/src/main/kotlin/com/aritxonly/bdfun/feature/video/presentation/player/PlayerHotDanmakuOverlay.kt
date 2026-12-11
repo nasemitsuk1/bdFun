@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -31,8 +32,7 @@ import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.domain.DanmakuVote
 import com.aritxonly.bdfun.core.domain.fittingHotDanmakuIndices
 import com.aritxonly.bdfun.core.model.video.DanmakuItem
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.icons.LucideIcons
+import com.aritxonly.teakui.icons.AppGlyph
 import kotlinx.coroutines.launch
 import kotlin.math.roundToLong
 
@@ -87,7 +87,7 @@ internal fun BoxScope.PlayerHotDanmakuOverlay(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(item.text, color = Color.White, style = rowStyle, maxLines = 1, softWrap = false)
                         AnimatedDanmakuCount(votes[item.id]?.likes ?: item.likeCount, rowStyle, Modifier.width(countWidth))
-                        HotAction("发一条同款弹幕", LucideIcons.SendHorizontalFilled, Color.White, actionSize) { pending = item.text }
+                        HotAction("发一条同款弹幕", teakIcons.drawables.SendHorizontalFilled, Color.White, actionSize) { pending = item.text }
                     }
                 }
             }

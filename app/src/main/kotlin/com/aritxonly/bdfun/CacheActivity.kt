@@ -23,7 +23,7 @@ class CacheActivity : BdFunActivity() {
         AppGraph.ensure(applicationContext)
         val settings = AppGraph.settings
         setContent {
-            com.aritxonly.teak.common.navigation.TeakMorphMenuProvider {
+            com.aritxonly.teakui.navigation.TeakMorphMenuProvider {
             val batch = androidx.compose.runtime.remember { CacheBatchState() }
             TeakActivityScaffold(
                 settings = settings,

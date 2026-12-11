@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import android.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,8 +21,9 @@ internal fun rememberScrollingDanmakuLike(hit: PlayerDanmakuHit, cid: Long): Dan
     val resources = LocalResources.current
     val configuration = LocalConfiguration.current
     val page = LocalVideoPageState.current
-    val icon = remember(resources, configuration) {
-        resources.getDrawable(TeakIcon.like(true), null).toBitmap(64, 64)
+    val likeIcon = teakIcons.drawables.like(true)
+    val icon = remember(resources, configuration, likeIcon) {
+        resources.getDrawable(likeIcon, null).toBitmap(64, 64)
     }
     return remember(icon, hit, page, cid) {
         DanmakuTrailingAction(

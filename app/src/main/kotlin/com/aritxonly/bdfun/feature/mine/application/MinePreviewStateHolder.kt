@@ -71,12 +71,22 @@ internal class MinePreviewStateHolder(
     private suspend fun fetch(kind: MinePreviewKind, token: Int): Outcome<MinePreviewSection> = when (kind) {
         MinePreviewKind.Favorites -> favoritePreviews(token)
         MinePreviewKind.History -> when (val result = repository.history(0, 0, "")) {
-            is Outcome.Success -> Outcome.Success(MinePreviewSection(entries = result.value.items.sortedByDescending { it.viewedAt }.take(MineVideoPreviewLimit)))
+            is Outcome.Success -> Outcome.Success(MinePreviewSection(entries = enrichPreviews(result.value.items, token)))
             is Outcome.Failure -> result
         }
         MinePreviewKind.WatchLater -> when (val result = repository.watchLater()) {
-            is Outcome.Success -> Outcome.Success(MinePreviewSection(entries = result.value.sortedByDescending { it.viewedAt }.take(MineVideoPreviewLimit)))
+            is Outcome.Success -> Outcome.Success(MinePreviewSection(entries = enrichPreviews(result.value, token)))
             is Outcome.Failure -> result
+        }
+    }
+    private suspend fun enrichPreviews(items: List<HistoryItem>, token: Int): List<HistoryItem> {
+        val entries = items.sortedByDescending { it.viewedAt }.take(MineVideoPreviewLimit)
+        checkOwner(token)
+        val result = repository.enrich(entries)
+        checkOwner(token)
+        return when (result) {
+            is Outcome.Success -> result.value
+            is Outcome.Failure -> entries
         }
     }
     private suspend fun favoritePreviews(token: Int): Outcome<MinePreviewSection> = coroutineScope {
@@ -115,6 +125,7 @@ internal fun HistoryItem.mineVideo(resume: Boolean): VideoItem = VideoItem(
     ownerFace = "", ownerMid = 0, play = play.toLong(), danmaku = danmaku.toLong(),
     duration = duration, pubdate = viewedAt,
     extras = VideoItemExtras(
+        isCharge = isCharge,
         cid = if (resume) cid else 0L,
         startPositionMs = if (resume && progress > 0) progress.toLong() * 1000 else 0L,
     ),

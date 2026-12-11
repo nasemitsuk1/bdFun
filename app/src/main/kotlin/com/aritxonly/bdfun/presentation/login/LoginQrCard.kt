@@ -1,10 +1,10 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.TeakContainer
 import android.graphics.Bitmap
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -12,11 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,11 +29,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun LoginQrCard(bitmap: Bitmap?, loading: Boolean, saveQr: () -> Unit) {
     val colors = MiuixTheme.colorScheme
-    Box(
+    TeakContainer(
+        color = colors.surfaceContainerHigh,
         modifier = Modifier
             .size(240.dp)
-            .clip(ContinuousCornerShape(24.dp))
-            .background(colors.surfaceContainerHigh)
             // 长按二维码也能保存
             .combinedClickable(
                 interactionSource = null,
@@ -64,25 +60,29 @@ internal fun LoginQrCard(bitmap: Bitmap?, loading: Boolean, saveQr: () -> Unit) 
     }
 
     Spacer(Modifier.height(12.dp))
+    LoginActionButton("保存二维码", enabled = bitmap != null, onClick = saveQr)
+}
+
+@Composable
+internal fun LoginActionButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+    val colors = MiuixTheme.colorScheme
     Box(
         modifier = Modifier
-            .clip(CircleShape)
-            .background(colors.primary)
-            // 高光描边，和 App 里其它胶囊按钮一致
-            .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape)
+            .clip(ContinuousCornerShape(50.dp))
+            .background(if (enabled) colors.primary else colors.surfaceContainerHigh)
             .clickable(
+                enabled = enabled,
                 interactionSource = null,
                 indication = null,
-                onClick = { saveQr() },
+                onClick = onClick,
             )
             .padding(horizontal = 22.dp, vertical = 8.dp),
     ) {
         Text(
-            text = "保存二维码",
-            color = Color.White,
+            text = label,
+            color = if (enabled) Color.White else colors.onBackgroundVariant,
             fontSize = 13.sp,
             fontWeight = FontWeight.Normal,
         )
     }
-
 }

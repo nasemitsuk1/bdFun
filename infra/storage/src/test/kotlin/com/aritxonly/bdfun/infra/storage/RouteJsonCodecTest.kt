@@ -50,7 +50,11 @@ class RouteJsonCodecTest {
             ipLocation = "上海",
         ),
         time = "时间",
-        text = "内容\n😀",
+        text = "内容\n[接好运]",
+        richText = FeedRichText(
+            mentions = mapOf("UP" to 88L),
+            emotes = mapOf("[接好运]" to "https://i0.hdslb.com/emote/sample.png"),
+        ),
         images = listOf("a", "b"),
         video = video,
         counts = FeedCounts(

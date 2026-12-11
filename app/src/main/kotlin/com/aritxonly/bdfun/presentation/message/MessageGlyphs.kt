@@ -1,14 +1,12 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.chrome.teakGlassGlyphColor
-import com.aritxonly.teak.common.icons.AppGlyph
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.*
-import top.yukonga.miuix.kmp.icon.extended.*
+import com.aritxonly.teakui.chrome.teakGlassGlyphColor
+import com.aritxonly.teakui.icons.AppGlyph
 
 /* ---------------------------------------------------------------- glyphs */
 
@@ -23,10 +21,10 @@ internal val ShortcutLikeGlyphSize = 26.dp
 
 @Composable
 internal fun MarkReadGlyph() {
-    AppGlyph(MiuixIcons.Regular.Community, teakGlassGlyphColor(), size = TeakChromeDefaults.TopBarIconSize)
+    AppGlyph(teakIcons.Community, teakGlassGlyphColor(), size = TeakChromeDefaults.currentTopBarIconSize)
 }
 
 @Composable
 internal fun ThreeDotsGlyph() {
-    AppGlyph(MiuixIcons.Regular.More, teakGlassGlyphColor(), size = TeakChromeDefaults.TopBarIconSize)
+    AppGlyph(teakIcons.More, teakGlassGlyphColor(), size = TeakChromeDefaults.currentTopBarIconSize)
 }

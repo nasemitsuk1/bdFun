@@ -10,7 +10,7 @@ import com.aritxonly.bdfun.input.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import com.aritxonly.teak.common.search.teakSearchUnderlay
+import com.aritxonly.teakui.search.teakSearchUnderlay
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -64,7 +64,7 @@ class SpaceActivity : BdFunActivity() {
             val searchProgress by androidx.compose.animation.core.animateFloatAsState(
                 targetValue = if (chrome.tools.search) 1f else 0f,
                 animationSpec = if (animations) {
-                    com.aritxonly.teak.common.search.TeakSearchTransitionDefaults.spec()
+                    com.aritxonly.teakui.search.TeakSearchTransitionDefaults.spec()
                 } else {
                     androidx.compose.animation.core.tween(0)
                 },
@@ -73,11 +73,11 @@ class SpaceActivity : BdFunActivity() {
             val searchAlpha by androidx.compose.animation.core.animateFloatAsState(
                 targetValue = if (chrome.tools.search) 0f else 1f,
                 animationSpec = androidx.compose.animation.core.tween(
-                    if (animations) com.aritxonly.teak.common.search.TeakSearchTransitionDefaults.UnderlayAlphaMs else 0,
+                    if (animations) com.aritxonly.teakui.search.TeakSearchTransitionDefaults.UnderlayAlphaMs else 0,
                 ),
                 label = "space-search-underlay-alpha",
             )
-            com.aritxonly.teak.common.navigation.TeakMorphMenuProvider {
+            com.aritxonly.teakui.navigation.TeakMorphMenuProvider {
             val videoMorph = com.aritxonly.bdfun.ui.rememberVideoCardMorphMenuHandler(com.aritxonly.bdfun.ui.rememberVideoShareMorphItems())
             androidx.compose.runtime.CompositionLocalProvider(com.aritxonly.bdfun.ui.LocalVideoCardMorphMenu provides videoMorph) {
             com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {

@@ -12,7 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.chrome.TeakMotion
+import com.aritxonly.teakui.chrome.TeakMotion
 
 @Composable
 internal fun CommentThreadList(render: CommentThreadRender) {

@@ -8,7 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.comment.CommentItem
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
 
 @Composable
 internal fun CommentRowFooter(

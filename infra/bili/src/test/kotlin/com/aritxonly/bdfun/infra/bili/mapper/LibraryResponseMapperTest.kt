@@ -28,7 +28,8 @@ class LibraryResponseMapperTest {
         val many = JSONArray().apply { repeat(30) { put(history()) } }
         assertTrue(mapHistoryPage(JSONObject().put("list", many)).hasMore)
         assertNull(mapLibraryVideoStats(JSONObject()))
-        assertEquals(9L to 7L, mapLibraryVideoStats(JSONObject("""{"data":{"stat":{"view":9,"danmaku":7}}}""")))
+        assertEquals(Triple(9L, 7L, true), mapLibraryVideoStats(JSONObject("""{"data":{"stat":{"view":9,"danmaku":7},"is_charging":true}}""")))
+        assertEquals(Triple(9L, 7L, false), mapLibraryVideoStats(JSONObject("""{"data":{"stat":{"view":9,"danmaku":7}}}""")))
     }
 
     @Test fun historyKeepsWatchedCidFromTheNestedArchiveRecord() {

@@ -1,7 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,8 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.domain.DynamicFeedTab
-import com.aritxonly.teak.common.chrome.teakClassicBarGlass
-import com.aritxonly.teak.common.chrome.teakProgressiveBarBlur
+import com.aritxonly.teakui.TeakTopBarSurface
 
 /**
  * 动态页固定顶栏：只画「全部 / 视频 / 番剧」玻璃分段栏。
@@ -31,30 +28,11 @@ fun FeedTopBar(
     position: androidx.compose.runtime.State<Float>? = null,
 ) {
     val statusTop = rememberStatusBarTop()
-    Box(
+    TeakTopBarSurface(
         modifier = modifier
             .fillMaxWidth()
             .height(FeedTopBarHeight + statusTop),
     ) {
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .then(
-                    if (com.aritxonly.teak.common.theme.TeakUiStyle.isClassic) {
-                        Modifier.teakClassicBarGlass()
-                    } else {
-                        Modifier.teakProgressiveBarBlur()
-                    },
-                ),
-        )
-        if (com.aritxonly.teak.common.theme.TeakUiStyle.isClassic) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.62f)),
-            )
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()

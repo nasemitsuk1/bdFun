@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -37,6 +38,7 @@ internal fun DmSliderRow(
     onChangeStart: () -> Unit,
     showTicks: Boolean = false,
     labels: List<String> = emptyList(),
+    snapOnRelease: ((Float) -> Float)? = null,
     onValueChange: (Float) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
@@ -54,6 +56,7 @@ internal fun DmSliderRow(
             range = range,
             onChangeStart = onChangeStart,
             showTicks = showTicks,
+            snapOnRelease = snapOnRelease,
             onValueChange = onValueChange,
         )
         if (labels.isNotEmpty()) {
@@ -70,6 +73,7 @@ internal fun DmSlider(
     range: ClosedFloatingPointRange<Float>,
     onChangeStart: () -> Unit,
     showTicks: Boolean = false,
+    snapOnRelease: ((Float) -> Float)? = null,
     onValueChange: (Float) -> Unit,
 ) {
     val span = (range.endInclusive - range.start).coerceAtLeast(0.0001f)
@@ -80,6 +84,9 @@ internal fun DmSlider(
     val trackHeight = with(density) { 5.dp.toPx() }
     val tickRadius = with(density) { 1.6.dp.toPx() }
 
+    val currentStart = rememberUpdatedState(onChangeStart)
+    val currentChange = rememberUpdatedState(onValueChange)
+    val currentSnap = rememberUpdatedState(snapOnRelease)
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -87,9 +94,11 @@ internal fun DmSlider(
             .let { base ->
                 base.then(
                     Modifier.androidPointerSlider(
-                        onChangeStart = onChangeStart,
-                        onValueChange = {
-                            onValueChange(range.start + it * span)
+                        onChangeStart = { currentStart.value() },
+                        onValueChange = { fraction, released ->
+                            val selected = range.start + fraction * span
+                            val snap = currentSnap.value
+                            currentChange.value(if (released && snap != null) snap(selected) else selected)
                         },
                     ),
                 )
@@ -136,20 +145,27 @@ internal fun DmSlider(
 
 private fun Modifier.androidPointerSlider(
     onChangeStart: () -> Unit,
-    onValueChange: (Float) -> Unit,
+    onValueChange: (Float, Boolean) -> Unit,
 ): Modifier = this.then(
     Modifier.pointerInput(Unit) {
         val inset = 8.dp.toPx()
         fun ratio(x: Float): Float = ((x - inset) / (size.width - inset * 2f).coerceAtLeast(1f)).coerceIn(0f, 1f)
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            var start = down.position
+            val start = down.position
             var dragging = false
             var decided = false
             while (true) {
                 val event = awaitPointerEvent()
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) break
+                if (change.isConsumed) return@awaitEachGesture
+                if (!change.pressed) {
+                    if (dragging) {
+                        onValueChange(ratio(change.position.x), true)
+                        change.consume()
+                    }
+                    break
+                }
                 val dx = change.position.x - start.x
                 val dy = change.position.y - start.y
                 if (!decided) {
@@ -164,18 +180,14 @@ private fun Modifier.androidPointerSlider(
                     }
                 }
                 if (dragging) {
-                    onValueChange(
-                        ratio(change.position.x),
-                    )
+                    onValueChange(ratio(change.position.x), false)
                     change.consume()
                 }
             }
             // 没有拖动、只是点了一下滑轨：按点击位置取值。
             if (!decided) {
                 onChangeStart()
-                onValueChange(
-                    ratio(down.position.x),
-                )
+                onValueChange(ratio(down.position.x), true)
             }
         }
     },

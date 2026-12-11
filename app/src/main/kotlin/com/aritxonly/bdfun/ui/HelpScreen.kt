@@ -18,8 +18,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.openSettingsQqGroup
-import com.aritxonly.teak.common.settings.TeakSettingsCard
-import com.aritxonly.teak.common.settings.TeakSettingsPage
+import com.aritxonly.teakui.settings.TeakSettingsCard
+import com.aritxonly.teakui.settings.TeakSettingsPage
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 帮助中心：问答形式，入口在设置 → 关于 → 帮助中心。 */
@@ -84,12 +84,7 @@ private fun HelpFeedbackRow() {
     val context = LocalContext.current
     fun open(url: String) {
         runCatching {
-            context.startActivity(
-                android.content.Intent(
-                    android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse(url),
-                ),
-            )
+            com.aritxonly.bdfun.openInAppWebPage(context, url)
         }.onFailure { context.showToast("无法打开链接") }
     }
     Column(

@@ -9,6 +9,7 @@ import com.aritxonly.bdfun.core.model.video.VideoPage
 class VideoMetadataVisuals(val appearance: VideoMetadataAppearance, val slots: VideoMetadataSlots)
 class VideoDetailRenderActions(
     val metadata: VideoMetadataActions, val onPage: (VideoPage) -> Unit, val onRelated: (VideoItem) -> Unit,
+    val onToggleSeasonFavorite: () -> Unit = {},
 )
 class VideoDetailPagerSlots(
     val metadata: @Composable () -> VideoMetadataVisuals,

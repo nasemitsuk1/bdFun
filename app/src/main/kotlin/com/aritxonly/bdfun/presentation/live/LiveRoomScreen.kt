@@ -28,12 +28,13 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
-import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
-import com.aritxonly.teak.common.chrome.LocalTeakPageScrollState
-import com.aritxonly.teak.common.chrome.TeakStatusBarScrollToTop
-import com.aritxonly.teak.common.chrome.rememberTeakPageScrollState
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import com.aritxonly.teakui.navigation.TeakMorphMenuHost
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.chrome.TeakRootLayerPage
+import com.aritxonly.teakui.chrome.LocalTeakPageScrollState
+import com.aritxonly.teakui.chrome.TeakStatusBarScrollToTop
+import com.aritxonly.teakui.chrome.rememberTeakPageScrollState
+import com.aritxonly.teakui.TeakMenuItem
 
 @Composable
 internal fun LiveRoomScreen(
@@ -76,7 +77,7 @@ internal fun LiveRoomScreen(
         ui.wideFullscreen = false
     }
 
-    Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
+    TeakRootLayerPage(modifier = modifier.fillMaxSize().background(Color.Black), backdrop = null) {
         CompositionLocalProvider(LocalTeakPageScrollState provides pageChrome) {
             when {
                 wideSplit && wideFullscreen -> render.LandscapeLiveLayout { ui.wideFullscreen = false }
@@ -132,7 +133,7 @@ private fun LiveRoomRender.LiveRoomPanels(landscape: Boolean, danmakuFullscreen:
 internal fun LiveRoomRender.LiveRoomMenu() {
     val context = LocalContext.current
     TeakMorphMenuHost(menuState) { dismiss ->
-        GlassPopupItem(
+        TeakMenuItem(
             text = "复制直播间链接",
             onClick = {
                 val url = "https://live.bilibili.com/${room.roomId}"
@@ -141,7 +142,7 @@ internal fun LiveRoomRender.LiveRoomMenu() {
                 dismiss { context.showToast("已复制直播间链接") }
             },
         )
-        GlassPopupItem(
+        TeakMenuItem(
             text = "在浏览器中打开",
             onClick = {
                 dismiss {
@@ -156,7 +157,7 @@ internal fun LiveRoomRender.LiveRoomMenu() {
                 }
             },
         )
-        GlassPopupItem(
+        TeakMenuItem(
             text = "举报直播间",
             onClick = { dismiss { context.showToast("举报功能稍后接入") } },
         )

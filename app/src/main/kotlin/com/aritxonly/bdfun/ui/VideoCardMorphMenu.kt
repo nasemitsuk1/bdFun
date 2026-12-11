@@ -11,16 +11,16 @@ import androidx.compose.ui.platform.LocalContext
 import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.model.video.VideoItem
-import com.aritxonly.teak.common.navigation.LocalTeakMorphMenu
-import com.aritxonly.teak.common.navigation.TeakMorphMenuItem
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.navigation.LocalTeakMorphMenu
+import com.aritxonly.teakui.navigation.TeakMorphMenuItem
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
 import kotlinx.coroutines.launch
 
 /**
  * 视频卡片右下角省略号 / 卡面长按的统一入口。
  *
  * 和首页同一套：按钮图标参与展开，长按从手指位置长出；真正的面板由 Activity 根部的
- * [com.aritxonly.teak.common.navigation.TeakMorphMenuProvider] 渲染，页面只提供菜单项。
+ * [com.aritxonly.teakui.navigation.TeakMorphMenuProvider] 渲染，页面只提供菜单项。
  */
 internal fun interface VideoCardMorphMenuHandler {
     fun show(video: VideoItem, state: TeakMorphMenuState, point: Offset?)

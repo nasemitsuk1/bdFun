@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import com.aritxonly.teak.common.interaction.teakBlankTap
+import com.aritxonly.teakui.interaction.teakBlankTap
 
 /** 未被控件处理的短按才收起键盘，滚动及控件本身的点击继续由原目标处理。 */
 @OptIn(ExperimentalLayoutApi::class)

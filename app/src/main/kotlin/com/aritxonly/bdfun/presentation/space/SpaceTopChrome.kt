@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
 import com.aritxonly.bdfun.ui.findHostActivity
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -19,17 +20,14 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.chrome.TeakTopGlassButton
-import com.aritxonly.teak.common.navigation.TeakPagerTabs
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Search
+import com.aritxonly.teakui.chrome.TeakTopGlassButton
+import com.aritxonly.teakui.navigation.TeakPagerTabs
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal class SpaceChromeState {
     val tools = SpaceToolsUiState()
     /** 省略号形变菜单；和收藏页共用同一套组件。 */
-    val morphMenu = com.aritxonly.teak.common.navigation.TeakMorphMenuState()
+    val morphMenu = com.aritxonly.teakui.navigation.TeakMorphMenuState()
     var wide by mutableStateOf(false)
     var title by mutableStateOf("")
     var profileWidth by mutableStateOf(320.dp)
@@ -62,12 +60,14 @@ internal fun SpaceTopChrome(state: SpaceChromeState, onBack: () -> Unit) {
         }
     }
     val actions: @Composable androidx.compose.foundation.layout.RowScope.(Color) -> Unit = { tint ->
-        TeakTopGlassButton(onClick = { state.tools.search = true }) {
-            Icon(MiuixIcons.Regular.Search, contentDescription = "搜索", tint = tint, modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize))
-        }
-        com.aritxonly.teak.common.navigation.TeakMorphMenuAnchor(state.morphMenu) { onClick ->
-            TeakTopGlassButton(onClick = onClick) {
-                Icon(MiuixIcons.Regular.More, contentDescription = "更多", tint = tint, modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize))
+        com.aritxonly.teakui.chrome.TeakToolGroup {
+            TeakTopGlassButton(onClick = { state.tools.search = true }) {
+                Icon(teakIcons.Search, contentDescription = "搜索", tint = tint, modifier = Modifier.size(TeakChromeDefaults.currentTopBarIconSize))
+            }
+            com.aritxonly.teakui.navigation.TeakMorphMenuAnchor(state.morphMenu) { onClick ->
+                TeakTopGlassButton(onClick = onClick) {
+                    Icon(teakIcons.More, contentDescription = "更多", tint = tint, modifier = Modifier.size(TeakChromeDefaults.currentTopBarIconSize))
+                }
             }
         }
     }
@@ -75,7 +75,7 @@ internal fun SpaceTopChrome(state: SpaceChromeState, onBack: () -> Unit) {
         TeakPagerTabs(options = listOf("主页", "动态", "投稿", "小店"), selected = state.selected,
             onSelect = { state.onSelect(it) }, position = state.position, itemWidth = itemWidth,
             materialProgress = if (state.wide) 1f
-                else com.aritxonly.teak.common.chrome.rememberManualProgress(state.headerProgress, 280f))
+                else com.aritxonly.teakui.chrome.rememberManualProgress(state.headerProgress, 280f))
     }
     if (state.wide) SpaceWideTopChrome(state, onBack, glyph, pageGlyph, tabs, actions)
     else SpaceCompactTopChrome(state, onBack, glyph, actions)

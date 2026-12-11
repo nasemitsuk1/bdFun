@@ -1,7 +1,7 @@
 package com.aritxonly.bdfun
 
 import android.os.Bundle
-import com.aritxonly.bdfun.input.setContent
+import com.aritxonly.bdfun.setSessionContent as setContent
 import androidx.activity.enableEdgeToEdge
 import com.aritxonly.bdfun.core.navigation.Route
 import com.aritxonly.bdfun.navigation.readRouteIntent

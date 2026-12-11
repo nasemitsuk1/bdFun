@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.theme.TeakUiStyle
+import com.aritxonly.teakui.theme.TeakUiStyle
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,7 +15,8 @@ import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.feature.message.application.MessageTool
 import com.aritxonly.bdfun.navigateToSpace
 import com.aritxonly.bdfun.presentation.common.pullrefresh.HomePullRefreshBox
-import com.aritxonly.teak.common.chrome.*
+import com.aritxonly.teakui.chrome.*
+import com.aritxonly.teakui.teakPinnedTitleBarHeight
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -40,11 +41,12 @@ internal fun MessageContactsScreen(initialGroup: Int, onBack: () -> Unit) {
     LaunchedEffect(controller) { controller.load() }
     MessageResumeEffect(scope) { controller.load() }
     TeakActivityScaffold(settings = AppGraph.settings, onBack = onBack, options = ActivityPageOptions(title = title, titleAlwaysVisible = true, backRevealed = true, limitContentWidth = LocalMessageNavigation.current == null)) {
+        val barHeight = teakPinnedTitleBarHeight(TeakChromeDefaults.TopOverlayHeight)
         var manualRefresh by remember { androidx.compose.runtime.mutableStateOf(false) }
         LaunchedEffect(state.loading) { if (!state.loading) manualRefresh = false }
         HomePullRefreshBox(
             refreshing = manualRefresh && state.loading,
-            topPadding = TeakChromeDefaults.TopOverlayHeight - 8.dp,
+            topPadding = barHeight - 8.dp,
             scrollToTop = { list.animateScrollToItem(0) },
             onRefresh = { manualRefresh = true; controller.load() },
             modifier = Modifier.fillMaxSize(),
@@ -53,9 +55,9 @@ internal fun MessageContactsScreen(initialGroup: Int, onBack: () -> Unit) {
         LazyColumn(state = list, modifier = Modifier.fillMaxSize().then(pullModifier), contentPadding = PaddingValues(
             start = TeakUiStyle.design.contentInset(16.dp),
             end = TeakUiStyle.design.contentInset(16.dp),
-            top = TeakChromeDefaults.TopOverlayHeight + rememberStatusBarTop(), bottom = 40.dp)) {
+            top = barHeight + rememberStatusBarTop(), bottom = 40.dp)) {
             if (initialGroup != 2) item {
-                com.aritxonly.teak.common.navigation.TeakPagerTabs(
+                com.aritxonly.teakui.navigation.TeakPagerTabs(
                     options = listOf("我的关注", "我的粉丝"), selected = ui.group,
                     onSelect = { ui.group = it; ui.query = ""; ui.draft = "" },
                     itemWidth = 96.dp, backdrop = null, plain = true,

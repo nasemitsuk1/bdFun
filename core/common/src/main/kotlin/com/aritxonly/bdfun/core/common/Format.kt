@@ -30,17 +30,17 @@ private fun twoDigits(value: Int): String = if (value in 0..9) "0$value" else va
 
 // SimpleDateFormat 不是线程安全的，按线程缓存一份，避免每条记录都新建。
 private val dateFormatter = ThreadLocal.withInitial {
-    SimpleDateFormat("yyyy-MM-dd", Locale.CHINA)
+    SimpleDateFormat("yyyy年M月d日", Locale.CHINA)
 }
 private val dateTimeFormatter = ThreadLocal.withInitial {
-    SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
+    SimpleDateFormat("yyyy年M月d日 HH:mm", Locale.CHINA)
 }
 
-/** 秒级时间戳 → yyyy-MM-dd。 */
+/** 秒级时间戳 → 年月日。 */
 fun formatDate(epochSeconds: Long): String =
     dateFormatter.get()!!.format(Date(epochSeconds * 1000))
 
-/** 秒级时间戳 → yyyy-MM-dd HH:mm（详情页显示具体发布时间）。 */
+/** 秒级时间戳 → 年月日和时分。 */
 fun formatDateTime(epochSeconds: Long): String =
     dateTimeFormatter.get()!!.format(Date(epochSeconds * 1000))
 
@@ -62,3 +62,23 @@ fun formatViewedAt(epochSeconds: Long, nowSeconds: Long = System.currentTimeMill
 }
 
 private val viewedTimeFormatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ROOT)
+
+/** 列表发布时间：当天显示相对时间，昨天及更早的日期精确到分钟。 */
+fun formatVideoPublishTime(epochSeconds: Long, nowSeconds: Long = System.currentTimeMillis() / 1000): String {
+    if (epochSeconds <= 0) return ""
+    val zone = java.time.ZoneId.systemDefault()
+    val date = java.time.Instant.ofEpochSecond(epochSeconds).atZone(zone)
+    val now = java.time.Instant.ofEpochSecond(nowSeconds).atZone(zone)
+    return when (date.toLocalDate()) {
+        now.toLocalDate() -> {
+            val minutes = ((nowSeconds - epochSeconds).coerceAtLeast(0) / 60)
+            when {
+                minutes < 1 -> "今天 刚刚"
+                minutes < 60 -> "今天 ${minutes}分钟前"
+                else -> "今天 ${minutes / 60}小时前"
+            }
+        }
+        now.toLocalDate().minusDays(1) -> "昨天 ${date.format(viewedTimeFormatter)}"
+        else -> formatDateTime(epochSeconds)
+    }
+}

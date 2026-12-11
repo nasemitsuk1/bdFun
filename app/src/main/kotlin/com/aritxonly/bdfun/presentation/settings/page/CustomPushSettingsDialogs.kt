@@ -35,7 +35,7 @@ import com.aritxonly.bdfun.push.PushConfigImportResult
 import com.aritxonly.bdfun.push.PushConfigStore
 import com.aritxonly.bdfun.push.PushConfigTransfer
 import com.aritxonly.bdfun.push.PushDeliveryLogEntry
-import com.aritxonly.teak.common.modal.AlertDialog
+import com.aritxonly.teakui.modal.AlertDialog
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -57,7 +57,7 @@ internal fun CustomPushDialogsHost(
         onSave = { url ->
             PushConfigStore.setFcmRelayUrl(context, url)
             controller.showRelayDialog = false
-            controller.statusMessage = if (url.isBlank()) "已清空 Relay 地址" else "已保存 Relay 地址"
+            controller.statusMessage = if (url.isBlank()) "已清�?Relay 地址" else "已保�?Relay 地址"
         },
     )
     RotateKeyConfirmDialog(
@@ -66,7 +66,7 @@ internal fun CustomPushDialogsHost(
         onConfirm = {
             PushConfigStore.rotateSecretKey(context)
             controller.showRotateKeyConfirm = false
-            controller.statusMessage = "已生成新的 AES-256 密钥，请同步更新服务端配置"
+            controller.statusMessage = "已生成新�?AES-256 密钥，请同步更新服务端配�?
         },
     )
     DeliveryLogsDialog(
@@ -79,7 +79,7 @@ internal fun CustomPushDialogsHost(
         show = controller.showQrExportDialog,
         config = config,
         onDismiss = { controller.showQrExportDialog = false },
-        onCopyJson = { json -> controller.copyText("推送配置 JSON", json) },
+        onCopyJson = { json -> controller.copyText("推送配�?JSON", json) },
     )
     ImportConfigDialog(
         show = controller.showImportDialog,
@@ -98,7 +98,7 @@ internal fun CustomPushDialogsHost(
                 controller.fetchFcmToken(enableChannelAfterFetch = true)
             }
             controller.pendingImportedConfig = null
-            controller.statusMessage = "已导入推送配置"
+            controller.statusMessage = "已导入推送配�?
         },
     )
 }
@@ -116,7 +116,7 @@ private fun RelayUrlInputDialog(
         show = show,
         onDismissRequest = onDismiss,
         miuixTitle = "FCM 中转网关 URL",
-        miuixSummary = "填写部署在 Cloudflare Workers 的中转网关地址（需 https://，留空则清除）",
+        miuixSummary = "填写部署�?Cloudflare Workers 的中转网关地址（需 https://，留空则清除�?,
         text = {
             TextField(
                 value = draft,
@@ -140,8 +140,8 @@ private fun RotateKeyConfirmDialog(show: Boolean, onDismiss: () -> Unit, onConfi
     AlertDialog(
         show = show,
         onDismissRequest = onDismiss,
-        miuixTitle = "轮换 AES-256 密钥？",
-        miuixSummary = "轮换后旧密钥签发的消息将被拦截，你需要同步把新密钥配置到发送端。",
+        miuixTitle = "轮换 AES-256 密钥�?,
+        miuixSummary = "轮换后旧密钥签发的消息将被拦截，你需要同步把新密钥配置到发送端�?,
         confirmButton = {
             TextButton(text = "确认轮换", onClick = onConfirm, modifier = Modifier.fillMaxWidth())
         },
@@ -162,10 +162,10 @@ private fun DeliveryLogsDialog(
     AlertDialog(
         show = show,
         onDismissRequest = onDismiss,
-        miuixTitle = "最近投递记录",
+        miuixTitle = "最近投递记�?,
         text = {
             if (logs.isEmpty()) {
-                Text("暂无投递记录", color = MiuixTheme.colorScheme.onSurfaceVariantActions, fontSize = 13.5.sp)
+                Text("暂无投递记�?, color = MiuixTheme.colorScheme.onSurfaceVariantActions, fontSize = 13.5.sp)
             } else {
                 Column(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
@@ -174,7 +174,7 @@ private fun DeliveryLogsDialog(
                     logs.forEach { entry ->
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(
-                                text = "${if (entry.accepted) "✓" else "✕"} [${entry.source}] ${entry.summary}",
+                                text = "${if (entry.accepted) "�? else "�?} [${entry.source}] ${entry.summary}",
                                 color = if (entry.accepted) MiuixTheme.colorScheme.onBackground else Color(0xFFE5484D),
                                 fontSize = 12.5.sp,
                                 modifier = Modifier.weight(1f).padding(end = 8.dp),
@@ -212,8 +212,8 @@ private fun QrExportDialog(
     AlertDialog(
         show = show,
         onDismissRequest = onDismiss,
-        miuixTitle = "导出推送配置",
-        miuixSummary = "包含共享密钥与当前 FCM Token，请勿泄露给他人",
+        miuixTitle = "导出推送配�?,
+        miuixSummary = "包含共享密钥与当�?FCM Token，请勿泄露给他人",
         text = {
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (bitmap != null) {
@@ -256,8 +256,8 @@ private fun ImportConfigDialog(
     AlertDialog(
         show = show,
         onDismissRequest = onDismiss,
-        miuixTitle = "导入推送配置 JSON",
-        miuixSummary = "粘贴包含 secretKey 或 relayUrl 的配置 JSON，不会覆盖本机 FCM Token",
+        miuixTitle = "导入推送配�?JSON",
+        miuixSummary = "粘贴包含 secretKey �?relayUrl 的配�?JSON，不会覆盖本�?FCM Token",
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 TextField(
@@ -297,8 +297,8 @@ private fun ApplyImportConfirmDialog(
 ) {
     val target = pending ?: return
     val summary = buildList {
-        if (target.secretKeyBase64 != null) add("共享密钥：${maskShortValue(target.secretKeyBase64)}")
-        if (target.fcmRelayUrl != null) add("Relay URL：${target.fcmRelayUrl}")
+        if (target.secretKeyBase64 != null) add("共享密钥�?{maskShortValue(target.secretKeyBase64)}")
+        if (target.fcmRelayUrl != null) add("Relay URL�?{target.fcmRelayUrl}")
     }.joinToString("\n")
     AlertDialog(
         show = true,

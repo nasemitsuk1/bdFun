@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.*
+import com.aritxonly.teakui.chrome.TeakPageRecording
+import com.aritxonly.teakui.chrome.teakPageCapture
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,6 +46,7 @@ internal fun LiveRoomRender.WideLiveLayout(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .teakPageCapture()
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                     .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
                     .background(Color.Black),
@@ -80,30 +83,32 @@ internal fun LiveRoomRender.WideLiveLayout(
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                     .background(MiuixTheme.colorScheme.background),
             ) {
-                androidx.compose.foundation.layout.Box(
-                    modifier = Modifier.fillMaxWidth().background(MiuixTheme.colorScheme.surfaceContainer),
-                ) {
-                    LiveTopBar(
-                        room = room,
-                        following = following,
-                        menuState = menuState,
-                        onBack = onBack,
-                        onFollow = onFollow,
-                    )
+                TeakPageRecording {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.fillMaxWidth().background(MiuixTheme.colorScheme.surfaceContainer),
+                    ) {
+                        LiveTopBar(
+                            room = room,
+                            following = following,
+                            menuState = menuState,
+                            onBack = onBack,
+                            onFollow = onFollow,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(bottom = 4.dp),
+                    ) {
+                        LiveChatList(
+                            messages = messages,
+                            enabled = danmakuEnabled,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    Spacer(Modifier.height(76.dp + liveInputBottomRaise()))
                 }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(bottom = 4.dp),
-                ) {
-                    LiveChatList(
-                        messages = messages,
-                        enabled = danmakuEnabled,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                Spacer(Modifier.height(76.dp + liveInputBottomRaise()))
             }
         }
         LiveInputBar(onSend = onSend, onLike = onLike, modifier = Modifier.align(Alignment.BottomEnd).width(detailsWidth))

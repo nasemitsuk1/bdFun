@@ -18,10 +18,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.interaction.blockTouches
-import com.aritxonly.teak.common.chrome.TeakPageBottomShade
-import com.aritxonly.teak.common.chrome.rememberManualProgress
-import com.aritxonly.teak.common.theme.LocalTeakContentColors
+import com.aritxonly.teakui.interaction.blockTouches
+import com.aritxonly.teakui.chrome.TeakPageBottomShade
+import com.aritxonly.teakui.chrome.rememberManualProgress
+import com.aritxonly.teakui.theme.LocalTeakContentColors
 
 @Composable
 fun androidx.compose.foundation.layout.BoxScope.VideoPageOverlay(

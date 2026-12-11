@@ -1,5 +1,9 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.chrome.TeakRootLayerPage
+import com.aritxonly.teakui.chrome.TeakPageSourceBox
+import com.aritxonly.teakui.chrome.teakPageCapture
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,8 +23,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.data.SearchUser
 import com.aritxonly.bdfun.data.VideoItem
-import com.aritxonly.teak.common.search.teakSearchUnderlay
-import com.aritxonly.teak.common.material.LocalTeakBackdrop
+import com.aritxonly.teakui.search.teakSearchUnderlay
+import com.aritxonly.teakui.material.LocalTeakBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import kotlin.math.roundToInt
 
@@ -46,14 +50,14 @@ internal fun SearchResults(
     val filterMenu = rememberSearchFilterMenuController(filterOpen, onFilterOpenChange)
     val filterMenuVisible = filterOpen || filterMenu.state.isOpen || filterMenu.keepAlive
     // Tab 栏跟随手指方向收起/露出：往上滑隐藏，往下滑重新出现，减少对内容的遮挡。
-    val pageState = com.aritxonly.teak.common.chrome.LocalTeakPageScrollState.current
+    val pageState = com.aritxonly.teakui.chrome.LocalTeakPageScrollState.current
     val tabsAway = androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (wideResultsBar == null) pageState.scrollAway else 0f,
         animationSpec = androidx.compose.animation.core.tween(220),
         label = "searchTabsAway",
     )
-    Box(modifier = Modifier.fillMaxSize()) {
-        Box(
+    TeakRootLayerPage(backdrop = presentation.backdrop, modifier = Modifier.fillMaxSize()) {
+        TeakPageSourceBox(
             modifier = Modifier
                 .fillMaxSize()
                 .then(if (editTransition != null) Modifier.teakSearchUnderlay(
@@ -61,7 +65,7 @@ internal fun SearchResults(
                     alpha = { editTransition.alpha.value },
                     blurProgress = { editTransition.blur.value },
                 ) else Modifier)
-                .layerBackdrop(presentation.backdrop),
+                .teakPageCapture().layerBackdrop(presentation.backdrop),
         ) {
             SearchResultPager(presentation, content, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers)
         }
@@ -84,7 +88,7 @@ internal fun SearchResults(
                         // 恢复原来“滚上去”的运动，但整条画在独立 Popup 里，
                         // 不进入顶栏 progressive blur 的录制层，因此不会被模糊。
                         translationY = -48.dp.toPx() * tabsAway.value -
-                            com.aritxonly.teak.common.search.TeakSearchTransitionDefaults.ContentLift.toPx() *
+                            com.aritxonly.teakui.search.TeakSearchTransitionDefaults.ContentLift.toPx() *
                             (editTransition?.progress?.value ?: 0f)
                         alpha = (1f - tabsAway.value) * (editTransition?.alpha?.value ?: 1f)
                     },
@@ -123,7 +127,7 @@ private fun SearchResultsChrome(
     onApplyFilters: (SearchFilterState) -> Unit,
 ) {
     if (wideResultsBar != null) {
-        com.aritxonly.teak.common.chrome.ProgressiveTopBarMaterial() {
+        com.aritxonly.teakui.chrome.ProgressiveTopBarMaterial() {
             Box(Modifier.statusBarsPadding()) { wideResultsBar { if (showHeader) header(Modifier) } }
         }
         SearchFilterMorphHost(

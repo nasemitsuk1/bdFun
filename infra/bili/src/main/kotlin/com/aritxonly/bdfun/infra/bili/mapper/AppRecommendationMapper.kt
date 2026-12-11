@@ -19,31 +19,31 @@ internal fun mapAppRecommendations(data: JSONObject, cleanHtml: (String) -> Stri
             ?: cancellableCatching { JSONObject(raw.optString("args")) }.getOrNull()
             ?: JSONObject()
         val player = raw.optJSONObject("player_args")
-        val cardGoto = raw.s("card_goto")
-        val goto = raw.s("goto")
-        // App 推荐里混着直播、广告、横幅、游戏卡和竖屏短视频；
-        // 竖屏卡片的 aid 是 12 位以上，标准播放接口打不开，这里只要普通稿件。
-        val isVideoCard = cardGoto == "av" || goto == "av" ||
-            (cardGoto.isEmpty() && goto.isEmpty() &&
-                raw.s("card_type").startsWith("small_cover"))
-        if (!isVideoCard) return@mapNotNull null
-        val aid = args.l("aid")
-            .takeIf { it > 0L }
-            ?: player?.l("aid")?.takeIf { it > 0L }
-            ?: raw.s("param").toLongOrNull()
-            ?: 0L
-        // av↔bv 公式只支持 32 位 aid；超出的都是竖屏/广告卡片。
-        if (aid !in 1L..2_147_483_647L) return@mapNotNull null
+        val goto = raw.s("card_goto").ifBlank { raw.s("goto") }
+        if (!raw.isNull("ad_info") || (!raw.isNull("can_play") && raw.optInt("can_play") != 1)) {
+            return@mapNotNull null
+        }
+        val param = raw.l("param")
+        val episodeId = param.takeIf { goto == "bangumi" && it > 0L } ?: 0L
+        val isVideoCard = goto == "av" || (goto.isEmpty() && raw.s("card_type").startsWith("small_cover"))
+        if (!isVideoCard && episodeId == 0L) return@mapNotNull null
+
+        val aid = player?.l("aid")?.takeIf { it > 0L }
+            ?: param.takeIf { isVideoCard && it > 0L }
+            ?: args.l("aid")
         val directBvid = raw.s("bvid").ifBlank { args.s("bvid") }
             .ifBlank { player?.s("bvid").orEmpty() }
-        val bvid = directBvid.ifBlank { aidToBvid(aid) }
-        if (bvid.isBlank()) return@mapNotNull null
+        // 番剧以 ep_id 开详情。缺少 BV 的剧集也需要稳定的首页卡片键。
+        val bvid = if (episodeId > 0L) "ep$episodeId" else directBvid.ifBlank { aidToBvid(aid) }
+        if (bvid.isBlank() || (isVideoCard && aid <= 0L)) return@mapNotNull null
+        val reason = raw.recommendationLabel()
         VideoItem(
             bvid = bvid,
             aid = aid,
             title = cleanHtml(raw.s("title")),
             cover = image(raw.s("cover"), 480),
-            ownerName = args.s("up_name").ifBlank { args.s("name") },
+            ownerName = args.s("up_name").ifBlank { args.s("name") }
+                .ifBlank { raw.optJSONObject("desc_button")?.s("text").orEmpty() },
             ownerFace = avatar(args.s("up_face").ifBlank { args.s("face") }, 96),
             ownerMid = args.l("up_id").takeIf { it > 0 } ?: args.l("mid"),
             play = parseCountText(raw.s("cover_left_text_1")),
@@ -60,8 +60,9 @@ internal fun mapAppRecommendations(data: JSONObject, cleanHtml: (String) -> Stri
                 .filter { it.s("type") == "dislike" }.flatMap { it.optJSONArray("reasons").objects() } +
                 raw.optJSONObject("three_point")?.optJSONArray("dislike_reasons").objects())
                 .map { RecommendationReason(it.l("id"), it.s("name")) }.distinctBy { it.id },
-                isFollowed = args.optBoolean("is_followed", false) ||
-                raw.optBoolean("is_followed", false),
+                reason = reason.takeUnless { it.isFollowLabel() }.orEmpty(),
+                isFollowed = args.hasFollowFlag() || raw.hasFollowFlag() || reason.isFollowLabel(),
+                recommendationEpisodeId = episodeId,
                 isCharge = raw.hasChargeBadge(),
             ),
         )

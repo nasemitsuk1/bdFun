@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import com.aritxonly.teak.common.chrome.TeakMotion
+import com.aritxonly.teakui.chrome.TeakMotion
 
 @Composable
 fun FullscreenPlayerChrome(
@@ -56,7 +56,7 @@ fun FullscreenPlayerChrome(
     val panelOpacity = { if (panelVisible) ui.shade.value.y else 0f }
     Box(
         modifier = modifier.fillMaxSize().fullscreenPlayerShade(
-            portrait, lastPanel == FullscreenPanel.Comments, controlsOpacity, panelOpacity,
+            portrait, lastPanel, controlsOpacity, panelOpacity,
         ),
     ) {
         Box(
@@ -67,11 +67,11 @@ fun FullscreenPlayerChrome(
             FullscreenChromeStatus(appearance, portrait, slots.deviceStatus)
             FullscreenHeader(info, actions, onPanelChanged, appearance, portrait, playback.danmakuEnabled)
             FullscreenAuthor(info, actions, appearance, slots, portrait)
-            FullscreenTimeline(playback, actions, scrub, portrait)
+            FullscreenTimeline(playback, actions, scrub, portrait, info.chapters,
+                onOpenChapters = { onPanelChanged(FullscreenPanel.Chapters) })
             FullscreenBottomControls(info, playback, actions, onPanelChanged, appearance, portrait)
         }
 
-        // 二级面板：统一右侧渐变遮罩
         if (panelVisible) {
             FullscreenPanelHost(
                 panel = lastPanel,
@@ -83,6 +83,7 @@ fun FullscreenPlayerChrome(
                 accentColor = appearance.accentColor,
                 danmakuSettings = slots.danmakuSettings,
                 slots = slots,
+                portrait = portrait,
             )
         }
     }

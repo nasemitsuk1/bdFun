@@ -1,5 +1,8 @@
 package com.aritxonly.bdfun.ui
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -90,9 +93,10 @@ fun DanmakuLayer(items: List<BiliDanmakuItem>, positionMs: () -> Long, playing: 
     SideEffect { hit.hotReservationLeadMs.longValue = leadMs }
     AndroidView(factory = { renderView }, modifier = modifier.then(clickCoordinates)
         .onSizeChanged { ui.viewSize = it },
-        update = { view -> view.alpha = if (options.drawing.area <= 0f) 0f else options.drawing.opacity.coerceIn(0f, 1f) })
+        update = { view -> view.alpha = options.drawing.opacity.coerceIn(0f, 1f) })
+    val cutoutTopPx = if (fullscreen) WindowInsets.displayCutout.getTop(LocalDensity.current) else 0
     BindDanmakuEngineEffects(renderView, window, masks, config, playing, positionMs, options.drawing.lowRefresh,
-        hotPresentation.reservedTopPx.toFloat(), selfItems, cid)
+        maxOf(hotPresentation.reservedTopPx, cutoutTopPx).toFloat(), selfItems, cid)
 }
 
 /** 合并分段弹幕与详情首屏弹幕：按 id 去重，无 id 的本地条目按内容去重后统一按时间排序。 */

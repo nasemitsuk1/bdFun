@@ -11,7 +11,7 @@ import com.aritxonly.bdfun.AppGraph
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
-private const val FeedAutoPlayDelayMs = 2_000L
+private const val FeedAutoPlayDelayMs = 1_500L
 
 /** 动态卡片的自动播放/静音投影；普通列表和 UP pager 共用同一份。 */
 @Composable

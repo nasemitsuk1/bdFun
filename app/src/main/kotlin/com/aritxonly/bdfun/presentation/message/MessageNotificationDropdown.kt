@@ -14,9 +14,9 @@ import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.core.model.message.ImSetting
 import com.aritxonly.bdfun.feature.message.application.MessageTool
-import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
+import com.aritxonly.teakui.navigation.TeakMorphMenuHost
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import com.aritxonly.teakui.TeakMenuItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -31,11 +31,11 @@ internal fun MessageNotificationDropdown(type: Int) {
     TeakMorphMenuHost(menu) {
         val available = state.settings.filter { it.choices.isNotEmpty() || it.enabled != null }
         when {
-            state.error != null -> GlassPopupItem(
+            state.error != null -> TeakMenuItem(
                 text = "${state.error} · 重试",
                 onClick = { scope.launch { controller.load() } },
             )
-            available.isEmpty() -> GlassPopupItem(
+            available.isEmpty() -> TeakMenuItem(
                 text = if (state.loading) "加载中…" else "暂无可选设置",
                 enabled = false,
                 onClick = {},
@@ -60,7 +60,7 @@ private fun NotificationChoices(setting: ImSetting, enabled: Boolean, onSet: (Bo
         )
     }
     for (choice in setting.choices) {
-        GlassPopupItem(
+        TeakMenuItem(
             text = choice.text,
             selected = choice.selected,
             enabled = enabled,
@@ -69,7 +69,7 @@ private fun NotificationChoices(setting: ImSetting, enabled: Boolean, onSet: (Bo
     }
     val current = setting.enabled ?: return
     for ((label, value) in listOf("开启" to true, "关闭" to false)) {
-        GlassPopupItem(
+        TeakMenuItem(
             text = label,
             selected = current == value,
             enabled = enabled,

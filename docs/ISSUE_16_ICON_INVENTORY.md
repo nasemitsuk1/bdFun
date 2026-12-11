@@ -64,8 +64,8 @@
 | 2 | 11 | LiveGesture.false | 自绘 | app/src/main/kotlin/com/aritxonly/bdfun/presentation/live/LiveGestureTip.kt |
 | 2 | 12 | Miuix.Album | Miuix | app/src/main/kotlin/com/aritxonly/bdfun/presentation/shell/MainDestinations.kt |
 | 2 | 13 | Miuix.Basic.ArrowRight | Miuix | app/src/main/kotlin/com/aritxonly/bdfun/presentation/pgc/BangumiRankPage.kt |
-| 2 | 14 | Miuix.ChevronBackward | Miuix | TeakUI/src/main/kotlin/com/aritxonly/teak/common/chrome/TeakGlassBackButton.kt |
-| 2 | 15 | Miuix.Close | Miuix | TeakUI/src/main/kotlin/com/aritxonly/teak/common/modal/TeakActionSheet.kt |
+| 2 | 14 | Miuix.ChevronBackward | Miuix | AdaptiveTeakUI/components/src/main/kotlin/com/aritxonly/teakui/chrome/TeakGlassBackButton.kt |
+| 2 | 15 | Miuix.Close | Miuix | AdaptiveTeakUI/components/src/main/kotlin/com/aritxonly/teakui/modal/TeakActionSheet.kt |
 | 2 | 16 | Miuix.Contacts | Miuix | feature/home/src/main/kotlin/com/aritxonly/bdfun/feature/home/presentation/HomeVideoActionSheet.kt |
 | 2 | 17 | Miuix.ContactsCircle | Miuix | app/src/main/kotlin/com/aritxonly/bdfun/presentation/shell/MainDestinations.kt |
 | 2 | 18 | Miuix.Delete | Miuix | app/src/main/kotlin/com/aritxonly/bdfun/presentation/message/MessageFeedSheet.kt |

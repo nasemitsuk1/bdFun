@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 /**
  * 所有应用内 Activity 的公共外壳。
  *
- * 紧凑窗口默认锁竖屏。内屏完全展开后交由系统管理朝向；
+ * 紧凑窗口默认锁竖屏。折叠内屏半展开或完全展开时交由系统管理朝向；
  * 系统没有提供折叠姿态时，沿用最小宽度的平板判定。
  *
  * 视频页在全屏时由播放器自己写横屏朝向，全屏退出后再回到这里定义的 idle 朝向，
@@ -54,11 +54,7 @@ abstract class BdFunActivity : ComponentActivity() {
     protected fun applyIdleOrientation(config: Configuration = resources.configuration) {
         val smallestWidthDp = config.smallestScreenWidthDp
         if (smallestWidthDp <= 0) return
-        val allowRotation = when (foldPosture) {
-            FoldingFeature.State.FLAT -> true
-            FoldingFeature.State.HALF_OPENED -> false
-            else -> isTabletDevice(smallestWidthDp)
-        }
+        val allowRotation = foldPosture != null || isTabletDevice(smallestWidthDp)
         val orientation = if (allowRotation) {
             ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         } else {

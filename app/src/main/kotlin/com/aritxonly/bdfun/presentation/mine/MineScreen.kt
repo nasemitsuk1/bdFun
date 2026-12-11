@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.theme.TeakUiStyle
+import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.teakui.theme.TeakUiStyle
 
 import androidx.compose.material3.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -47,9 +48,7 @@ private fun MinePage(
     previews: MinePreviewUiState, retry: (MinePreviewKind) -> Unit, listState: androidx.compose.foundation.lazy.LazyListState,
 ) {
     val classic = TeakUiStyle.isClassic
-    val shape = remember(classic) {
-        TeakUiStyle.design.cardShape(ContinuousCornerShape(22.dp))
-    }
+    val shape = TeakUiStyle.design.cardShape(teakContainerShape(22.dp))
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
         val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -99,7 +98,7 @@ private fun MinePageContent(
     request: MineScreenRequest, navigation: MineNavigation, dependencies: MineDependencies,
     layout: MineLayout, previews: MinePreviewUiState, retry: (MinePreviewKind) -> Unit,
 ) {
-    val shape = remember { ContinuousCornerShape(22.dp) }
+    val shape = teakContainerShape(22.dp)
     MineShortcuts(navigation)
     val enabled = listOf(MinePreviewKind.History to layout.history,
         MinePreviewKind.Favorites to layout.favorites, MinePreviewKind.WatchLater to layout.watchLater)
@@ -122,7 +121,7 @@ private fun MineShortcuts(navigation: MineNavigation) {
         Text("常用功能", Modifier.padding(horizontal = if (classic) 16.dp else 7.dp), fontSize = 12.sp,
             color = MiuixTheme.colorScheme.onBackgroundVariant)
         MineQuickActions(
-            TeakUiStyle.design.cardShape(ContinuousCornerShape(22.dp)),
+            TeakUiStyle.design.cardShape(teakContainerShape(22.dp)),
             navigation,
         )
     }

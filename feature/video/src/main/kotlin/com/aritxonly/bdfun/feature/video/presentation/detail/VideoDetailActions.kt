@@ -66,6 +66,7 @@ class VideoDetailViewActions(
         val mid = detail?.ownerMid ?: video.ownerMid
         if (mid > 0) performInteraction { interactionController.toggleFollow(mid) }
     }
+    fun toggleSeasonFavorite() = performInteraction { interactionController.toggleSeasonFavorite() }
     fun toggleLike() = performInteraction { interactionController.toggleLike() }
     fun toggleDislike() = performInteraction { interactionController.toggleDislike() }
     fun giveCoin() {

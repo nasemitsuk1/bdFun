@@ -4,7 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
+import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -64,12 +67,15 @@ fun FeedScreen(
     val currentKey = tabs.getOrNull(pager.currentPage)?.key ?: tabs.first().key
     val upFocus = AppGraph.dynamicFeedStateFor(currentKey).filterMid != null
     FeedPagerSync(pager, tabs, initialTab, tabClickTick, loggedIn, onTabChange, onTabPositionChange)
+    val pagerFling = PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = com.aritxonly.teakui.navigation.TeakPageSwitchSpec())
     HorizontalPager(
         state = pager,
-        modifier = Modifier.fillMaxSize(),
+        flingBehavior = pagerFling,
+        modifier = Modifier.fillMaxSize().pagerGestureOverride(pager, pagerFling, enabled = !upFocus),
+        pageNestedScrollConnection = PagerGestureNestedScrollConnection,
         beyondViewportPageCount = 0,
         // UP 模式下横向滑动归头像栏（切上一个/下一个 UP），不再切顶部分类。
-        userScrollEnabled = !upFocus,
+        userScrollEnabled = false,
         overscrollEffect = null,
     ) { page ->
         val tab = tabs.getOrNull(page) ?: return@HorizontalPager
@@ -118,7 +124,7 @@ private fun FeedPagerSync(
             try {
                 pager.animateScrollToPage(
                     target,
-                    animationSpec = com.aritxonly.teak.common.navigation.TeakPageSwitchSpec(),
+                    animationSpec = com.aritxonly.teakui.navigation.TeakPageSwitchSpec(),
                 )
             } finally {
                 programmatic = false
@@ -136,7 +142,7 @@ private fun FeedPagerSync(
     // 手指划到哪一页，就把分类写回 shell（顶栏、回到顶部、刷新入口都读它）。
     val latestOnTabChange by rememberUpdatedState(onTabChange)
     LaunchedEffect(pager, tabs) {
-        snapshotFlow { pager.currentPage }.collect { page ->
+        snapshotFlow { pager.settledPage }.collect { page ->
             val tab = latestTabs.getOrNull(page) ?: return@collect
             if (!programmatic) latestOnTabChange(tab.key)
         }
@@ -172,8 +178,6 @@ private fun FeedTabPage(
     val actions = rememberFeedActions(
         state, scope, context, loggedIn, menuUi, onOpenVideo, onOpenFeed,
     )
-    // 环放在页面级持有：头像卡片是懒列表第一项，滚出屏幕会被回收；状态挂在卡片里会丢。
-    val ring = remember { FeedAvatarRingState() }
     val media = rememberFeedMedia(state, active && loggedIn)
     val up = rememberFeedUpTransition(state, tabKey, loggedIn, scope, onUpProgress)
     Box(Modifier.fillMaxSize()) {
@@ -182,12 +186,12 @@ private fun FeedTabPage(
             EmptyHint(
                 title = "动态",
                 subtitle = "登录后可查看关注 UP 主的动态",
-                action = "扫码登录",
+                action = "登录",
                 onAction = onNeedLogin,
             )
         } else if (loggedIn) {
             // 底层列表 + UP 页两层的转场（退让 / 上移 / 淡入）都在 FeedUpTransition.kt。
-            FeedUpLayers(state, statusTop, actions, media, ring, up, loggedIn, showRefresh)
+            FeedUpLayers(state, statusTop, actions, media, up, loggedIn, showRefresh)
             FeedIndicators(state, statusTop)
         }
         FeedReportHost(state, scope, context)
@@ -198,7 +202,7 @@ private fun FeedTabPage(
 @Composable
 private fun FeedCardMenuAnchorHost(menuUi: FeedCardMenuUi) {
     if (menuUi.point != androidx.compose.ui.geometry.Offset.Zero) {
-        com.aritxonly.teak.common.navigation.TeakMorphPointAnchor(
+        com.aritxonly.teakui.navigation.TeakMorphPointAnchor(
             menuUi.pointMenu,
             menuUi.point,
         )

@@ -12,9 +12,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.aritxonly.bdfun.LibraryScreenRoute
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
-import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
-import com.aritxonly.teak.common.search.TeakSearchTransitionDefaults
+import com.aritxonly.teakui.navigation.TeakMorphMenuHost
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.search.TeakSearchTransitionDefaults
 
 /** 媒体库搜索「一镜到底」的一条时间线，含义与首页底部搜索一致。 */
 @Immutable

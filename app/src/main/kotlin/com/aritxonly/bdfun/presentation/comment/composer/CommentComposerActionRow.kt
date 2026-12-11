@@ -49,7 +49,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.CommentComposerActionRo
         }
         ComposerIconButton(
             kind = ComposerIcon.Image,
-            tint = if (com.aritxonly.teak.common.theme.LocalTeakControlEmphasis.current) {
+            tint = if (com.aritxonly.teakui.theme.LocalTeakControlEmphasis.current) {
                 colors.onBackground.copy(alpha = 0.88f)
             } else colors.onBackgroundVariant,
             onClick = actions.pickImage,
@@ -62,7 +62,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.CommentComposerActionRo
             ) {
                 BrandPink
             } else {
-                if (com.aritxonly.teak.common.theme.LocalTeakControlEmphasis.current) {
+                if (com.aritxonly.teakui.theme.LocalTeakControlEmphasis.current) {
                     colors.onBackground.copy(alpha = 0.28f)
                 } else colors.outline
             },

@@ -21,12 +21,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.chrome.LocalProgressiveTopBarMaterialHosted
-import com.aritxonly.teak.common.chrome.LocalTopBarButtonMaterialProgress
-import com.aritxonly.teak.common.material.LocalTeakMaterialSpec
-import com.aritxonly.teak.common.material.TeakGlassRecipes
-import com.aritxonly.teak.common.material.TeakGlassSurface
-import com.aritxonly.teak.common.material.teakContentControlShadow
+import com.aritxonly.teakui.chrome.topBarMaterialAlphaProvider
+import com.aritxonly.teakui.material.LocalTeakMaterialSpec
+import com.aritxonly.teakui.material.TeakGlassRecipes
+import com.aritxonly.teakui.material.TeakGlassSurface
+import com.aritxonly.teakui.material.teakContentControlShadow
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -37,12 +36,7 @@ internal fun VideoDanmakuControl(
 ) {
     val colors = MiuixTheme.colorScheme
     val material = LocalTeakMaterialSpec.current
-    val hostedAlpha = if (LocalProgressiveTopBarMaterialHosted.current) {
-        LocalTopBarButtonMaterialProgress.current
-    } else {
-        null
-    }
-    val alphaProvider = hostedAlpha?.let { state -> { state.value } }
+    val alphaProvider = topBarMaterialAlphaProvider()
     TeakGlassSurface(
         modifier = Modifier.teakContentControlShadow(Capsule(), 1f, alphaProvider).height(40.dp),
         shape = Capsule(),
@@ -51,7 +45,7 @@ internal fun VideoDanmakuControl(
         materialAlphaProvider = alphaProvider,
         // 与 TeakPagerTabs / segment 共用同一平面底色和材质过渡，避免未显现时透明。
         flatBackgroundAlpha = 1f,
-        flatBackgroundColor = com.aritxonly.teak.common.theme.LocalTeakContentColors.current.groupedBackground,
+        flatBackgroundColor = com.aritxonly.teakui.theme.LocalTeakContentColors.current.groupedBackground,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -77,7 +71,8 @@ private fun DanmakuInlineToggle(enabled: Boolean, onToggle: () -> Unit) {
                 contentDescription = "弹幕开关"
                 stateDescription = if (enabled) "已开启" else "已关闭"
             }
-            .toggleable(value = enabled, role = Role.Switch, onValueChange = { onToggle() }),
+            .toggleable(value = enabled, interactionSource = null, indication = null,
+                role = Role.Switch, onValueChange = { onToggle() }),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(32.dp).background(

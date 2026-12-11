@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.teakVideoOverlaySurface
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import com.aritxonly.teakui.chrome.TeakPageRecording
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -30,7 +33,7 @@ internal fun FullscreenCommentPanel(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // 横屏宽度普遍在 780dp 以上，0.44 约 340dp 起步，最窄也留 400dp 给正文。
-        val panelWidth = (maxWidth.value * 0.44f).dp.coerceAtLeast(400.dp)
+        val panelWidth = fullscreenSidePanelWidth(FullscreenPanel.Comments, maxWidth)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -46,6 +49,7 @@ internal fun FullscreenCommentPanel(
                     alpha = progress
                     translationX = (1f - progress) * 30.dp.toPx()
                 }
+                .teakVideoOverlaySurface(RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp))
                 // 空白处的点击不能穿透到底下的画面，否则点列表边缘会顺手收起面板。
                 .clickable(interactionSource = null, indication = null) {}
                 .padding(start = 20.dp, end = 22.dp, top = 24.dp),
@@ -55,10 +59,12 @@ internal fun FullscreenCommentPanel(
             // RenderThread 的 prepareTreeImpl 会一路递归到栈溢出直接 SIGSEGV（表现为应用闪退回启动页）。
             // 置空后玻璃退化为平面底色，视觉上仍是深色面板，行为正确。
             androidx.compose.runtime.CompositionLocalProvider(
-                com.aritxonly.teak.common.material.LocalTeakBackdrop provides null,
+                com.aritxonly.teakui.material.LocalTeakBackdrop provides null,
             ) {
-                Box(modifier = Modifier.weight(1f)) { comments(info, panelWidth, Modifier.fillMaxSize()) }
-                composer(Modifier)
+                TeakPageRecording {
+                    Box(modifier = Modifier.weight(1f)) { comments(info, panelWidth, Modifier.fillMaxSize()) }
+                    composer(Modifier)
+                }
             }
         }
     }

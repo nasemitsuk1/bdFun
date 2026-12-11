@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.bdfun.openInAppWebPage
 
 import androidx.compose.foundation.clickable
@@ -25,10 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.navigation.createRouteIntent
 import com.aritxonly.bdfun.ui.showToast
-import com.aritxonly.teak.common.icons.AppGlyph
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.*
-import top.yukonga.miuix.kmp.icon.extended.*
+import com.aritxonly.teakui.icons.AppGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -118,7 +116,7 @@ internal fun SpaceOfficialProfile(
     if (verify.isNotBlank()) {
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppGlyph(MiuixIcons.Regular.Ok, size = 11.dp, tint = Color(0xFF3B82F6))
+            AppGlyph(teakIcons.Ok, size = 11.dp, tint = Color(0xFF3B82F6))
             Spacer(Modifier.width(4.dp))
             Text(
                 text = verify,

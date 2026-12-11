@@ -59,7 +59,7 @@ internal data class CommentListViewLayout(
 internal class CommentListViewActions(
     val onSort: () -> Unit, val onLike: (CommentItem) -> Unit, val onDislike: (CommentItem) -> Unit,
     val onReply: (CommentItem) -> Unit,
-    val onMenu: (CommentItem, com.aritxonly.teak.common.navigation.TeakMorphMenuState, androidx.compose.ui.geometry.Offset?) -> Unit,
+    val onMenu: (CommentItem, com.aritxonly.teakui.navigation.TeakMorphMenuState, androidx.compose.ui.geometry.Offset?) -> Unit,
     val onOpenReplies: (CommentItem, Long) -> Unit,
     /** 点评论里的时间点：秒数；null 表示无播放器（例如动态详情）。 */
     val onSeek: ((Int) -> Unit)? = null,
@@ -137,7 +137,7 @@ internal fun CommentListView(
                     commentSkeletonItems()
                 }
                 itemsIndexed(comments, key = { _, item -> item.rpid }) { index, item ->
-                    val placement = if (com.aritxonly.teak.common.chrome.TeakMotion.enabled) {
+                    val placement = if (com.aritxonly.teakui.chrome.TeakMotion.enabled) {
                         Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                     } else Modifier
                     Box(placement) { CommentListCard(index, comments.lastIndex, item, state, actions, layout.flatList) }

@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -22,11 +23,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
-import com.aritxonly.teak.common.chrome.teakClassicBarGlass
-import com.aritxonly.teak.common.chrome.teakGlassGlyphColor
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.icons.LucideIcons
-import com.aritxonly.teak.common.material.TeakGlassIconButton
+import com.aritxonly.teakui.chrome.teakClassicBarGlass
+import com.aritxonly.teakui.chrome.teakGlassGlyphColor
+import com.aritxonly.teakui.icons.AppGlyph
+import com.aritxonly.teakui.material.TeakGlassIconButton
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -66,7 +66,7 @@ fun BoxScope.ScrollTopButton(settings: SettingsBindings, bottomObstruction: andr
         exit = fadeOut(tween(140)),
     ) {
         Box(Modifier.size(40.dp)) {
-            if (com.aritxonly.teak.common.theme.TeakUiStyle.isClassic) {
+            if (com.aritxonly.teakui.theme.TeakUiStyle.isClassic) {
                 // 经典样式顶栏按钮都只留图标；回到顶部是全站唯一的玻璃圆钮，这里补上底。
                 Box(
                     Modifier.matchParentSize()
@@ -84,7 +84,7 @@ fun BoxScope.ScrollTopButton(settings: SettingsBindings, bottomObstruction: andr
                 modifier = Modifier.size(40.dp),
             ) {
                 // 图标统一走 AppGlyph（ICON-16 预设），不再手绘箭头。
-                AppGlyph(LucideIcons.ArrowUp, glyphColor, size = 18.dp)
+                AppGlyph(teakIcons.drawables.ArrowUp, glyphColor, size = 18.dp)
             }
         }
     }

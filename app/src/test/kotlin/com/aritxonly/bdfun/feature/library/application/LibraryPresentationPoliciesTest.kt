@@ -18,7 +18,7 @@ class LibraryPresentationPoliciesTest {
         h.chooseHistory(" "); assertFalse(h.state.value.committed); assertNull(h.submit())
     }
     @Test fun historyProjectionRetainsOriginalQueueDefaultsAndCounts() {
-        val history=HistoryItem(bvid="BV1",title="title",cover="cover",author="UP",viewedAt=456,progress=9,duration=100,play=42,danmaku=7,aid=123,cid=345)
+        val history=HistoryItem(bvid="BV1",title="title",cover="cover",author="UP",viewedAt=456,progress=9,duration=100,metrics=com.aritxonly.bdfun.core.model.library.HistoryVideoMetrics(play=42, danmaku=7),aid=123,cid=345)
         val video=history.toVideoItem()
         assertEquals("BV1",video.bvid); assertEquals(123L,video.aid); assertEquals("UP",video.ownerName)
         assertEquals("",video.ownerFace); assertEquals(0L,video.ownerMid)

@@ -36,6 +36,7 @@ internal fun playerInteractionModifier(
         Modifier.playerGestures(
             VideoPlayerGestureBindings(context, audio, playback, ui, page, options, controlTopPx, controlBottomPx, onToggleFullscreen).create(),
             options.verticalGesturesEnabled,
+            fullscreen,
         )
     } else {
         Modifier

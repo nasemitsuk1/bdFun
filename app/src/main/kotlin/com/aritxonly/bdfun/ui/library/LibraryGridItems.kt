@@ -15,7 +15,7 @@ internal fun LazyGridScope.libraryModeGridItems(
     content: LibraryModeContent, layout: LibraryModeLayout, actions: LibraryModeActions,
     historyCategory: HistoryCategory, rows: List<VideoItem>,
     queueRows: List<VideoItem>, itemModifier: Modifier,
-    particle: com.aritxonly.teak.common.motion.TeakParticleBurstState? = null,
+    particle: com.aritxonly.teakui.motion.TeakParticleBurstState? = null,
 ) {
     val emptyFirstLoad = content.loading && rows.isEmpty()
     if (emptyFirstLoad) {

@@ -53,6 +53,13 @@ class MessageFeedMapperTest {
         assertEquals(100L, result.time)
         assertTrue(result.followed)
     }
+    @Test fun queryOnlyNativeUriDoesNotHideTheUsableDynamicLink() {
+        val result = mapMessageFeedItem(MessageFeedItemDto(2, JSONObject("""{
+            "id":8,"item":{"native_uri":"?from=message","uri":"bilibili://following/detail/321"}
+        }""")))!!
+        assertEquals("bilibili://following/detail/321", result.nativeUri)
+    }
+
     @Test fun likesKeepEmptyTextAndCountsAcrossUserList() {
         val item = JSONObject("""{"id":8,"users":[{"uname":"甲","mid":1},{"nickname":"乙"}],
           "counts":1,"item":{"type":"archive","cover":"cover","counts":5}}""")

@@ -46,14 +46,14 @@ private fun EmojiPanelLayout(emotes: List<EmoteItem>, spring: Float, onPick: (St
         val vPad = 8.dp
         val gap = 6.dp
         val target = if (emotes.firstOrNull()?.type == 4) 90.dp else if (emotes.firstOrNull()?.size == 2) 54.dp else 34.dp
-        val columns = (((maxWidth - hPad * 2) + gap) / (target + gap))
+        val columns = (((maxWidth - hPad * 2) + gap) / (target * EmoteDisplayScale + gap))
             .toInt()
             .coerceIn(2, 10)
         val cell = ((maxWidth - hPad * 2) - gap * (columns - 1)) / columns
         // 切换表情包不改变面板高度；行高和图片大小不随剩余列宽放大。
         val panelHeight = 220.dp
-        val rowHeight = if (emotes.firstOrNull()?.size == 2) 48.dp else 40.dp
-        val imageSize = if (emotes.firstOrNull()?.size == 2) 36.dp else 28.dp
+        val rowHeight = (if (emotes.firstOrNull()?.size == 2) 48.dp else 40.dp) * EmoteDisplayScale
+        val imageSize = (if (emotes.firstOrNull()?.size == 2) 36.dp else 28.dp) * EmoteDisplayScale
         val cells = remember(emotes) { emojiCells(emotes) }
         val layout = EmojiGridLayout(hPad, vPad, gap, columns, cell, panelHeight, cells, rowHeight, imageSize)
 

@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
-import com.aritxonly.teak.common.navigation.TeakFloatingTabBarDefaults
+import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.ui.BackgroundPlayDisc
 

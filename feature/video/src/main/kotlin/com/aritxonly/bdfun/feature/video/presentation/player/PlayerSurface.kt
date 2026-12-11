@@ -75,7 +75,9 @@ fun PlayerSurface(
                 media.danmakuCid)
         }
 
-        PlayerAlwaysProgress(ui, fullscreen, picture.progressBarMode, picture.accentColor)
+        if (!picture.chapterProgressAlwaysVisible || presentation.fullscreenInfo.chapters.isEmpty()) {
+            PlayerAlwaysProgress(ui, fullscreen, picture.progressBarMode, picture.accentColor)
+        }
         PlayerHotDanmakuOverlay(ui, fullscreen, picture, danmakuVisible)
         if (sponsor != null) {
             PlayerSponsorOverlay(sponsor, fullscreen, picture.accentColor) { segment ->

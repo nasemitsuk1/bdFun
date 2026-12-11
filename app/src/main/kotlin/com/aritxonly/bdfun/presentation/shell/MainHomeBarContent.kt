@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.teak.common.theme.TeakStyle
+import com.aritxonly.teakui.theme.TeakStyle
 
 import com.aritxonly.bdfun.navigateToMessages
 import com.aritxonly.bdfun.navigateToLogin
@@ -60,7 +60,7 @@ internal fun MainHomeBarContent(settings: SettingsBindings, shell: MainShellStat
             onCancelSearch = { shell.searchInput(bottomSearch).goBack() },
             onClearQuery = { input.changeQuery("") },
             onSearch = {
-            haptics.tap()
+            if (!ui.showSearch) haptics.searchTap()
             searchChrome.reset()
             ui.showSearch = true
             input.changeQuery("")
@@ -70,7 +70,7 @@ internal fun MainHomeBarContent(settings: SettingsBindings, shell: MainShellStat
             if (bottomSearch) shell.bottom.searchFocusRequested = false else ui.searchFocusRequested = false
         },
             onOpenSearchPage = {
-                haptics.tap()
+                haptics.searchTap()
                 openSearchEditor(shell, bottomSearch, input, settings.animationsEnabled)
             },
             onOpenMessages = { haptics.tap(); navigateToMessages(context) },
@@ -80,7 +80,7 @@ internal fun MainHomeBarContent(settings: SettingsBindings, shell: MainShellStat
                 ui.dynamicTabRequested = false
                 tabPagerState.animateScrollToPage(
                     2,
-                    animationSpec = com.aritxonly.teak.common.navigation.TeakPageSwitchSpec(),
+                    animationSpec = com.aritxonly.teakui.navigation.TeakPageSwitchSpec(),
                 )
             }
         },
@@ -113,7 +113,7 @@ private fun homeBarTabs(
     // 交给控件用和底栏同款的弹簧追选中项，切换时才有弹性。
     settings.interfaceStyle == 0 -> HomeTopBarTabs(
         options = channels.map { it.title }, selected = channelIndex,
-        belowSearch = true, onSelect = onSelect,
+        belowSearch = true, fillWidthOnPhone = true, onSelect = onSelect,
     )
     // 经典布局保持原来的连续位置跟随（下划线指示器）。
     settings.interfaceStyle == 1 -> HomeTopBarTabs(

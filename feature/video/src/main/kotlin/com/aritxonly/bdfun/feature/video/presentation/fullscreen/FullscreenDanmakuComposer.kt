@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,10 +55,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.DanmakuItem
 import com.aritxonly.bdfun.feature.video.application.FullscreenDanmakuComposerStateHolder
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.icons.LucideIcons
+import com.aritxonly.teakui.icons.AppGlyph
 import com.kyant.shapes.Capsule
-import com.aritxonly.teak.common.interaction.teakBlankTap
+import com.aritxonly.teakui.interaction.teakBlankTap
 import kotlinx.coroutines.delay
 
 @Composable
@@ -160,7 +160,7 @@ private fun ComposerInputRow(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                AppGlyph(LucideIcons.SendHorizontalFilled, size = 20.dp, tint = if (text.isBlank()) Color.Black.copy(alpha = 0.25f) else Color(0xFFFB7299))
+                AppGlyph(teakIcons.drawables.SendHorizontalFilled, size = 20.dp, tint = if (text.isBlank()) Color.Black.copy(alpha = 0.25f) else Color(0xFFFB7299))
             }
         }
     }

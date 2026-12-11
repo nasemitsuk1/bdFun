@@ -12,9 +12,9 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
-import com.aritxonly.teak.common.chrome.isWideFoldTopBar
-import com.aritxonly.teak.common.navigation.LocalTeakDockScrollFraction
-import com.aritxonly.teak.common.theme.TeakUiStyle
+import com.aritxonly.teakui.chrome.isWideFoldTopBar
+import com.aritxonly.teakui.navigation.LocalTeakDockScrollFraction
+import com.aritxonly.teakui.theme.TeakUiStyle
 
 @Composable
 internal fun MainDockScrollScope(

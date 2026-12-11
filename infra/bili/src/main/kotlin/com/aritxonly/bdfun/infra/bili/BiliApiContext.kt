@@ -121,17 +121,17 @@ internal class BiliApiContext(
     internal val backgroundScope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + Dispatchers.IO,
     )
-    /** 历史记录补播放量/弹幕数的缓存：bvid -> (play, danmaku)，最多 300 条。 */
-    internal val videoStatCache = object : LinkedHashMap<String, Pair<Long, Long>>(300, 0.75f, true) {
+    /** 历史记录补播放量/弹幕数的缓存：bvid -> (play, danmaku, isCharge)，最多 300 条。 */
+    internal val videoStatCache = object : LinkedHashMap<String, Triple<Long, Long, Boolean>>(300, 0.75f, true) {
         override fun removeEldestEntry(
-            eldest: MutableMap.MutableEntry<String, Pair<Long, Long>>?,
+            eldest: MutableMap.MutableEntry<String, Triple<Long, Long, Boolean>>?,
         ): Boolean = size > 300
     }
 
-    internal fun cachedVideoStat(bvid: String): Pair<Long, Long>? =
+    internal fun cachedVideoStat(bvid: String): Triple<Long, Long, Boolean>? =
         synchronized(videoStatCache) { videoStatCache[bvid] }
 
-    internal fun putVideoStat(bvid: String, stat: Pair<Long, Long>) {
+    internal fun putVideoStat(bvid: String, stat: Triple<Long, Long, Boolean>) {
         synchronized(videoStatCache) { videoStatCache[bvid] = stat }
     }
 

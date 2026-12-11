@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,9 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.icons.AppGlyph
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
+import com.aritxonly.teakui.icons.AppGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -39,7 +38,7 @@ internal fun CommentPreviewLinks(replyCount: Int, allVisible: Boolean, actions: 
         if (!allVisible) Row(Modifier.commentPreviewLink(open), verticalAlignment = Alignment.CenterVertically) {
             Text("共 $replyCount 条回复", color = tint, fontSize = 12.sp)
             Spacer(Modifier.width(2.dp))
-            AppGlyph(MiuixIcons.Basic.ArrowRight, size = 11.dp, tint = tint)
+            AppGlyph(teakIcons.ArrowRight, size = 11.dp, tint = tint)
         }
 
     }

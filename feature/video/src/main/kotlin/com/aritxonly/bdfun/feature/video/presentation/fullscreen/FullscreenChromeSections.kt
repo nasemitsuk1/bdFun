@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -38,13 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.icons.LucideIcons
+import com.aritxonly.teakui.icons.AppGlyph
 import com.kyant.shapes.Capsule
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Reply
-import top.yukonga.miuix.kmp.icon.extended.Share
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
@@ -71,7 +67,7 @@ internal fun BoxScope.FullscreenChromeStatus(
             modifier = Modifier
                 .align(if (portrait) Alignment.TopStart else Alignment.TopCenter)
                 .fillMaxWidth()
-                .padding(start = if (portrait) 18.dp else edge, top = if (portrait) 2.dp else timeTopInset),
+                .padding(start = if (portrait) 22.dp else edge, top = if (portrait) 6.dp else timeTopInset),
             alignStart = portrait,
         )
     }
@@ -80,7 +76,7 @@ internal fun BoxScope.FullscreenChromeStatus(
         status = deviceStatus(),
         modifier = Modifier
             .align(Alignment.TopEnd)
-            .padding(end = if (portrait) 28.dp else 52.dp, top = if (portrait) 2.dp else timeTopInset),
+            .padding(end = if (portrait) 32.dp else 52.dp, top = if (portrait) 6.dp else timeTopInset),
     )
 
 }
@@ -156,6 +152,12 @@ private fun FullscreenHeaderPortrait(
             )
         }
         Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (appearance.showViewerCount) {
+                Spacer(Modifier.width(8.dp))
+                ViewerGlyph()
+                Spacer(Modifier.width(4.dp))
+                Text(viewerText(info), color = Color.White.copy(alpha = 0.86f), fontSize = 11.sp)
+            }
             Spacer(Modifier.weight(1f))
             FullscreenHeaderActions(info, actions, onPanelChanged, appearance)
         }
@@ -164,7 +166,7 @@ private fun FullscreenHeaderPortrait(
 
 @Composable
 internal fun FullscreenHeaderActions(info: FullscreenPlayerInfo, actions: FullscreenActions, onPanelChanged: (FullscreenPanel) -> Unit, appearance: FullscreenAppearance) {
-    val tapFeedback = com.aritxonly.teak.common.theme.rememberTeakTapFeedback()
+    val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
     // 「全屏显示互动按钮」只管点赞 / 评论 / 收藏 / 分享这四个互动项。
     // 「更多」是听视频、稍后再看、小窗、投屏的唯一入口，跟着一起被关掉会把这些功能一起锁死（issue #154）。
     if (appearance.showActions) {
@@ -185,7 +187,7 @@ internal fun FullscreenHeaderActions(info: FullscreenPlayerInfo, actions: Fullsc
         Spacer(Modifier.width(16.dp))
         BadgeStatAction(
             accentColor = appearance.accentColor,
-            icon = rememberVectorPainter(MiuixIcons.Regular.Reply),
+            icon = rememberVectorPainter(teakIcons.Reply),
             count = info.replyCount,
             xOffset = (-4).dp,
             countYOffset = 8.dp,
@@ -194,7 +196,7 @@ internal fun FullscreenHeaderActions(info: FullscreenPlayerInfo, actions: Fullsc
         Spacer(Modifier.width(16.dp))
         BadgeStatAction(
             accentColor = appearance.accentColor,
-            icon = painterResource(if (info.favorited) LucideIcons.StarFilled else LucideIcons.Star),
+            icon = painterResource(if (info.favorited) teakIcons.drawables.StarFilled else teakIcons.drawables.Star),
             count = info.favoriteCount,
             active = info.favorited,
             xOffset = 0.dp,
@@ -206,7 +208,7 @@ internal fun FullscreenHeaderActions(info: FullscreenPlayerInfo, actions: Fullsc
         )
         Spacer(Modifier.width(16.dp))
         IconOnlyAction(
-            icon = MiuixIcons.Medium.Share,
+            icon = teakIcons.Share,
             xOffset = 1.dp,
             onClick = actions.onShare,
         )
@@ -235,10 +237,10 @@ internal fun BoxScope.FullscreenAuthor(
     // 观看人数 + UP 头像 / 昵称；竖屏排在两行标题/操作下面。
     Column(
         modifier = Modifier
-            .align(Alignment.TopStart)
-            .padding(start = if (portrait) 14.dp else 50.dp, top = if (portrait) 112.dp else 55.dp),
+            .align(if (portrait) Alignment.BottomStart else Alignment.TopStart)
+            .padding(start = if (portrait) 14.dp else 50.dp, top = if (portrait) 0.dp else 55.dp, bottom = if (portrait) 158.dp else 0.dp),
     ) {
-        if (appearance.showViewerCount) {
+        if (appearance.showViewerCount && !portrait) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.offset(x = 29.dp),
@@ -276,7 +278,7 @@ fun UpFollowChip(
     onClick: () -> Unit = {},
 ) {
     val colors = MiuixTheme.colorScheme
-    val tapFeedback = com.aritxonly.teak.common.theme.rememberTeakTapFeedback()
+    val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -296,7 +298,7 @@ fun UpFollowChip(
         )
         Spacer(Modifier.width(7.dp))
         if (!followed) {
-            AppGlyph(MiuixIcons.Regular.Add, Color.White, size = 11.dp)
+            AppGlyph(teakIcons.Add, Color.White, size = 11.dp)
             Spacer(Modifier.width(2.dp))
         }
         Text(
@@ -315,6 +317,8 @@ fun UpFollowChip(
 internal fun BoxScope.FullscreenTimeline(
     playback: FullscreenPlaybackState, actions: FullscreenActions, scrub: FullscreenScrubActions,
     portrait: Boolean = false,
+    chapters: List<com.aritxonly.bdfun.core.model.video.VideoChapter> = emptyList(),
+    onOpenChapters: () -> Unit = {},
 ) {
     val edge = if (portrait) 14.dp else 42.dp
     // 进度：时长在上，进度条紧贴在下；竖屏全屏时底部控件整体抬高，进度条再留一点空隙。
@@ -323,17 +327,19 @@ internal fun BoxScope.FullscreenTimeline(
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
             .padding(start = edge, end = edge, bottom = if (portrait) 82.dp else 52.dp)
-            .height(58.dp),
+            .height(if (chapters.isEmpty()) 58.dp else 70.dp),
     ) {
-        Text(
-            text = "${formatPlayTime(playback.positionMs)}/${formatPlayTime(playback.durationMs)}",
-            color = Color.White.copy(alpha = 0.95f),
-            fontSize = 11.5.sp,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .offset(x = 10.dp)
-                .padding(bottom = 36.dp),
-        )
+        if (!portrait) Row(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 10.dp, bottom = 36.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("${formatPlayTime(playback.positionMs)}/${formatPlayTime(playback.durationMs)}",
+                color = Color.White.copy(alpha = 0.95f), fontSize = 11.5.sp)
+            if (chapters.isNotEmpty()) {
+                ChapterTitleAction(chapters.chapterAt(playback.positionMs)?.title ?: "章节", onOpenChapters,
+                    Modifier.weight(1f, fill = false))
+            }
+        }
         if (playback.sleepAtMs > System.currentTimeMillis()) {
             val left = (playback.sleepAtMs - System.currentTimeMillis()) / 1000L
             Text(
@@ -347,7 +353,6 @@ internal fun BoxScope.FullscreenTimeline(
             positionMs = playback.positionMs,
             durationMs = playback.durationMs,
             bufferedMs = playback.bufferedMs,
-            onInteract = {},
             onSeek = actions.onSeek,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -359,6 +364,7 @@ internal fun BoxScope.FullscreenTimeline(
             onScrubEnd = scrub.onScrubEnd,
             onLookChanged = scrub.onScrubLook,
             onScrubPreview = scrub.onScrubPreview,
+            chapters = chapters,
         )
     }
 

@@ -29,13 +29,14 @@ import com.aritxonly.bdfun.core.common.messageOr
 import com.aritxonly.bdfun.core.domain.DynamicReportReason
 import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.aritxonly.bdfun.feature.feed.presentation.FeedState
-import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.navigation.TeakMorphMenuHost
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.window.WindowDialog
+import com.aritxonly.teakui.material.TeakSlotButton
+import com.aritxonly.teakui.TeakMenuItem
+import com.aritxonly.teakui.TeakDialogActions
+import com.aritxonly.teakui.modal.TeakWindowDialog
 
 /** 危险操作统一用和首页「拉黑 UP」相同的红。 */
 private val FeedDangerRed = Color(0xFFE5484D)
@@ -125,10 +126,10 @@ private fun FeedCardMenuRows(
         reportRow(item, state, closeThen),
     )
     rows.forEach { row ->
-        GlassPopupItem(
+        TeakMenuItem(
             text = row.label,
             enabled = row.enabled,
-            contentColor = if (row.danger) FeedDangerRed else Color.Unspecified,
+            contentColor = if (row.danger) FeedDangerRed else top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceContainer,
             onClick = row.onClick,
         )
     }
@@ -237,7 +238,7 @@ internal fun DynamicReportDialog(
 ) {
     var selected by remember(item.id) { mutableStateOf<DynamicReportReason?>(null) }
     var submitted by remember(item.id) { mutableStateOf(false) }
-    WindowDialog(
+    TeakWindowDialog(
         show = true,
         title = "举报动态",
         summary = item.text.take(48).ifBlank { item.name },
@@ -247,7 +248,7 @@ internal fun DynamicReportDialog(
             DynamicReportReason.entries.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     row.forEach { option ->
-                        Button(
+                        TeakSlotButton(
                             onClick = { if (!submitted) selected = option },
                             enabled = !submitted,
                             modifier = Modifier.weight(1f).heightIn(min = 40.dp),
@@ -265,24 +266,25 @@ internal fun DynamicReportDialog(
                     repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(
+            TeakDialogActions(horizontalSpacing = 6.dp, dismiss = { slot ->
+                TeakSlotButton(
                     onClick = onDismiss,
                     enabled = !submitted,
-                    modifier = Modifier.weight(1f).heightIn(min = 42.dp),
+                    modifier = slot.heightIn(min = 42.dp),
                     minHeight = 42.dp,
                 ) { Text("取消") }
-                Button(
+            }, confirm = { slot ->
+                TeakSlotButton(
                     enabled = selected != null && !submitted,
-                    modifier = Modifier.weight(1f).heightIn(min = 42.dp),
+                    modifier = slot.heightIn(min = 42.dp),
                     minHeight = 42.dp,
                     onClick = {
-                        val reason = selected ?: return@Button
+                        val reason = selected ?: return@TeakSlotButton
                         submitted = true
                         onSubmit(reason)
                     },
                 ) { Text("提交举报") }
-            }
+            })
         }
     }
 }

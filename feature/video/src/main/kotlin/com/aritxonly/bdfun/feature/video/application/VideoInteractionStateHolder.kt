@@ -17,6 +17,9 @@ data class VideoInteractionState(
     val followed: Boolean = false,
     val favorites: VideoFavoriteState = VideoFavoriteState(), val busy: Boolean = false,
 ) {
+    val season get() = favorites.season
+    val seasonFav get() = season.selected
+    val seasonFavBusy get() = season.busy
     val folders get() = favorites.folders
     val folderIds get() = favorites.folderIds
     val favoritesLoading get() = favorites.favoritesLoading
@@ -24,10 +27,13 @@ data class VideoInteractionState(
     val pendingFolder get() = favorites.pendingFolder
 }
 
+data class SeasonFavoriteState(val selected: Boolean? = null, val busy: Boolean = false)
+
 data class VideoFavoriteState(
     val folders: List<FavoriteFolder> = emptyList(), val folderIds: Set<Long> = emptySet(),
     val favoritesLoading: Boolean = false, val favoritesLoaded: Boolean = false,
     val pendingFolder: Long? = null,
+    val season: SeasonFavoriteState = SeasonFavoriteState(),
 )
 
 /** 写操作按视频隔离；失败或取消撤销乐观状态，旧单集响应不能回写当前单集。 */
@@ -36,15 +42,49 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
     val state = mutableState.asStateFlow()
     private var revision = 0L
     private var relationRevision = 0L
+    private var seasonFavoriteRevision = 0L
 
     fun bind(detail: VideoDetail) {
         if (mutableState.value.detail?.bvid == detail.bvid) return
         revision++
         relationRevision++
+        seasonFavoriteRevision++
         mutableState.value = VideoInteractionState(
             detail, detail.liked, false, detail.like, detail.coined, detail.coin,
             detail.favorited, detail.favorite, detail.share, detail.isFollowed,
         )
+    }
+
+    fun clearSeasonFavorite() {
+        seasonFavoriteRevision++
+        mutableState.update { it.copy(favorites = it.favorites.copy(season = SeasonFavoriteState())) }
+    }
+
+    suspend fun loadSeasonFavorite() {
+        val detail = mutableState.value.detail ?: return
+        if (detail.isPgc || detail.ugcSeasonId <= 0) return
+        val version = revision
+        val readVersion = ++seasonFavoriteRevision
+        val result = repository.seasonFavorite(detail.bvid)
+        if (version == revision && readVersion == seasonFavoriteRevision && result is Outcome.Success) mutableState.update { it.copy(favorites = it.favorites.copy(season = it.season.copy(selected = result.value))) }
+    }
+
+    suspend fun toggleSeasonFavorite(): String? {
+        val current = mutableState.value
+        val detail = current.detail ?: return "合集不可用"
+        val selected = current.seasonFav ?: return "订阅状态尚未加载"
+        if (detail.isPgc || detail.ugcSeasonId <= 0 || current.seasonFavBusy) return "合集不可用"
+        val version = revision
+        val actionVersion = ++seasonFavoriteRevision
+        mutableState.update { it.copy(favorites = it.favorites.copy(season = it.season.copy(busy = true))) }
+        try {
+            return when (val result = repository.setSeasonFavorite(detail.ugcSeasonId, !selected)) {
+                is Outcome.Success -> { if (version == revision && actionVersion == seasonFavoriteRevision) mutableState.update { it.copy(favorites = it.favorites.copy(season = it.season.copy(selected = !selected))) }; null }
+                is Outcome.Failure -> result.error.messageOr("订阅操作失败")
+            }
+        } finally {
+            if (version == revision && actionVersion == seasonFavoriteRevision) mutableState.update { it.copy(favorites = it.favorites.copy(season = it.season.copy(busy = false))) }
+        }
     }
 
     fun recordShare() {

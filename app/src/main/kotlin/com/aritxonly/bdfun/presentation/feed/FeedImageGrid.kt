@@ -45,7 +45,7 @@ internal fun FeedImageGrid(
         AsyncImage(
             // 列表里只要一张裁好的缩略图；交给查看器的是原始 url（不裁切）。
             model = rememberImageRequest(biliImageGridUrl(url)),
-            contentDescription = null,
+            contentDescription = "查看图片 1/1",
             contentScale = ContentScale.Crop,
             onSuccess = { result ->
                 val drawable = result.result.drawable
@@ -72,17 +72,17 @@ internal fun FeedImageGrid(
         return
     }
     val rows = remember(images) { images.take(9).chunked(3) }
-    rows.forEach { row ->
+    rows.forEachIndexed { rowIndex, row ->
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            row.forEach { url ->
+            row.forEachIndexed { columnIndex, url ->
                 val ratio = imageAspectRatios[url]
                 val thumbnail = remember(url, ratio) { FeedGridThumbnail(url, ratio) }
                 AsyncImage(
                     model = rememberImageRequest(thumbnail),
-                    contentDescription = null,
+                    contentDescription = "查看图片 ${rowIndex * 3 + columnIndex + 1}/${images.size}",
                     contentScale = ContentScale.Crop,
                     onSuccess = { PhotoThumbCache.put(url, it.result.drawable.toPhotoBitmapOrNull()) },
                     modifier = Modifier

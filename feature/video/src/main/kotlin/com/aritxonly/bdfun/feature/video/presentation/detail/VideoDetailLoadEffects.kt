@@ -139,8 +139,18 @@ fun BindVideoPageMetadata(
     detail: VideoDetail?, currentCid: Long, loggedIn: Boolean,
     metadataController: com.aritxonly.bdfun.feature.video.application.VideoMetadataStateHolder,
     interactionController: com.aritxonly.bdfun.feature.video.application.VideoInteractionStateHolder,
-    ui: VideoDetailUiStateHolder,
+    ui: VideoDetailUiStateHolder, localCollection: Boolean,
 ) {
+    LaunchedEffect(detail?.bvid, detail?.ugcSeasonId, loggedIn, localCollection) {
+        val d = detail
+        if (d == null || !loggedIn || localCollection || d.isPgc || d.ugcSeasonId <= 0) {
+            interactionController.clearSeasonFavorite()
+        } else {
+            interactionController.bind(d)
+            interactionController.loadSeasonFavorite()
+        }
+    }
+
     // 当前同时观看人数
     LaunchedEffect(detail?.aid, currentCid) {
         val d = detail ?: return@LaunchedEffect

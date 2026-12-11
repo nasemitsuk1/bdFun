@@ -2,7 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
 
 @Composable
 internal fun CommentRowMore(onMore: () -> Unit, morphState: TeakMorphMenuState? = null) {

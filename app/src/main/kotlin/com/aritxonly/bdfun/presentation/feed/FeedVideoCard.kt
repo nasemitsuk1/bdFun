@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.teakContainerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +39,7 @@ internal fun FeedVideoCard(
     onOpenVideo: (VideoItem) -> Unit,
     onToggleMute: () -> Unit,
 ) {
+    var inlineController by remember(video.bvid) { mutableStateOf<com.aritxonly.bdfun.core.application.InlinePlaybackController?>(null) }
     val colors = MiuixTheme.colorScheme
     val metricsGradient = remember {
         Brush.verticalGradient(listOf(Color.Transparent, Color(0x66000000)))
@@ -43,9 +48,12 @@ internal fun FeedVideoCard(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
-            .clip(ContinuousCornerShape(12.dp))
+            .clip(teakContainerShape(12.dp))
             .background(colors.surfaceContainerHigh)
-            .clickable(interactionSource = null, indication = null) { onOpenVideo(video) },
+            .clickable(interactionSource = null, indication = null) {
+                val position = inlineController?.takePlayingPositionMs()
+                onOpenVideo(if (position != null) video.copy(extras = video.extras.copy(startPositionMs = position, startPositionIsExplicit = true)) else video)
+            },
     ) {
         AsyncImage(
             model = rememberImageRequest(video.cover),
@@ -57,6 +65,7 @@ internal fun FeedVideoCard(
             InlineVideoPlayer(
                 video = video,
                 muted = muted,
+                onController = { inlineController = it },
                 modifier = Modifier.fillMaxSize(),
             )
         }

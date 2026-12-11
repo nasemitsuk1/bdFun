@@ -8,7 +8,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import com.aritxonly.bdfun.feature.feed.presentation.FeedState
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
 
 /** 列表还停在最顶部（含下拉回弹归零之后）。 */
 @Composable

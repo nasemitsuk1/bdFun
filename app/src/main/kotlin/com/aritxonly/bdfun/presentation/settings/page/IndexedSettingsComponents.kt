@@ -6,7 +6,7 @@ import com.aritxonly.bdfun.core.model.settings.*
 import com.aritxonly.bdfun.feature.settings.application.IndexedSettingsStateHolder
 import com.aritxonly.bdfun.feature.settings.application.SettingUpdate
 import com.aritxonly.bdfun.feature.settings.application.indexedOptionIndex
-import com.aritxonly.teak.common.settings.*
+import com.aritxonly.teakui.settings.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -25,7 +25,6 @@ internal fun IndexedSettingComponent(entry: Setting, value: SettingValue?, runti
         "font_scale" -> GlobalFontScaleRow(runtime.settings.fontScale, { runtime.settings.fontScale = it }, entry.title)
         "extension" -> runtime.extensions[entry.prefName]?.invoke(entry)
         "app_identity" -> SettingsAboutAppHeader(entry.title) { runtime.navigation.onAbout(SettingsDestination.Update) }
-        "page_switches" -> ScrollPageSwitches(runtime)
         "mine_switch" -> MineIndexedSwitch(entry, runtime)
         else -> IndexedActionComponent(entry, runtime)
     }
@@ -71,14 +70,6 @@ private fun CdnIndexedDropdown(entry: Setting, runtime: SettingsPageRuntime) {
 }
 
 @Composable
-private fun ScrollPageSwitches(runtime: SettingsPageRuntime) {
-    scrollTopPageEntries.forEach { (key, label) ->
-        TeakSettingsSwitchRow(label, checked = runtime.settings.isScrollTopPageEnabled(key),
-            onCheckedChange = { runtime.settings.setScrollTopPageEnabled(key, it) })
-    }
-}
-
-@Composable
 private fun MineIndexedSwitch(entry: Setting, runtime: SettingsPageRuntime) {
     val layout by runtime.mineLayout.state.collectAsState()
     val checked = when (entry.prefName) {
@@ -99,5 +90,5 @@ private fun updateIndexedSetting(controller: IndexedSettingsStateHolder, runtime
     key: String, value: SettingValue) {
     val result = controller.update(key, value)
     if (result is SettingUpdate.Rejected) runtime.navigation.onNotify(result.reason)
-    if (key == "interface_style") com.aritxonly.teak.common.theme.TeakUiStyle.style = runtime.settings.interfaceStyle
+    if (key == "interface_style") com.aritxonly.teakui.theme.TeakUiStyle.style = runtime.settings.interfaceStyle
 }

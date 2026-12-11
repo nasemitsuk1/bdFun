@@ -1,8 +1,8 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.core.common.formatCount
-import com.aritxonly.teak.common.icons.rememberAntialiasedIconPainter
-import com.aritxonly.teak.common.navigation.reactionPressVisual
+import com.aritxonly.teakui.icons.rememberAntialiasedIconPainter
+import com.aritxonly.teakui.navigation.reactionPressVisual
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.Image

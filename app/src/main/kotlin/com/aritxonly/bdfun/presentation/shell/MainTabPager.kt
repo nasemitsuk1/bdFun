@@ -10,13 +10,14 @@ import com.aritxonly.bdfun.navigateToLibrary
 import com.aritxonly.bdfun.navigateToHistory
 import com.aritxonly.bdfun.navigateToFeed
 import com.aritxonly.bdfun.navigateToCache
-import com.aritxonly.teak.common.navigation.TeakPageSwitchSpec
+import com.aritxonly.teakui.navigation.TeakPageSwitchSpec
 import androidx.compose.foundation.layout.fillMaxSize
+import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,13 +26,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalViewConfiguration
-import com.aritxonly.bdfun.ui.rememberStricterSwipeConfiguration
 import com.aritxonly.bdfun.core.model.user.UserProfile
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.ui.FeedScreen
 import com.aritxonly.bdfun.ui.MineScreen
 import com.aritxonly.bdfun.ui.homeTopBarHeight
+import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
 
 @androidx.compose.runtime.Stable
 internal data class DynamicTabPagerBindings(
@@ -74,50 +74,46 @@ internal fun MainTabPager(
         withFrameNanos { }
         warmAdjacentPages = true
     }
-    CompositionLocalProvider(
-        LocalViewConfiguration provides rememberStricterSwipeConfiguration(),
-    ) {
-        HorizontalPager(
-            state = pager,
-            modifier = Modifier.fillMaxSize(),
-            beyondViewportPageCount = if (warmAdjacentPages) 1 else 0,
-            // 主 tab（首页/动态/我的）只由底栏点击切换；左右滑动留给首页内部的
-            // 推荐/直播/番剧分段，避免一次横划同时牵动两套分页。
-            userScrollEnabled = false,
-            // 到头/到尾再滑不出现任何回弹动画
-            overscrollEffect = null,
-        ) { page ->
-            when (page) {
-                0 -> androidx.compose.runtime.key(settings.homeChannels, settings.homeChannelOrder) { HomeSectionPager(
-                    homeSection = homeSection,
-                    onSectionChange = onHomeSectionChange,
-                    onSectionPositionChange = onHomeSectionPositionChange,
-                    homeFeed = homeFeed,
-                    session = session,
-                    settings = settings,
-                    topBarHeight = topBarHeight,
-                    interactive = homeInteractive && pager.settledPage == 0 && !pager.isScrollInProgress,
-                    context = context,
-                    homeAutoPlay = homeAutoPlay,
-                ) }
+    HorizontalPager(
+        state = pager,
+        modifier = Modifier.fillMaxSize(),
+        beyondViewportPageCount = if (warmAdjacentPages) 1 else 0,
+        // 主 tab（首页/动态/我的）只由底栏点击切换；左右滑动留给首页内部的
+        // 推荐/直播/番剧分段，避免一次横划同时牵动两套分页。
+        userScrollEnabled = false,
+        // 到头/到尾再滑不出现任何回弹动画
+        overscrollEffect = null,
+    ) { page ->
+        when (page) {
+            0 -> androidx.compose.runtime.key(settings.homeChannels, settings.homeChannelOrder) { HomeSectionPager(
+                homeSection = homeSection,
+                onSectionChange = onHomeSectionChange,
+                onSectionPositionChange = onHomeSectionPositionChange,
+                homeFeed = homeFeed,
+                session = session,
+                settings = settings,
+                topBarHeight = topBarHeight,
+                interactive = homeInteractive && pager.settledPage == 0 && !pager.isScrollInProgress,
+                context = context,
+                homeAutoPlay = homeAutoPlay,
+            ) }
 
-                1 -> FeedScreen(
-                    loggedIn = session != null,
-                    sessionLoading = AppGraph.api.isLoggedIn && (!AppGraph.session.resolved || AppGraph.session.refreshing),
-                    onNeedLogin = { navigateToLogin(context) },
-                    onOpenVideo = { navigateToVideo(context, it) },
-                    onOpenFeed = { navigateToFeed(context, it) },
-                    refreshTick = dynamicRefreshTick,
-                    initialTab = dynamic.tab,
-                    tabClickTick = dynamic.clickTick,
-                    onTabChange = dynamic.onTabChange,
-                    onTabPositionChange = dynamic.onPositionChange,
-                    onUpProgress = { if (pager.currentPage == 1) onDynamicUpProgress(it) },
-                    visibleInShell = pager.settledPage == 1 && !pager.isScrollInProgress,
-                )
+            1 -> FeedScreen(
+                loggedIn = session != null,
+                sessionLoading = AppGraph.api.isLoggedIn && (!AppGraph.session.resolved || AppGraph.session.refreshing),
+                onNeedLogin = { navigateToLogin(context) },
+                onOpenVideo = { navigateToVideo(context, it) },
+                onOpenFeed = { navigateToFeed(context, it) },
+                refreshTick = dynamicRefreshTick,
+                initialTab = dynamic.tab,
+                tabClickTick = dynamic.clickTick,
+                onTabChange = dynamic.onTabChange,
+                onTabPositionChange = dynamic.onPositionChange,
+                onUpProgress = { if (pager.currentPage == 1) onDynamicUpProgress(it) },
+                visibleInShell = pager.settledPage == 1 && !pager.isScrollInProgress,
+            )
 
-                else -> MainMineTab(session, settings, mineList)
-            }
+            else -> MainMineTab(session, settings, mineList)
         }
     }
 }
@@ -160,7 +156,7 @@ private fun HomeSectionPager(
         if (sectionPager.currentPage != target || sectionPager.currentPageOffsetFraction != 0f) {
             programmatic = true
             try {
-                // 和小米文件管理同一条：350ms 三次方减速，点 tab 与手滑一致。
+                // 顶栏点选和横滑松手共用同一条曲线。
                 sectionPager.animateScrollToPage(
                     target,
                     animationSpec = TeakPageSwitchSpec(),
@@ -172,7 +168,7 @@ private fun HomeSectionPager(
     }
     // 手指划到哪一段，就把选中态同步回 shell（顶栏胶囊、回到顶部、刷新入口都读它）。
     LaunchedEffect(sectionPager) {
-        snapshotFlow { sectionPager.currentPage }.collect { page ->
+        snapshotFlow { sectionPager.settledPage }.collect { page ->
             val id = channels[page].ordinal
             if (!programmatic && id != latestSection) latestOnSectionChange(id)
         }
@@ -183,9 +179,13 @@ private fun HomeSectionPager(
             (sectionPager.currentPage + sectionPager.currentPageOffsetFraction).coerceIn(0f, channels.lastIndex.toFloat())
         }.collect { latestOnPositionChange(it) }
     }
+    val sectionFling = PagerDefaults.flingBehavior(sectionPager, snapAnimationSpec = TeakPageSwitchSpec())
     HorizontalPager(
         state = sectionPager,
-        modifier = Modifier.fillMaxSize(),
+        flingBehavior = sectionFling,
+        modifier = Modifier.fillMaxSize().pagerGestureOverride(sectionPager, sectionFling),
+        userScrollEnabled = false,
+        pageNestedScrollConnection = PagerGestureNestedScrollConnection,
         beyondViewportPageCount = 0,
         overscrollEffect = null,
     ) { page ->
@@ -193,9 +193,6 @@ private fun HomeSectionPager(
         HomeSectionContent(section, homeFeed, session, settings, topBarHeight, interactive, context, homeAutoPlay)
     }
 }
-
-/** 页面切换统一使用文件管理同款弹簧；保留常量给动态页引用。 */
-internal const val MainPageTransitionMs = 400
 
 @Composable
 private fun HomeSectionContent(

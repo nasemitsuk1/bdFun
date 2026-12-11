@@ -15,7 +15,7 @@ internal const val BILI_APP = "https://app.bilibili.com"
  * App 推荐用的 HD 端 UA / trace-id / statistics。
  *
  * 与 PiliPlus 的 `rcmdVideoListApp` 完全一致：`app-key: android_hd` + `mobi_app: android_i`
- * + 这份 2.0.1 HD UA 是 B 站客户端真实组合，缺任意一项推荐流都会被降级。
+ * + 这份 2.0.1 HD UA。
  */
 internal const val BILI_APP_HD_UA =
     "Mozilla/5.0 BiliDroid/2.0.1 (bbcallen@gmail.com) os/android model/android_hd " +
@@ -71,19 +71,24 @@ internal fun cleanBiliHtml(text: String): String {
     }.getOrElse { text.replace(HtmlTagPattern, "") }
 }
 
-/** App 推荐接口只给 aid，不给 bvid；用 AV/BV 官方换算规则在本地转。 */
+/** App 推荐可能只给 aid，AV/BV 换算覆盖 51 位稿件号。 */
 internal fun biliAidToBvid(aid: Long): String {
-    if (aid <= 0L) return ""
-    val table = "fZodR9XQDSUm21yCkr6zBqiveYah8bt4xsWpHnJE7jL5VG3guMTKNPAwcF"
-    val positions = intArrayOf(11, 10, 3, 8, 4, 6)
-    val result = charArrayOf('B', 'V', '1', ' ', ' ', '4', ' ', '1', ' ', '7', ' ', ' ')
-    val x = (aid xor 177451812L) + 8728348608L
-    var power = 1L
-    for (i in 0..5) {
-        result[positions[i]] = table[((x / power) % 58L).toInt()]
-        power *= 58L
+    val limit = 1L shl 51
+    if (aid !in 1L until limit) return ""
+    val alphabet = "FcwAPNKTMug3GV5Lj7EJnHpWsx4tb8haYeviqBz6rkCy12mUSDQX9RdoZf"
+    val bvid = "BV1000000000".toCharArray()
+    var value = (limit or aid) xor 23442827791579L
+    for (index in bvid.lastIndex downTo 3) {
+        bvid[index] = alphabet[(value % 58).toInt()]
+        value /= 58
     }
-    return String(result)
+    val fourth = bvid[3]
+    bvid[3] = bvid[9]
+    bvid[9] = fourth
+    val fifth = bvid[4]
+    bvid[4] = bvid[7]
+    bvid[7] = fifth
+    return bvid.concatToString()
 }
 
 /** 动态接口的播放量/弹幕数有时是「14.6万」「1.2亿」这种文字，不能直接 toLong。 */
@@ -118,6 +123,7 @@ internal fun biliQualityLabel(id: Int): String = when (id) {
     120 -> "4K"
     116 -> "1080P60"
     112 -> "1080P+"
+    100 -> "智能修复"
     80 -> "1080P"
     74 -> "720P60"
     64 -> "720P"

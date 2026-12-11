@@ -34,6 +34,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 val FullscreenOptionPanelFill = Color.White.copy(alpha = 0.055f)
+internal val PanelContentHorizontalInset = 12.dp
+internal val PanelContentVerticalInset = 10.dp
 
 @Composable
 internal fun PanelHeader(title: String, onClose: () -> Unit) {
@@ -66,24 +68,29 @@ internal fun PanelCard(
     title: String,
     maxContentHeight: androidx.compose.ui.unit.Dp? = null,
     centerVertically: Boolean = false,
+    modifier: Modifier = Modifier.fillMaxSize(),
+    edgeToEdgeContent: Boolean = false,
+    headerActions: @Composable () -> Unit = {},
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = modifier) {
         if (centerVertically) Spacer(Modifier.weight(1f))
-        Text(
-            text = title,
-            color = Color.White.copy(alpha = 0.92f),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
-        )
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = Color.White.copy(alpha = 0.92f), fontSize = 16.sp,
+                fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            headerActions()
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (maxContentHeight == null) Modifier.weight(1f) else Modifier.heightIn(max = maxContentHeight))
-                .background(FullscreenOptionPanelFill, RoundedCornerShape(16.dp))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .clip(RoundedCornerShape(16.dp))
+                .background(FullscreenOptionPanelFill)
+                .then(
+                    if (edgeToEdgeContent) Modifier
+                    else Modifier.padding(horizontal = PanelContentHorizontalInset, vertical = PanelContentVerticalInset),
+                ),
             content = content,
         )
         if (centerVertically) Spacer(Modifier.weight(1f))

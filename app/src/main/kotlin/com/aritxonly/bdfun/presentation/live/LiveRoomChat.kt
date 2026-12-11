@@ -34,7 +34,7 @@ import coil.compose.AsyncImage
 import com.aritxonly.bdfun.BrandPink
 import com.aritxonly.bdfun.core.model.live.LiveChatKind
 import com.aritxonly.bdfun.core.model.live.LiveChatMessage
-import com.aritxonly.teak.common.chrome.BindTeakPageScrollState
+import com.aritxonly.teakui.chrome.BindTeakPageScrollState
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 

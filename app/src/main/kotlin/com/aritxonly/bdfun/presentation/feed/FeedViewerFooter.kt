@@ -39,7 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.feed.FeedItem
-import com.aritxonly.teak.common.interaction.blockTouches
+import com.aritxonly.teakui.interaction.blockTouches
 
 private const val FeedInfoDurationMs = 250
 

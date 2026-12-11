@@ -7,6 +7,12 @@ import com.aritxonly.bdfun.ui.FullscreenPlaybackOptions
 
 
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -14,17 +20,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import com.aritxonly.bdfun.core.domain.PlaybackQualityOption
+import com.aritxonly.bdfun.core.domain.playbackQualityMenu
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
@@ -59,9 +71,17 @@ internal fun PlayerFullscreenOverlay(
     val controlsAlpha = if (chromeVisible && !pictureInPicture) 1f else 0f
     if (fullscreen && !pictureInPicture) {
         val chrome = ports.fullscreenVisuals()
+        val qualities = remember(media.info, chrome.viewerVip) {
+            playbackQualityMenu(media.info, chrome.viewerVip)
+        }
+        val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+            android.content.res.Configuration.ORIENTATION_PORTRAIT
+        if (chrome.chapterProgressAlwaysVisible && fullscreenInfo.chapters.isNotEmpty()) {
+            PlayerChapterProgressOverlay(ui, fullscreenInfo, positionMs, durationMs, portrait, chromeVisible, fsActions.onSeek)
+        }
         FullscreenPlayerChrome(
             info = fullscreenInfo,
-            playback = fullscreenPlaybackProjection(media, ui, playing, positionMs, durationMs, bufferedMs, chrome),
+            playback = fullscreenPlaybackProjection(media, ui, playing, positionMs, durationMs, bufferedMs, chrome, qualities),
             actions = fsActions,
             panel = fsPanel,
             onPanelChanged = { fsPanel = it },
@@ -86,8 +106,7 @@ internal fun PlayerFullscreenOverlay(
             ),
             appearance = chrome.appearance,
             slots = chrome.slots,
-            portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-                android.content.res.Configuration.ORIENTATION_PORTRAIT,
+            portrait = portrait,
             onPanelHidden = {
                 ui.fsPanelTransitionVisible.value = false
                 controlsVisible = false
@@ -98,10 +117,30 @@ internal fun PlayerFullscreenOverlay(
 
 }
 
+@Composable
+private fun PlayerChapterProgressOverlay(
+    ui: VideoPlayerUiStateHolder, info: FullscreenPlayerInfo, positionMs: Long, durationMs: Long,
+    portrait: Boolean, chromeVisible: Boolean, onSelect: (Long) -> Unit,
+) {
+    val panelClosed = ui.fsPanel.value == FullscreenPanel.None
+    val panelExiting = panelClosed && ui.fsPanelTransitionVisible.value && !ui.fsAudioOnly.value
+    val visible = panelClosed && (!chromeVisible || panelExiting) && !ui.fsScrubbing.value &&
+        !ui.fsInputOpen.value && ui.recommendationDrawer.fraction == 0f && durationMs > 0L
+    val enter = if (panelExiting && com.aritxonly.teakui.chrome.TeakMotion.enabled) {
+        slideInVertically(tween(180, easing = LinearOutSlowInEasing)) { it }
+    } else EnterTransition.None
+    Box(Modifier.fillMaxSize().zIndex(if (panelExiting) 9f else 12f).clipToBounds()) {
+        AnimatedVisibility(visible, modifier = Modifier.align(Alignment.BottomCenter), enter = enter, exit = ExitTransition.None) {
+            AlwaysVisibleChapterProgress(info.chapters, positionMs, durationMs, portrait, Modifier, onSelect)
+        }
+    }
+}
+
 private fun fullscreenPlaybackProjection(
     media: VideoMediaInput, ui: VideoPlayerUiStateHolder,
     playing: Boolean, positionMs: Long, durationMs: Long, bufferedMs: Long,
     settings: PlayerFullscreenVisuals,
+    qualityMenu: List<PlaybackQualityOption>,
 ): FullscreenPlaybackState {
     val info = media.info
     val quality = media.quality
@@ -119,6 +158,8 @@ private fun fullscreenPlaybackProjection(
     val fsSeekLook by ui.fsSeekLook
     val fsScrubbing by ui.fsScrubbing
     return FullscreenPlaybackState(
+        qualityMenu = qualityMenu,
+        chapterProgress = FullscreenChapterProgress(settings.chapterProgressAlwaysVisible, settings.onChapterProgressAlwaysVisibleChanged),
         transport = FullscreenTransport(
             playing = playing,
             positionMs = if (controlsVisible) {
@@ -182,8 +223,6 @@ internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen
                 .size(50.dp)
                 .zIndex(20f)
                 .graphicsLayer { alpha = recommendationChromeOpacity(ui.recommendationDrawer.fraction) }
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.50f))
                 .clickable(interactionSource = null, indication = null) {
                     fsLocked = !fsLocked
                     fsLockHint = false
@@ -198,7 +237,8 @@ internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen
                 },
             contentAlignment = Alignment.Center,
         ) {
-            LockGlyph(locked = fsLocked)
+            Box(Modifier.size(44.dp).background(Color.Black.copy(alpha = 0.50f), CircleShape),
+                contentAlignment = Alignment.Center) { LockGlyph(locked = fsLocked) }
         }
     }
 
@@ -208,20 +248,28 @@ internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen
 internal fun BoxScope.PlayerScrubOverlay(
     ui: VideoPlayerUiStateHolder, fullscreen: Boolean,
     positionMs: Long, durationMs: Long, bufferedMs: Long,
+    chapters: List<com.aritxonly.bdfun.core.model.video.VideoChapter>,
 ) {
     val fsScrubbing by ui.fsScrubbing
     val fsBarPreviewMs by ui.fsBarPreviewMs
     val seekPreviewMs by ui.seekPreviewMs
     val fsSeekLook by ui.fsSeekLook
     if (fullscreen && fsScrubbing) {
+        val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+            android.content.res.Configuration.ORIENTATION_PORTRAIT
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (portrait) 138.dp else 105.dp)
+                .zIndex(11f)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)))),
+        )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(
-                    start = if (fullscreen) 52.dp else 4.dp,
-                    end = if (fullscreen) 42.dp else 4.dp,
-                    bottom = if (fullscreen) 52.dp else 28.dp,
+                    start = if (portrait) 24.dp else 52.dp,
+                    end = if (portrait) 14.dp else 42.dp,
+                    bottom = if (portrait) 82.dp else 52.dp,
                 )
                 .zIndex(11f),
         ) {
@@ -233,11 +281,11 @@ internal fun BoxScope.PlayerScrubOverlay(
                 },
                 durationMs = durationMs,
                 bufferedMs = bufferedMs,
-                onInteract = {},
                 onSeek = {},
                 modifier = Modifier.fillMaxWidth(),
                 externalPressed = true,
                 externalLook = fsSeekLook,
+                chapters = chapters,
             )
         }
     }

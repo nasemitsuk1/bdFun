@@ -48,26 +48,29 @@ bdFun 是一个第三方哔哩哔哩 Android 客户端，使用 Kotlin + Jetpack
 环境：
 
 - JDK 21
-- Android SDK Platform 37 / Build Tools 37.0.0
+- Android SDK Platform 37.2 / Build Tools 37.0.0
 - Gradle Wrapper（仓库自带）
 
 ```bash
+python3 tools/setup-adaptive-teakui.py
+python3 tools/setup-miuix.py
+
 # Linux / macOS
-./gradlew :app:assembleDebug
+bash ./gradlew :app:assembleDebug
 
 # Windows
 gradlew.bat :app:assembleDebug
 ```
 
-> Note: this project builds against a local Miuix source snapshot.
-> Place it at `../miuix-src/miuix-bc1024d78a154f5167efff262ae5ed66264c481e`
-> or set the `MIUIX_SOURCE` environment variable to the Miuix repo path.
-> The app uses AGP 9.5.3, Kotlin 2.4.21 and Compose 1.13.0-rc01 to match this snapshot; composite builds cannot mix AGP versions.
+AdaptiveTeakUI 的提交固定在 `gradle/adaptive-teakui/revision`。准备脚本检出固定源码到 `.local/`，可传 `--source /path/to/AdaptiveTeakUI` 从本地 Git 仓库离线准备。组件、双主题、适配器和编译器插件由组件库构建；宿主 `:TeakUI` 只包含 bdFun 专用设计适配。Miuix 固定快照及定制补丁由组件库的准备脚本统一维护，宿主脚本将它准备到固定组件库检出的 `.local/`，两个构建共用同一路径。
 
+bdFun 专属的播放器图标和材质接线见 [AdaptiveTeakUI 接入约定](docs/ADAPTIVE_TEAK_UI_INTEGRATION.md)。
+
+必须先运行准备脚本；若设置 `MIUIX_SOURCE`，两个构建都会使用由同一版本脚本准备的指定快照。工具链为 AGP 9.5.3、Kotlin 2.4.21、Compose 1.13.0-rc01。
 Release：
 
 ```bash
-./gradlew :app:assembleRelease
+bash ./gradlew :app:assembleRelease
 ```
 
 如果本机没有配置 Android SDK，请在项目根目录创建 `local.properties`：
@@ -80,15 +83,15 @@ sdk.dir=/path/to/Android/Sdk
 
 ```text
 app/              主应用（包名 com.aritxonly.bdfun）
-TeakUI/           Compose 页面效果组件库
+TeakUI/           bdFun 专用设计适配
 danmaku-engine/   基于 BiliPai / bytedance DanmakuRenderEngine 的弹幕渲染模块
 ```
 
-TeakUI 是为方便开发而抽出的 Compose UI 组件库：把页面骨架、玻璃材质、顶部组件和动效统一收敛成一套组件，开发时直接调用，避免每个页面重复实现。它包含基于 Hyper-PiliPlus 的 HyperOS 4 风格 Tab 栏、顶部玻璃组件动画，以及基于 Miuix 的统一页面能力，包括渐进式模糊、大/小标题折叠动画等。
+公共页面骨架、玻璃材质、导航与主题来自 [AdaptiveTeakUI](https://github.com/AritxOnly/AdaptiveTeakUI)；宿主 `TeakUI/` 仅包含 bdFun 专用适配。
 
 `danmaku-engine` 是 4.0 引入的独立弹幕渲染模块，负责弹幕解析、轨道计算和绘制，保留上游 Apache-2.0 版权与许可说明。
 
-更多页面规范见 `TeakUI/docs/PAGE_CHROME_SPEC.md`，第三方来源清单见 `TeakUI/docs/PROVENANCE.md`。
+更多页面规范见 [页面规范](https://github.com/AritxOnly/AdaptiveTeakUI/blob/main/components/docs/PAGE_CHROME_SPEC.md)，第三方来源清单见 [来源清单](https://github.com/AritxOnly/AdaptiveTeakUI/blob/main/components/docs/PROVENANCE.md)。
 
 ## 致谢
 
@@ -101,7 +104,7 @@ bdFun 使用了 / 参考了以下项目，感谢作者和社区的工作：
 - [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)（[@Kyant0](https://github.com/Kyant0)，Apache-2.0）：柔光玻璃组件使用了其中部分渲染管线能力，包括折射着色器的圆形透镜轮廓与圆角矩形 SDF 思路
 - [Shapes](https://github.com/Kyant0/Shapes)（[@Kyant0](https://github.com/Kyant0)，Apache-2.0）：使用 `Capsule()` 胶囊形状，用于玻璃表面、导航栏、Tab 指示器等
 - [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)（[@SocialSisterYi](https://github.com/SocialSisterYi)）：哔哩哔哩接口资料
-- [BilibiliSponsorBlock](https://github.com/hanydd/BilibiliSponsorBlock)（[@hanydd](https://github.com/hanydd)）：空降助手，赞助/恰饭片段的众包数据来源（`bsbsb.top` 公共 API）
+- [BilibiliSponsorBlock](https://github.com/BilibiliSponsorBlock/plugin)：空降助手，赞助/恰饭片段的众包数据来源（`bsb.prts.cc` 公共 API）
 - [BiliPai](https://github.com/jay3-yy/BiliPai) / [bytedance DanmakuRenderEngine](https://github.com/bytedance/DanmakuRenderEngine)：弹幕实现移植，视频收起功能移植，功能与交互参考，接口获取
 - [FodFluidRipple](https://github.com/Leaf-lsgtky)（[@Leaf-lsgtky](https://github.com/Leaf-lsgtky)）：水波纹动画
 - [Guiyuan](https://github.com/CHS-Haple/Guiyuan)（[@CHS-Haple](https://github.com/CHS-Haple)）：开始页移植
@@ -120,7 +123,7 @@ Copyright (C) 2026 bdFun contributors
 
 你可以自由使用、修改、再分发，但需要：
 
-1. 保留 `LICENSE`、`THIRD_PARTY_NOTICES.md`、`TeakUI/docs/PROVENANCE.md`；
+1. 保留 `LICENSE`、`THIRD_PARTY_NOTICES.md`、[来源清单](https://github.com/AritxOnly/AdaptiveTeakUI/blob/main/components/docs/PROVENANCE.md)；
 2. 对外分发修改版时，按 GPL-3.0 提供对应完整源码；
 3. 不额外添加与 GPL-3.0 冲突的限制。
 

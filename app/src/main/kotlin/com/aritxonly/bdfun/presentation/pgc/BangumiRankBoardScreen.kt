@@ -38,7 +38,8 @@ import com.aritxonly.bdfun.feature.pgc.application.BangumiRankBoardStateHolder
 import com.aritxonly.bdfun.ui.FeedCardShape
 import com.aritxonly.bdfun.ui.TeakLoading
 import com.aritxonly.bdfun.ui.rememberImageRequest
-import com.aritxonly.teak.common.chrome.TrackTeakPageScroll
+import com.aritxonly.teakui.chrome.TrackTeakPageScroll
+import com.aritxonly.teakui.teakOverlayTitleBarInset
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -58,6 +59,7 @@ internal fun BangumiRankBoardScreen(
     TrackTeakPageScroll(listState)
     LaunchedEffect(holder) { holder.ensureLoaded() }
     val colors = MiuixTheme.colorScheme
+    val topInset = teakOverlayTitleBarInset()
 
     when {
         ui.entries.isEmpty() && ui.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -82,7 +84,7 @@ internal fun BangumiRankBoardScreen(
         else -> LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topInset + 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (ui.note.isNotBlank()) {

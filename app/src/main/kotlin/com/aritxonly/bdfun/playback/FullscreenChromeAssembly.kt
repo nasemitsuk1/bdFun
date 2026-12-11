@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,9 +23,10 @@ internal fun rememberFullscreenChromeAssembly(): FullscreenChromeAssembly {
     val context = LocalContext.current
     val deviceStatusSource = remember(context) { AndroidDeviceStatusSource(context) }
     val deviceStatusFlow = remember(deviceStatusSource) { deviceStatusSource.observe() }
-    val icons = remember {
+    val glyphs = teakIcons.drawables
+    val icons = remember(glyphs) {
         FullscreenIconAssets(TeakIcon.PlayerPlay, TeakIcon.PlayerNext, TeakIcon.PlayerDanmakuOn,
-            TeakIcon.PlayerDanmakuOff, TeakIcon.PlayerDanmakuSettings, TeakIcon.like(false), TeakIcon.like(true))
+            TeakIcon.PlayerDanmakuOff, TeakIcon.PlayerDanmakuSettings, glyphs.like(false), glyphs.like(true))
     }
     val slots = remember {
         FullscreenChromeSlots(

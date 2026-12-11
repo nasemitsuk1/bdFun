@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.player.PixelIcon
+import com.aritxonly.bdfun.design.PixelIcon
 
 import android.graphics.BitmapFactory
 import androidx.annotation.DrawableRes

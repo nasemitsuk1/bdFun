@@ -5,9 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
-import com.aritxonly.teak.common.navigation.TeakFloatingTabBarDefaults
-import com.aritxonly.teak.common.theme.TeakUiStyle
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
+import com.aritxonly.teakui.theme.TeakUiStyle
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 
 internal data class DiscPlacement(

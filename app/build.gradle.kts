@@ -1,5 +1,6 @@
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 import java.util.Properties
 
 plugins {
@@ -10,7 +11,7 @@ plugins {
 /** 构建时刻，写进 BuildConfig 用于核对设备上装的是哪一次构建。 */
 val buildInstant = Date()
 val buildStamp: String = SimpleDateFormat("MM-dd HH:mm").format(buildInstant)
-val buildTime: String = SimpleDateFormat("yyyy-MM-dd HH:mm:ss XXX").format(buildInstant)
+val buildTime: String = SimpleDateFormat("yyyy年M月d日 HH:mm:ss XXX", Locale.ROOT).format(buildInstant)
 val sourceRevision: String = runCatching {
     providers.exec {
         workingDir(rootProject.projectDir)
@@ -42,7 +43,7 @@ val keystoreProps = Properties().apply {
 
 val releaseStoreFile = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
 
-val releaseVersion = providers.gradleProperty("releaseVersion").orElse("1.1.3").get()
+val releaseVersion = providers.gradleProperty("releaseVersion").orElse("1.2.0").get()
 val versionMatch = Regex("(?:preview-(0|[1-9][0-9]?)\\.(0|[1-9][0-9]?)|(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]?)\\.(0|[1-9][0-9]?))").matchEntire(releaseVersion)
     ?: error("版本号必须为 preview-y.z 或 x.y.z，y/z 为 0..99")
 val versionParts = if (releaseVersion.startsWith("preview-")) listOf(0, versionMatch.groupValues[1].toInt(), versionMatch.groupValues[2].toInt())
@@ -159,6 +160,7 @@ dependencies {
     testImplementation(libs.json.jvm)
     implementation(project(":core:model"))
     implementation(project(":TeakUI"))
+    implementation(libs.adaptive.teakui)
     implementation(project(":danmaku-engine"))
 
     implementation(libs.compose.runtime)
@@ -175,6 +177,7 @@ dependencies {
 
     implementation(libs.kyant.shapes)
 
+    implementation(libs.androidx.browser)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.window)
     implementation(libs.androidx.lifecycle.runtime.compose)

@@ -18,6 +18,7 @@ internal fun CommentRowMessage(item: CommentItem, onSeek: ((Int) -> Unit)? = nul
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
     val photo = LocalPhotoViewer.current
+    val source = rememberPhotoViewerSource()
     val view = androidx.compose.ui.platform.LocalView.current
     EmoteText(
         content = EmoteTextContent(
@@ -55,7 +56,7 @@ internal fun CommentRowMessage(item: CommentItem, onSeek: ((Int) -> Unit)? = nul
             view.getLocationOnScreen(screen)
             view.getLocationInWindow(window)
             val offset = androidx.compose.ui.geometry.Offset((screen[0] - window[0]).toFloat(), (screen[1] - window[1]).toFloat())
-            photo.open(item.pictures, index, rect.translate(offset), radius, origins.map { it?.translate(offset) })
+            photo.open(source, item.pictures, index, rect.translate(offset), radius, origins.map { it?.translate(offset) })
 
         }
     }

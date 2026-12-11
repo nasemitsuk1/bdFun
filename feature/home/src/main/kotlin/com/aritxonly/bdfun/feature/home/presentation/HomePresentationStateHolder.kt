@@ -14,7 +14,7 @@ internal class HomePresentationStateHolder {
     var actionAnchor by mutableStateOf(Rect.Zero)
     /** 长按手指位置 + 专用形变锚点。 */
     var pressPoint by mutableStateOf(Offset.Zero)
-    val pointMenuState = com.aritxonly.teak.common.navigation.TeakMorphMenuState()
+    val pointMenuState = com.aritxonly.teakui.navigation.TeakMorphMenuState()
     var openPointMenu by mutableStateOf(false)
 
     /** 当前自动播放的大卡 bvid；卡片按自身 key 比较，只有旧/新两张卡会重组。 */

@@ -12,8 +12,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.aritxonly.teak.common.navigation.TeakBatchAction
-import com.aritxonly.teak.common.navigation.TeakBatchActionBar
+import com.aritxonly.teakui.navigation.TeakBatchAction
+import com.aritxonly.teakui.navigation.TeakBatchActionBar
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
@@ -30,27 +30,27 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.settings.TeakSettingsPage
-import com.aritxonly.teak.common.motion.TeakParticleBurstLayer
-import com.aritxonly.teak.common.motion.TeakParticleRemovalSync
-import com.aritxonly.teak.common.motion.rememberTeakParticleBurstState
-import com.aritxonly.teak.common.motion.teakParticleAnchor
-import com.aritxonly.teak.common.chrome.TeakTopGlassButton
-import com.aritxonly.teak.common.navigation.TeakMorphMenuAnchor
-import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
+import com.aritxonly.teakui.settings.TeakSettingsPage
+import com.aritxonly.teakui.motion.TeakParticleBurstLayer
+import com.aritxonly.teakui.motion.TeakParticleRemovalSync
+import com.aritxonly.teakui.motion.rememberTeakParticleBurstState
+import com.aritxonly.teakui.motion.teakParticleAnchor
+import com.aritxonly.teakui.chrome.TeakTopGlassButton
+import com.aritxonly.teakui.navigation.TeakMorphMenuAnchor
+import com.aritxonly.teakui.navigation.TeakMorphMenuHost
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import com.aritxonly.teakui.TeakMenuItem
 
 import com.aritxonly.bdfun.core.application.DownloadQueueStateHolder
 import com.aritxonly.bdfun.core.model.video.VideoItem
-import com.aritxonly.teak.common.chrome.TrackTeakPageScroll
+import com.aritxonly.teakui.chrome.TrackTeakPageScroll
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
-import com.aritxonly.teak.common.chrome.TeakLargeTitle
-import com.aritxonly.teak.common.theme.TeakUiStyle
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.chrome.TeakLargeTitle
+import com.aritxonly.teakui.theme.TeakUiStyle
 
 @Composable
 internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState, onOpen: (VideoItem) -> Unit) {
@@ -63,7 +63,7 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
 
     val cacheList = rememberLazyListState()
     val localList = rememberLazyListState()
-    val activePageState = com.aritxonly.teak.common.chrome.LocalTeakPageScrollState.current
+    val activePageState = com.aritxonly.teakui.chrome.LocalTeakPageScrollState.current
     val activeList = if (pager.currentPage == 0) cacheList else localList
     TrackTeakPageScroll(activeList, activePageState)
     RegisterScrollTop(activeList, "cache")
@@ -105,7 +105,7 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
             )
             if (page == 0) {
                 val summary = entries.takeIf { it.isNotEmpty() }?.let {
-                    "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { e -> e.totalBytes })}"
+                    "�?${it.size} �?· ${formatCacheSize(it.sumOf { e -> e.totalBytes })}"
                 }
                 Box(Modifier.fillMaxSize()) {
                     LazyColumn(
@@ -122,7 +122,7 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
             } else {
                 val visible = local.visible
                 val summary = visible.takeIf { it.isNotEmpty() }?.let {
-                    "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { f -> f.sizeBytes })}"
+                    "�?${it.size} �?· ${formatCacheSize(it.sumOf { f -> f.sizeBytes })}"
                 }
                 LazyColumn(
                     state = localList,
@@ -151,12 +151,12 @@ private fun CacheSummaryLine(text: String) {
 private fun CacheModeTabs(pager: androidx.compose.foundation.pager.PagerState, onSelect: (Int) -> Unit) {
     val chips = remember {
         listOf(
-            com.aritxonly.teak.common.navigation.TeakChip(0, "B 站缓存"),
-            com.aritxonly.teak.common.navigation.TeakChip(1, "本地下载"),
+            com.aritxonly.teakui.navigation.TeakChip(0, "B 站缓�?),
+            com.aritxonly.teakui.navigation.TeakChip(1, "本地下载"),
         )
     }
     val horizontalInset = TeakUiStyle.design.contentInset(TeakChromeDefaults.ContentHorizontalPadding)
-    com.aritxonly.teak.common.navigation.TeakSlidingChipRow(
+    com.aritxonly.teakui.navigation.TeakSlidingChipRow(
         chips = chips,
         selectedKey = pager.currentPage,
         onSelect = { onSelect(it.key as Int) },
@@ -169,7 +169,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cachedVideoItems(
     entries: List<com.aritxonly.bdfun.core.model.cache.CachedVideo>,
     queue: DownloadQueueStateHolder,
     batch: CacheBatchState,
-    particle: com.aritxonly.teak.common.motion.TeakParticleBurstState,
+    particle: com.aritxonly.teakui.motion.TeakParticleBurstState,
     scope: kotlinx.coroutines.CoroutineScope,
     context: android.content.Context,
     onOpen: (VideoItem) -> Unit,
@@ -190,7 +190,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cachedVideoItems(
             onDelete = {
                 particle.expectRemoval(listOf(entry.id))
                 scope.launch { queue.delete(entry.id) }
-                context.showToast("已删除缓存")
+                context.showToast("已删除缓�?)
             },
         )
     }
@@ -212,7 +212,7 @@ private fun CacheEmptyState() {
                 fontWeight = FontWeight.Normal,
             )
             Text(
-                text = "在播放器「更多」中选择「缓存」即可下载",
+                text = "在播放器「更多」中选择「缓存」即可下�?,
                 modifier = Modifier.padding(top = 6.dp),
                 color = colors.onBackgroundVariant,
                 fontSize = 12.sp,
@@ -232,9 +232,9 @@ internal fun CacheTopActions() {
 internal fun CachePageMenu(batchEnabled: Boolean = true, onBatch: () -> Unit) {
     val chrome = LocalPageChromeState.current
     TeakMorphMenuHost(chrome.moreMenu) { dismiss ->
-        GlassPopupItem(text = "回到顶部", onClick = { dismiss { chrome.action?.invoke() } })
+        TeakMenuItem(text = "回到顶部", onClick = { dismiss { chrome.action?.invoke() } })
         if (batchEnabled) {
-            GlassPopupItem(text = "批量管理", onClick = { dismiss { onBatch() } })
+            TeakMenuItem(text = "批量管理", onClick = { dismiss { onBatch() } })
         }
     }
 }
@@ -254,7 +254,7 @@ internal fun CacheBatchOverlay(batch: CacheBatchState) {
         TeakBatchActionBar(
             visible = batch.visible && batch.supported, selectedCount = batch.selected.size,
             actions = listOf(
-                TeakBatchAction("all", "全选"),
+                TeakBatchAction("all", "全�?),
                 TeakBatchAction("delete", "删除", enabled = batch.selected.isNotEmpty(), danger = true),
                 TeakBatchAction("cancel", "取消"),
             ),
@@ -274,7 +274,7 @@ internal fun CacheBatchOverlay(batch: CacheBatchState) {
 private fun CacheBatchBindings(
     batch: CacheBatchState,
     entries: List<com.aritxonly.bdfun.core.model.cache.CachedVideo>,
-    particle: com.aritxonly.teak.common.motion.TeakParticleBurstState,
+    particle: com.aritxonly.teakui.motion.TeakParticleBurstState,
     scope: kotlinx.coroutines.CoroutineScope,
     queue: DownloadQueueStateHolder,
 ) {

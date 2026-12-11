@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.common.messageOr
-import com.aritxonly.teak.common.chrome.TrackTeakPageScroll
+import com.aritxonly.teakui.chrome.TrackTeakPageScroll
 import kotlinx.coroutines.launch
 
 @Composable
@@ -21,7 +21,7 @@ internal fun CommentScreen(
     val runtime = rememberCommentPageRuntime(request)
     CommentPageEffects(runtime, layout, commentSectionIndex)
     val sectionOffset = with(androidx.compose.ui.platform.LocalDensity.current) {
-        if (layout.immersiveStatusBar) -(com.aritxonly.teak.common.chrome.TeakChromeDefaults.TopBarHeight - 8.dp).roundToPx() else 0
+        if (layout.immersiveStatusBar) -(com.aritxonly.teakui.chrome.TeakChromeDefaults.TopBarHeight - 8.dp).roundToPx() else 0
     }
     LaunchedEffect(scrollToSectionRequest) {
         if (scrollToSectionRequest > 0) runtime.listState.animateScrollToItem(commentSectionIndex, sectionOffset)
@@ -32,7 +32,7 @@ internal fun CommentScreen(
     val fullscreenProgress = if (LocalFullscreenCommentPanel.current) {
         rememberCommentThreadProgress(runtime.ui.replySheetVisible && !layout.playerFullscreen)
     } else null
-    val particles = com.aritxonly.teak.common.motion.rememberTeakParticleBurstState()
+    val particles = com.aritxonly.teakui.motion.rememberTeakParticleBurstState()
     SideEffect { runtime.menu.particle = particles }
     DisposableEffect(runtime.menu, particles) { onDispose { if (runtime.menu.particle === particles) runtime.menu.particle = null } }
     CompositionLocalProvider(LocalCommentParticles provides particles) {
@@ -49,7 +49,7 @@ internal fun CommentScreen(
         CommentMenu(runtime.menu, LocalVideoPageState.current.dependencies.comments.session.value?.mid ?: 0L)
         CommentPageThread(runtime, layout, fullscreenProgress)
         if (!LocalVideoPageState.current.commentThreadVisible) {
-            com.aritxonly.teak.common.motion.TeakParticleBurstLayer(particles)
+            com.aritxonly.teakui.motion.TeakParticleBurstLayer(particles)
         }
     }
     }

@@ -1,7 +1,7 @@
 package com.aritxonly.bdfun
 
 import androidx.compose.foundation.layout.PaddingValues
-import com.aritxonly.teak.common.chrome.centeredListWidth
+import com.aritxonly.teakui.chrome.centeredListWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable

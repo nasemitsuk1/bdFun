@@ -26,11 +26,12 @@ internal fun InlineVideoEffects(
         val media = selectInlineVideoMedia(loaded, preferredQuality) ?: return@LaunchedEffect
         controller.prepare(media)
     }
+    // 视频详情入场动画期间，源页面可能保持可见；失去前台时预览就应停声。
     DisposableEffect(lifecycleOwner, controller) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_STOP -> controller.pause()
-                Lifecycle.Event.ON_START -> controller.play()
+                Lifecycle.Event.ON_PAUSE -> controller.pause()
+                Lifecycle.Event.ON_RESUME -> controller.play()
                 else -> Unit
             }
         }

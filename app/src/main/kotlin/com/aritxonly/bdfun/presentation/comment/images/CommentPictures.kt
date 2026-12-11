@@ -51,7 +51,7 @@ internal fun CommentPictures(urls: List<String>, onOpen: (Int, Rect, Float, List
                 model = rememberImageRequest(
                     com.aritxonly.bdfun.core.common.biliImageThumbUrl(url, if (urls.size == 1) 720 else 240),
                 ),
-                contentDescription = null,
+                contentDescription = "查看评论图片 ${index + 1}/${urls.size}",
                 contentScale = ContentScale.Crop,
                 onSuccess = {
                     val drawable = it.result.drawable

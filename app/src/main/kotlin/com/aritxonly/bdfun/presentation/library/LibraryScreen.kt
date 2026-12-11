@@ -3,16 +3,17 @@ package com.aritxonly.bdfun.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
+import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.library.application.*
 
@@ -48,12 +49,13 @@ private fun LibraryContent(runtime: LibraryRuntime, searchOverlayHost: LibrarySe
         }
     }
     Box(modifier = Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalViewConfiguration provides rememberStricterSwipeConfiguration()) {
-            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(),
-                userScrollEnabled = runtime.request.fixedMode == null,
+        val pagerFling = PagerDefaults.flingBehavior(state = pagerState, snapAnimationSpec = com.aritxonly.teakui.navigation.TeakPageSwitchSpec())
+        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize().pagerGestureOverride(pagerState, pagerFling, enabled = runtime.request.fixedMode == null),
+                flingBehavior = pagerFling,
+                pageNestedScrollConnection = PagerGestureNestedScrollConnection,
+                userScrollEnabled = false,
                 beyondViewportPageCount = 0, overscrollEffect = null, pageSpacing = 12.dp) { page ->
-                LibraryPagerPage(runtime, data, interaction, progress, runtime.request.fixedMode ?: page)
-            }
+            LibraryPagerPage(runtime, data, interaction, progress, runtime.request.fixedMode ?: page)
         }
 
         LibraryTransferSheet(runtime, data, interaction)
@@ -68,14 +70,14 @@ internal fun LibraryPagerPage(
     val allowTransfer = mode == 0
     val morphMenu = rememberVideoCardMorphMenuHandler { video ->
         buildList {
-            add(com.aritxonly.teak.common.navigation.TeakMorphMenuItem("删除", danger = true) {
+            add(com.aritxonly.teakui.navigation.TeakMorphMenuItem("删除", danger = true) {
                 runtime.sheetAction("delete", video)
             })
             if (allowTransfer) {
-                add(com.aritxonly.teak.common.navigation.TeakMorphMenuItem("移动到收藏夹") {
+                add(com.aritxonly.teakui.navigation.TeakMorphMenuItem("移动到收藏夹") {
                     runtime.sheetAction("move", video)
                 })
-                add(com.aritxonly.teak.common.navigation.TeakMorphMenuItem("复制到收藏夹") {
+                add(com.aritxonly.teakui.navigation.TeakMorphMenuItem("复制到收藏夹") {
                     runtime.sheetAction("copy", video)
                 })
             }

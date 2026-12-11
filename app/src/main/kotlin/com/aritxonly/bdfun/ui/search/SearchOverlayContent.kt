@@ -13,9 +13,9 @@ import com.aritxonly.bdfun.data.SearchUser
 import com.aritxonly.bdfun.feature.search.application.SearchHistoryEditStateHolder
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.data.VideoItem
-import com.aritxonly.teak.common.search.teakSearchForeground
-import com.aritxonly.teak.common.chrome.LocalTeakPageScrollState
-import com.aritxonly.teak.common.chrome.rememberTeakPageScrollState
+import com.aritxonly.teakui.search.teakSearchForeground
+import com.aritxonly.teakui.chrome.LocalTeakPageScrollState
+import com.aritxonly.teakui.chrome.rememberTeakPageScrollState
 
 internal data class SearchLandingEntry(val resetKey: Int = 0, val retainedSubmitted: String? = null)
 

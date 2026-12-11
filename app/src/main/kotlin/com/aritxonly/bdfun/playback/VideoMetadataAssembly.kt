@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.bdfun.openInAppWebPage
 
 import androidx.compose.runtime.Composable
@@ -10,7 +11,6 @@ import coil.compose.AsyncImage
 import com.aritxonly.bdfun.BrandPink
 import com.aritxonly.bdfun.navigateToVideoByBvid
 import com.aritxonly.bdfun.navigateToSpace
-import com.aritxonly.teak.common.icons.LucideIcons
 
 internal class VideoMetadataAssembly(val appearance: VideoMetadataAppearance, val slots: VideoMetadataSlots)
 
@@ -18,12 +18,13 @@ internal class VideoMetadataAssembly(val appearance: VideoMetadataAppearance, va
 @Composable
 internal fun rememberVideoMetadataAssembly(): VideoMetadataAssembly {
     val context = LocalContext.current
-    val icons = remember {
+    val glyphs = teakIcons.drawables
+    val icons = remember(glyphs) {
         VideoActionIcons(
-            like = TeakIcon.like(true),
-            dislike = TeakIcon.dislike(true),
-            coin = TeakIcon.Coin,
-            favorite = LucideIcons.StarFilled,
+            like = glyphs.like(true),
+            dislike = glyphs.dislike(true),
+            coin = glyphs.CoinsFilled,
+            favorite = glyphs.StarFilled,
             share = TeakIcon.Share,
         )
     }

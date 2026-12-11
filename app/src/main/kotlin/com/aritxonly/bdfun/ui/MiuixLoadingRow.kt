@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.aritxonly.teak.common.chrome.TeakLoadingRow
+import com.aritxonly.teakui.chrome.TeakLoadingRow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 

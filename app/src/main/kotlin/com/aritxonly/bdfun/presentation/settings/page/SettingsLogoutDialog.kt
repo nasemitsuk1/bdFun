@@ -3,8 +3,8 @@ package com.aritxonly.bdfun.ui
 import androidx.compose.runtime.*
 import androidx.compose.material3.Text
 import com.aritxonly.bdfun.feature.settings.application.SettingsBrowserStateHolder
-import com.aritxonly.teak.common.modal.AlertDialog
-import com.aritxonly.teak.common.modal.TextButton
+import com.aritxonly.teakui.modal.AlertDialog
+import com.aritxonly.teakui.modal.TextButton
 
 @Composable
 internal fun SettingsLogoutDialog(browser: SettingsBrowserStateHolder, onLogout: () -> Unit) {

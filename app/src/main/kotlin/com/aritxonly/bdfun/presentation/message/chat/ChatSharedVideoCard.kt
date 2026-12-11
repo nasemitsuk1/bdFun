@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.teakui.teakContainerShape
 import com.aritxonly.bdfun.navigateToVideo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,7 +27,7 @@ internal fun ChatSharedVideoCard(info: SharedVideoInfo) {
     Column(
         modifier = Modifier
             .width(240.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(teakContainerShape(14.dp))
             .background(colors.surfaceContainerHigh)
             .clickable(interactionSource = null, indication = null) {
                 navigateToVideo(

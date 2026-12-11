@@ -17,8 +17,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.core.model.user.RelationUser
 import com.aritxonly.bdfun.ui.*
-import com.aritxonly.teak.common.chrome.*
-import top.yukonga.miuix.kmp.basic.Button
+import com.aritxonly.teakui.chrome.*
+import com.aritxonly.teakui.material.TeakSlotButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -42,7 +42,7 @@ internal fun RelationUserRow(user: RelationUser, busy: Boolean, showAction: Bool
                     fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (showAction) Button(onClick = onFollow, enabled = !busy, minWidth = 76.dp, minHeight = 38.dp,
+        if (showAction) TeakSlotButton(onClick = onFollow, enabled = !busy, minWidth = 76.dp, minHeight = 38.dp,
             cornerRadius = 24.dp, insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             colors = if (user.followed || user.attribute == null) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColorsPrimary()) {
             Text(when { busy -> "处理中"; user.attribute == null -> "重试状态"; user.attribute == 6 -> "已互关";

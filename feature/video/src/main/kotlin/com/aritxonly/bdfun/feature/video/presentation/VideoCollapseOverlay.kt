@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.player.PlayGlyph
+import com.aritxonly.bdfun.design.PlayGlyph
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

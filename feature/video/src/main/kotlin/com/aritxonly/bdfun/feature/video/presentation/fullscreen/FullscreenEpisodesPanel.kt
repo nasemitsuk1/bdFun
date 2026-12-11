@@ -1,10 +1,13 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.core.common.formatDuration
+import com.aritxonly.teakui.icons.AppGlyph
+import com.aritxonly.teakui.icons.LucideIcons
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,29 +40,27 @@ internal fun EpisodesPanel(
     accentColor: Color,
 ) {
 
-    PanelCard(title = "选集") {
+    PanelCard(title = "选集", edgeToEdgeContent = true) {
         Text(
             text = if (info.pages.size <= 1) "当前视频为单集" else "共 ${info.pages.size} 集",
             color = Color.White.copy(alpha = 0.5f),
             fontSize = 11.sp,
+            modifier = Modifier.padding(
+                start = PanelContentHorizontalInset,
+                end = PanelContentHorizontalInset,
+                top = PanelContentVerticalInset,
+            ),
         )
         Spacer(Modifier.height(8.dp))
-        val listState = rememberLazyListState()
-        val currentIndex = info.pages.indexOfFirst { it.cid == info.currentCid }
-        // 打开面板时把当前集摆在正中：先滚到它，等布局出来再回退半个视口。
-        LaunchedEffect(currentIndex, info.pages.size) {
-            if (currentIndex < 0) return@LaunchedEffect
-            listState.scrollToItem(currentIndex)
-            val layout = snapshotFlow { listState.layoutInfo }
-                .first { it.visibleItemsInfo.isNotEmpty() }
-            val item = layout.visibleItemsInfo.firstOrNull { it.index == currentIndex }
-                ?: layout.visibleItemsInfo.first()
-            val offset = ((layout.viewportSize.height - item.size) / 2).coerceAtLeast(0)
-            if (offset > 0) listState.scrollToItem(currentIndex, -offset)
-        }
+        val listState = rememberEpisodeListState(info.pages.indexOfFirst { it.cid == info.currentCid }, info.pages.size)
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(
+                start = PanelContentHorizontalInset,
+                end = PanelContentHorizontalInset,
+                bottom = PanelContentVerticalInset,
+            ),
         ) {
             itemsIndexed(
                 items = info.pages,
@@ -101,10 +103,26 @@ internal fun EpisodesPanel(
                         )
                     }
                     if (active) {
-                        Text("播放中", color = accentColor, fontSize = 10.sp)
+                        AppGlyph(LucideIcons.CirclePlay, accentColor, size = 16.dp, contentDescription = "播放中")
                     }
                 }
             }
         }
     }
+}
+
+/** 打开面板时将当前集滚到原来的视口中心。 */
+@Composable
+private fun rememberEpisodeListState(currentIndex: Int, episodeCount: Int): LazyListState {
+    val state = rememberLazyListState()
+    LaunchedEffect(currentIndex, episodeCount) {
+        if (currentIndex < 0) return@LaunchedEffect
+        state.scrollToItem(currentIndex)
+        val layout = snapshotFlow { state.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
+        val item = layout.visibleItemsInfo.firstOrNull { it.index == currentIndex } ?: layout.visibleItemsInfo.first()
+        val contentHeight = layout.viewportSize.height - layout.afterContentPadding
+        val offset = ((contentHeight - item.size) / 2).coerceAtLeast(0)
+        if (offset > 0) state.scrollToItem(currentIndex, -offset)
+    }
+    return state
 }

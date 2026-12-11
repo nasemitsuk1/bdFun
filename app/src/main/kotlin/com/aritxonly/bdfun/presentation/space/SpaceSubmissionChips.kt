@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.navigation.TeakChip
-import com.aritxonly.teak.common.navigation.TeakSlidingChipRow
+import com.aritxonly.teakui.navigation.TeakChip
+import com.aritxonly.teakui.navigation.TeakSlidingChipRow
 
 /**
  * 投稿页的筛选标签：视频 / 图文 / 各合集 / 合集与系列。

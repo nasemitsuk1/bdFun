@@ -3,7 +3,7 @@ package com.aritxonly.bdfun.ui
 import androidx.compose.ui.geometry.Rect
 import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.aritxonly.bdfun.core.model.video.VideoItem
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
 
 internal data class FeedCardActions(
     val onOpen: () -> Unit,

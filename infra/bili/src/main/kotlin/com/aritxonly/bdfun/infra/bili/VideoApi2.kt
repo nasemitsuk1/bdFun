@@ -178,3 +178,10 @@ internal fun BiliApiContext.parsePlayInfo(
     val cdn = cdnServiceById(cdnService)
     return mapPlayInfo(readPlayInfo(data), durationSec, codecPreference) { url, backups -> cdn.rewrite(url, backups) }
 }
+
+internal suspend fun BiliApiContext.chapters(aid: Long, cid: Long): List<com.aritxonly.bdfun.core.model.video.VideoChapter> = withContext(Dispatchers.IO) {
+    cancellableCatching {
+        val data = dataRequest("/x/player/v2", mapOf("aid" to aid.toString(), "cid" to cid.toString()))
+        com.aritxonly.bdfun.infra.bili.mapper.mapVideoChapters(data)
+    }.getOrDefault(emptyList())
+}

@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -28,18 +29,14 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.icons.AppGlyph
+import com.aritxonly.teakui.icons.AppGlyph
 import com.kyant.shapes.Capsule
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.CheckboxDefaults
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.*
-import top.yukonga.miuix.kmp.icon.extended.*
+import com.aritxonly.teakui.settings.TeakCheckbox
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun SearchSuggestGlyph() {
-    AppGlyph(MiuixIcons.Regular.Search, MiuixTheme.colorScheme.onBackgroundVariant, size = 16.dp)
+    AppGlyph(teakIcons.Search, MiuixTheme.colorScheme.onBackgroundVariant, size = 16.dp)
 }
 
 /** 历史胶囊最多展示的字数，超出部分用省略号。 */
@@ -95,13 +92,10 @@ internal fun HistoryPill(
         )
         if (showCheck) {
             // Miuix 原生勾选，压在胶囊右上角外沿。
-            Checkbox(
+            TeakCheckbox(
                 state = if (selected) ToggleableState.On else ToggleableState.Off,
                 onClick = null,
-                colors = CheckboxDefaults.checkboxColors(
-                    // 不再用纯白：取主题 onBackground 的淡色，浅色/深色下都比白块自然。
-                    uncheckedBackgroundColor = colors.onBackground.copy(alpha = 0.10f),
-                ),
+                uncheckedBackground = colors.onBackground.copy(alpha = 0.10f),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     // Miuix 的 Checkbox 内部用 requiredSize(26.dp) 固定了尺寸，外层 size 不生效；
@@ -134,8 +128,8 @@ internal fun SectionHeader(
     Row(
         modifier = Modifier.fillMaxWidth()
             .padding(
-                start = if (com.aritxonly.teak.common.theme.TeakUiStyle.isClassic) 16.dp else 0.dp,
-                end = if (com.aritxonly.teak.common.theme.TeakUiStyle.isClassic) 16.dp else 0.dp,
+                start = if (com.aritxonly.teakui.theme.TeakUiStyle.isClassic) 16.dp else 0.dp,
+                end = if (com.aritxonly.teakui.theme.TeakUiStyle.isClassic) 16.dp else 0.dp,
                 bottom = 10.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,

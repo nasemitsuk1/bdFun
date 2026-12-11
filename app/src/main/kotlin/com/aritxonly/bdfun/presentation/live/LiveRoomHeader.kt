@@ -1,6 +1,8 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.icons.teakBackIcon
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,11 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.core.model.live.LiveRoomInfo
-import com.aritxonly.teak.common.navigation.TeakMorphMenuAnchor
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.More
+import com.aritxonly.teakui.navigation.TeakMorphMenuAnchor
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
 
 @Composable
 internal fun LiveTopBar(
@@ -56,7 +55,7 @@ internal fun LiveTopBar(
         // 返回键：纯图标，不加玻璃底（压在画面上，白箭头 + 点击热区）
         Box(
             modifier = Modifier
-                .size(TeakChromeDefaults.TopBarButtonSize)
+                .size(TeakChromeDefaults.currentTopBarButtonSize)
                 .clip(CircleShape)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -66,10 +65,10 @@ internal fun LiveTopBar(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = MiuixIcons.Regular.ChevronBackward,
+                imageVector = teakBackIcon(),
                 contentDescription = "返回",
                 tint = Color.White,
-                modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
+                modifier = Modifier.size(TeakChromeDefaults.currentTopBarIconSize),
             )
         }
 
@@ -90,7 +89,7 @@ internal fun LiveTopBar(
         TeakMorphMenuAnchor(menuState) { onClick ->
             Box(
                 modifier = Modifier
-                    .size(TeakChromeDefaults.TopBarButtonSize)
+                    .size(TeakChromeDefaults.currentTopBarButtonSize)
                     .clip(CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -100,10 +99,10 @@ internal fun LiveTopBar(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Regular.More,
+                    imageVector = teakIcons.More,
                     contentDescription = "更多",
                     tint = Color.White,
-                    modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
+                    modifier = Modifier.size(TeakChromeDefaults.currentTopBarIconSize),
                 )
             }
         }

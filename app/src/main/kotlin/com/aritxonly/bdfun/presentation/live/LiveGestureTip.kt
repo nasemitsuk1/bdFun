@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.icons.LevelGlyph
+import com.aritxonly.bdfun.design.LevelGlyph
 
 @Composable
 internal fun LiveGestureIconTip(

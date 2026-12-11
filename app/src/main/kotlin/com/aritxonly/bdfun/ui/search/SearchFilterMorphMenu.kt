@@ -13,8 +13,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.domain.SearchFilterState
-import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.navigation.TeakMorphMenuHost
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
 
 /**
  * 收起后宿主交给 Miuix 的退场回调释放，不再按毫秒猜。

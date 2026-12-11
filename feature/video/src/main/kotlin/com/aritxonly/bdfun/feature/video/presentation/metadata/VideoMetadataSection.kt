@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.chrome.rememberManualProgress
+import com.aritxonly.teakui.chrome.rememberManualProgress
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -72,7 +72,7 @@ fun VideoMetadataSection(
             Modifier.fillMaxWidth().height(areaHeight),
             contentAlignment = androidx.compose.ui.Alignment.Center,
         ) {
-            com.aritxonly.teak.common.chrome.TeakLoadingIndicator(label = "正在加载…")
+            com.aritxonly.teakui.chrome.TeakLoadingIndicator(label = "正在加载…")
         }
         return
     }

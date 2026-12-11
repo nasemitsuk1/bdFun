@@ -36,7 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.R
-import com.aritxonly.teak.common.settings.TeakSettingsPage
+import com.aritxonly.teakui.settings.TeakSettingsPage
 import com.kyant.shapes.Capsule
 import kotlin.math.abs
 import kotlinx.coroutines.launch

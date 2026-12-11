@@ -75,10 +75,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.videoScreenTail(
     val currentCid = content.selection.cid
     val error = content.read.error?.messageOr("加载失败")
     val related = content.read.related
+    val subscription = if (detail != null && detail.ugcSeasonId > 0L && !detail.isPgc && content.read.localItems.isEmpty()) {
+        VideoCollectionSubscription(content.interaction.seasonFav == true,
+            !content.interaction.seasonFavBusy && (!content.loggedIn || content.interaction.seasonFav != null),
+            actions.onToggleSeasonFavorite)
+    } else null
     videoLocalCollection(content.read.localItems, content.read.localTitle, detail, metaReady, tailSlots, maxSheetHeight, actions.onRelated)
     videoDetailTail(detail, metaReady, currentCid, error, related,
         textColor, actions.onPage,
-        onRelated = actions.onRelated, slots = tailSlots, maxSheetHeight = maxSheetHeight)
+        onRelated = actions.onRelated, slots = tailSlots, maxSheetHeight = maxSheetHeight, subscription = subscription)
 }
 
 @Composable

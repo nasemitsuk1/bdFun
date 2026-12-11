@@ -1,10 +1,12 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.teak.common.theme.TeakStyle
+import com.aritxonly.teakui.theme.TeakStyle
 
 import com.aritxonly.bdfun.navigateToVideo
 import androidx.compose.runtime.Composable
-import com.aritxonly.teak.common.navigation.TeakFloatingTabItem
+import com.aritxonly.teakui.LocalTeakThemeMode
+import com.aritxonly.teakui.ThemeMode
+import com.aritxonly.teakui.AdaptiveDockItem
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.ui.rememberTeakHaptics
 import kotlinx.coroutines.launch
@@ -18,37 +20,34 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainShellNavigation(set
     val destinations = shell.navigation.destinations
     val tabItems = shell.navigation.items
     val appScope = shell.navigation.scope
-    val selected = tabPagerState.currentPage
+    // 跨两页时 pager 还会经过中间页；松手的透镜应直接停在所选目的地。
+    val selected = if (LocalTeakThemeMode.current == ThemeMode.Origin) tabPagerState.targetPage else tabPagerState.currentPage
     val searchChrome = shell.chrome.search
     val wideNavigation = shell.backdrops.wideNavigation
     val haptics = rememberTeakHaptics()
-    val onBarItem: (TeakFloatingTabItem) -> Unit = { item ->
+    val selectBarItem: (AdaptiveDockItem, Boolean) -> Unit = select@{ item, fromTap ->
+        val index = destinations.indexOfFirst { it.key == item.key }.coerceAtLeast(0)
+        val alreadySelected = index == tabPagerState.settledPage &&
+            !tabPagerState.isScrollInProgress && !ui.tabTransitionInProgress
+        if (!fromTap && alreadySelected) return@select
         haptics.tap()
         // 切页时先收掉长按形变菜单：它挂在主壳采样树外，不会随首页一起离开，
         // 留着会停在新页面上，锚点也还是旧卡片的位置。
         homeFeed.dismissMenu()
         AppGraph.dynamicFeedStateFor(ui.dynamicTab).dismissMenu()
-        val index = destinations
-            .indexOfFirst { it.key == item.key }
-            .coerceAtLeast(0)
-        ui.dynamicTabRequested = item.key == "dynamics"
-        if (index == tabPagerState.settledPage && !tabPagerState.isScrollInProgress) {
+        ui.dynamicTabRequested = fromTap && item.key == "dynamics"
+        if (alreadySelected) {
             handleMainTabReselect(index, ui, shell, settings, appScope)
         } else {
-            // 主 tab 不能左右滑；点底栏切换仍保留横向滑动，但用先快后慢的缓动。
-            appScope.launch {
-                tabPagerState.animateScrollToPage(
-                    index,
-                    animationSpec = com.aritxonly.teak.common.navigation.TeakPageSwitchSpec(),
-                )
-            }
+            ui.animateTab(appScope, tabPagerState, index)
         }
     }
     MainBottomNavigation(
         settings, dark, wideNavigation, ui.showSearch, tabItems, destinations[selected].key,
-        onBarItem = onBarItem,
+        onBarItem = { selectBarItem(it, true) },
+        onBarDrag = { selectBarItem(it, false) },
         onSearch = {
-            haptics.tap()
+            haptics.searchTap()
             if (TeakStyle.fromStoredValue(settings.interfaceStyle).layout.hasBottomSearch ||
                 tabPagerState.settledPage != 0
             ) {
@@ -60,7 +59,12 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainShellNavigation(set
                 ui.searchSubmitted = null
             }
         },
-        onBottomSearch = { haptics.tap(); shell.bottom.open() },
+        onBottomSearch = {
+            if (!shell.bottom.showBottomSearch) {
+                haptics.searchTap()
+                shell.bottom.open()
+            }
+        },
         onOpenVideo = { navigateToVideo(context, it) },
     )
 

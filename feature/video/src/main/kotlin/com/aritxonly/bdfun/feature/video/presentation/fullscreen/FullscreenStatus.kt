@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -13,8 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.icons.LucideIcons
+import com.aritxonly.teakui.icons.AppGlyph
 import kotlinx.coroutines.delay
 
 @Composable
@@ -38,5 +38,5 @@ fun FullscreenStatusLine(modifier: Modifier = Modifier, alignStart: Boolean = fa
 
 @Composable
 fun ViewerGlyph(tint: Color = Color.White.copy(alpha = 0.86f)) {
-    AppGlyph(LucideIcons.Users, tint, size = 12.dp)
+    AppGlyph(teakIcons.drawables.Users, tint, size = 12.dp)
 }

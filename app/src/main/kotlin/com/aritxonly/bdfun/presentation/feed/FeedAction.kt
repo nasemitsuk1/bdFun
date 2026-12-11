@@ -18,7 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.navigation.rememberTeakReactionPress
+import com.aritxonly.teakui.navigation.rememberTeakReactionPress
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable

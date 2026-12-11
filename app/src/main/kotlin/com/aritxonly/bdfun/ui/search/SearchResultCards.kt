@@ -29,6 +29,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.state.ToggleableState
@@ -40,7 +41,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.data.SearchUser
 import com.aritxonly.bdfun.data.VideoItem
-import top.yukonga.miuix.kmp.basic.Checkbox
+import com.aritxonly.teakui.settings.TeakCheckbox
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -114,7 +115,7 @@ internal fun SearchResultRow(
     onLongPressRect: ((Rect) -> Unit)? = null,
     onMoreClick: ((Rect) -> Unit)? = null,
     /** 省略号形变菜单：每行独立锚点，点击后由页面决定菜单内容。 */
-    morphState: com.aritxonly.teak.common.navigation.TeakMorphMenuState? = null,
+    morphState: com.aritxonly.teakui.navigation.TeakMorphMenuState? = null,
     onMorphOpen: (() -> Unit)? = null,
     /** 批量管理：null 表示不显示勾选，true/false 表示已选/未选。 */
     selection: Boolean? = null,
@@ -152,21 +153,24 @@ internal fun SearchResultRow(
     ) {
         SearchVideoCover(video, coverWidth, coverHeight, coverOptions.onColor, coverOptions.history)
         Spacer(Modifier.width(10.dp))
-        // 高度只给下限：字号放大、两行标题时右列可撑高，UP 行不会被挤出容器裁掉。
-        SearchResultInfo(video, showDate, metaLabel, Modifier.weight(1f).heightIn(min = coverHeight), coverOptions.viewedAt)
-        if (onMoreClick != null || morph.state != null) {
-            // 和评论行末尾同款的 Miuix More 图标，挂在整行右下角。
-            VideoCardMoreButton(
-                onClick = { onMoreClick?.invoke(bounds.value) },
-                modifier = Modifier.align(Alignment.Bottom).padding(start = 2.dp),
-                morphState = morph.state,
-                onMorphTrigger = morph.open,
-                morphAutoOpen = false,
+        Box(Modifier.weight(1f).heightIn(min = coverHeight)) {
+            SearchResultInfo(
+                video, showDate, metaLabel, Modifier.fillMaxWidth().heightIn(min = coverHeight),
+                coverOptions.viewedAt, onMoreClick != null || morph.state != null,
             )
+            if (onMoreClick != null || morph.state != null) {
+                VideoCardMoreButton(
+                    onClick = { onMoreClick?.invoke(bounds.value) },
+                    modifier = Modifier.align(Alignment.BottomEnd),
+                    morphState = morph.state,
+                    onMorphTrigger = morph.open,
+                    morphAutoOpen = false,
+                )
+            }
         }
         // 批量管理勾选直接复用 Miuix 的 Checkbox（和选收藏夹的面板同款）。
         if (selection != null) {
-            Checkbox(
+            TeakCheckbox(
                 state = if (selection) ToggleableState.On else ToggleableState.Off,
                 onClick = null,
                 modifier = Modifier
@@ -178,54 +182,7 @@ internal fun SearchResultRow(
     }
 }
 
-/** 播放/弹幕/发布时间；历史记录（viewedAt > 0）只显示观看时间。 */
-@Composable
-private fun SearchResultMetrics(video: VideoItem, showDate: Boolean, viewedAt: Long) {
-    val colors = MiuixTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 1.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (viewedAt > 0L) {
-            // 历史记录只保留观看时间：播放量/弹幕数在这页没有参考价值，
-            // 也别和时间挤在同一行。
-            Text(
-                text = com.aritxonly.bdfun.core.common.formatViewedAt(viewedAt),
-                color = colors.onBackgroundVariant,
-                fontSize = 10.sp,
-                maxLines = 1,
-            )
-        } else {
-            MetricGlyph(play = true, color = colors.onBackgroundVariant, size = 11.dp)
-            Spacer(Modifier.width(2.dp))
-            Text(
-                text = formatCount(video.play),
-                color = colors.onBackgroundVariant,
-                fontSize = 10.sp,
-            )
-            Spacer(Modifier.width(6.dp))
-            MetricGlyph(play = false, color = colors.onBackgroundVariant, size = 11.dp)
-            Spacer(Modifier.width(2.dp))
-            Text(
-                text = formatCount(video.danmaku),
-                color = colors.onBackgroundVariant,
-                fontSize = 10.sp,
-            )
-            // 发布时间跟着播放量行一起排：不额外占一行，UP 行位置保持原样。
-            if (showDate && video.pubdate > 0L) {
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = formatDate(video.pubdate),
-                    color = colors.onBackgroundVariant,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
-/** 标题 + 播放/弹幕 + UP：右列高度不低于封面，标题与数据贴顶、UP 贴底。 */
+/** 标题、时间和底部作者信息。 */
 @Composable
 private fun SearchResultInfo(
     video: VideoItem,
@@ -233,10 +190,9 @@ private fun SearchResultInfo(
     metaLabel: String? = null,
     modifier: Modifier = Modifier,
     viewedAt: Long = 0L,
+    hasMore: Boolean = false,
 ) {
     val colors = MiuixTheme.colorScheme
-    // 只给下限而不是写死高度：字号放大或两行标题时右列能自己撑高，
-    // 剩余空白交给 SpaceBetween 全落在数据行与 UP 行之间，避免 UP 行被挤出容器裁掉。
     Column(modifier = modifier, verticalArrangement = Arrangement.SpaceBetween) {
         Column {
             Text(
@@ -244,32 +200,27 @@ private fun SearchResultInfo(
                 color = colors.onBackground,
                 fontSize = 13.sp,
                 lineHeight = 17.sp,
-                fontWeight = FontWeight.Normal,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(3.dp))
-            SearchResultMetrics(video, showDate, viewedAt)
+            val timestamp = if (viewedAt > 0L) viewedAt else video.pubdate
+            val label = metaLabel ?: if ((showDate || viewedAt > 0L) && timestamp > 0L)
+                if (viewedAt > 0L) com.aritxonly.bdfun.core.common.formatViewedAt(timestamp)
+                else com.aritxonly.bdfun.core.common.formatVideoPublishTime(timestamp) else ""
+            if (label.isNotBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(label, color = colors.onBackgroundVariant, fontSize = 10.sp, maxLines = 1)
+            }
         }
-        if (!metaLabel.isNullOrBlank()) {
-            // 个人主页投稿页：底部换成发布时间，不再显示 UP 名字。
-            Text(
-                text = metaLabel,
-                color = colors.onBackgroundVariant,
-                fontSize = 11.sp,
-                maxLines = 1,
-            )
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        if (metaLabel.isNullOrBlank() && video.ownerName.isNotBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(end = if (hasMore) 24.dp else 0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 UpBadge()
                 Spacer(Modifier.width(5.dp))
-                Text(
-                    text = video.ownerName,
-                    color = colors.onBackgroundVariant,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Text(video.ownerName, color = colors.onBackgroundVariant, fontSize = 11.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -304,9 +255,14 @@ internal fun SearchVideoCover(
                 }
             },
         )
-        if (historyProgress != null || video.duration > 0) {
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
+        )
+        GridCoverMetrics(if (historyProgress != null) video.copy(duration = 0) else video, reserveMeta = false, scale = 0.85f)
+        if (historyProgress != null) {
             Text(
-                text = historyProgress?.label ?: formatDuration(video.duration),
+                text = historyProgress.label,
                 color = Color.White,
                 fontSize = 10.sp,
                 lineHeight = 11.sp,
@@ -323,7 +279,7 @@ internal fun SearchVideoCover(
 }
 
 private class SearchRowMorph(
-    val state: com.aritxonly.teak.common.navigation.TeakMorphMenuState?,
+    val state: com.aritxonly.teakui.navigation.TeakMorphMenuState?,
     val open: (() -> Unit)?,
     val longPress: ((Rect) -> Unit)?,
 )
@@ -355,16 +311,16 @@ private fun Modifier.searchRowClicks(
 @Composable
 private fun rememberSearchRowMorph(
     video: com.aritxonly.bdfun.data.VideoItem,
-    state: com.aritxonly.teak.common.navigation.TeakMorphMenuState?,
+    state: com.aritxonly.teakui.navigation.TeakMorphMenuState?,
     open: (() -> Unit)?,
     longPress: ((Rect) -> Unit)?,
 ): SearchRowMorph {
     val local = LocalVideoCardMorphMenu.current
     val moreState = state ?: if (local != null) {
-        remember(video.bvid) { com.aritxonly.teak.common.navigation.TeakMorphMenuState() }
+        remember(video.bvid) { com.aritxonly.teakui.navigation.TeakMorphMenuState() }
     } else null
     val pointState = if (local != null && state == null) {
-        remember(video.bvid) { com.aritxonly.teak.common.navigation.TeakMorphMenuState() }
+        remember(video.bvid) { com.aritxonly.teakui.navigation.TeakMorphMenuState() }
     } else null
     val resolvedLongPress = longPress ?: if (local != null && pointState != null) {
         { rect: Rect -> local.show(video, pointState, Offset(rect.left, rect.top)) }

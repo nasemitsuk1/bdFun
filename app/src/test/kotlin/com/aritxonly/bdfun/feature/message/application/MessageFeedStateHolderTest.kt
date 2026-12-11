@@ -40,6 +40,7 @@ class MessageFeedStateHolderTest {
         override suspend fun followers(page: Int): Outcome<List<MessageItem>> { fanPage = page; return Outcome.Success(items) }
         override suspend fun follow(mid: Long, follow: Boolean): Outcome<Boolean> { gate?.await(); return followResult }
         override suspend fun dynamic(id: String) = Outcome.Success(null)
+        override suspend fun dynamicByAlbum(albumId: String) = Outcome.Success(null)
         override suspend fun delete(type: Int?, id: String): Outcome<Unit> { mutationGate?.await(); return mutation }
         override suspend fun notice(id: String, enabled: Boolean): Outcome<Unit> { mutationGate?.await(); return mutation }
     }

@@ -120,9 +120,9 @@ private fun MessageFeedItemDto.target(): MessageFeedTarget {
     val subjectId = (detail?.l("subject_id") ?: 0L)
         .takeIf { it > 0L }
         ?: item.l("subject_id")
-    val nativeUri = detail?.s("native_uri").orEmpty()
-        .ifBlank { detail?.s("uri").orEmpty() }
-        .ifBlank { item.s("native_uri").orEmpty() }
+    val links = listOf(detail?.s("native_uri"), detail?.s("uri"), item.s("native_uri"), item.s("uri"))
+        .filterNotNull().map(String::trim).filter(String::isNotEmpty)
+    val nativeUri = links.firstOrNull { !it.startsWith('?') } ?: links.firstOrNull().orEmpty()
     // 消息接口最可靠的是 native_uri：bilibili://video/{aid}/?comment_root_id=..&comment_secondary_id=..
     // 之前只看 bvid / subject_id，回复消息里这两项经常为空或是别的东西，导致跳过去是空的。
     val uriAid = uriAidPatterns.firstNotNullOfOrNull { pattern ->

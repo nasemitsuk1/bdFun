@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.feature.library.presentation
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,15 +18,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.modal.MiuixBottomSheet
-import top.yukonga.miuix.kmp.basic.Button
+import com.aritxonly.teakui.modal.MiuixBottomSheet
+import com.aritxonly.teakui.material.TeakSlotButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Checkbox
+import com.aritxonly.teakui.settings.TeakCheckbox
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Folder
+import com.aritxonly.teakui.TeakIconButton
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -73,10 +71,10 @@ internal fun FavoriteFolderSheet(
         show = show, title = displayed.title, onDismissRequest = onDismiss, allowDismiss = !busy,
         maxBodyHeight = maxBodyHeight,
         startAction = {
-            IconButton(onClick = onDismiss, enabled = !busy) { Icon(MiuixIcons.Regular.Close, "关闭") }
+            TeakIconButton(onClick = onDismiss, enabled = !busy) { Icon(teakIcons.Close, "关闭") }
         },
         bottomBar = {
-            Button(onClick = onConfirm ?: onDismiss, enabled = !busy,
+            TeakSlotButton(onClick = onConfirm ?: onDismiss, enabled = !busy,
                 colors = ButtonDefaults.buttonColorsPrimary(), cornerRadius = 20.dp,
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
                 Text(if (busy) "正在保存…" else "完成", color = MiuixTheme.colorScheme.onPrimary)
@@ -121,13 +119,13 @@ private fun FolderRow(folder: FavoriteFolderOption, pending: Boolean, enabled: B
     Row(Modifier.fillMaxWidth().squircleSurface(colors.surface.copy(alpha = 0.65f), 24.dp)
         .then(input).heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(MiuixIcons.Regular.Folder, null, Modifier.size(24.dp), tint = if (selected) colors.primary else colors.onSurfaceVariantSummary)
+        Icon(teakIcons.Folder, null, Modifier.size(24.dp), tint = if (selected) colors.primary else colors.onSurfaceVariantSummary)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(folder.title, color = colors.onSurfaceContainer, fontWeight = FontWeight.Medium,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(if (pending) "正在保存…" else "${folder.count} 个内容", fontSize = 12.sp, color = colors.onSurfaceVariantSummary)
         }
-        if (folder.selected != null) Checkbox(
+        if (folder.selected != null) TeakCheckbox(
             state = if (selected) ToggleableState.On else ToggleableState.Off,
             onClick = null, enabled = enabled, modifier = Modifier.clearAndSetSemantics {},
         )
@@ -138,7 +136,7 @@ private fun FolderRow(folder: FavoriteFolderOption, pending: Boolean, enabled: B
 private fun FolderPlaceholder(message: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Icon(MiuixIcons.Regular.Folder, null, Modifier.size(40.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+        Icon(teakIcons.Folder, null, Modifier.size(40.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         Text(message, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
     }
 }

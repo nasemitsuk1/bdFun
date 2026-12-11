@@ -9,13 +9,15 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.aritxonly.bdfun.core.model.user.UserProfile
 import kotlinx.coroutines.launch
 
@@ -24,8 +26,11 @@ import androidx.compose.runtime.DisposableEffect
 import com.aritxonly.bdfun.feature.login.application.QrLoginStateHolder
 
 @Composable
-internal fun LoginScreen(controller: QrLoginStateHolder, onBack: () -> Unit, onSuccess: (UserProfile?) -> Unit) {
+internal fun LoginScreen(
+    controller: QrLoginStateHolder, onBack: () -> Unit, onSuccess: (UserProfile?) -> Unit, onWebLogin: () -> Unit,
+) {
     val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state by controller.state.collectAsState()
     // 二维码编码 + 480×480 像素遍历放到后台，别卡登录页首帧。
     var bitmap by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Bitmap?>(null) }
@@ -39,9 +44,13 @@ internal fun LoginScreen(controller: QrLoginStateHolder, onBack: () -> Unit, onS
     DisposableEffect(controller) { onDispose { controller.close() } }
     BackHandler(onBack = onBack)
     LaunchedEffect(controller) { controller.generate() }
-    LaunchedEffect(controller, state.qr?.key) {
-        state.qr?.key?.let { key -> controller.poll(key)?.let { onSuccess(it.profile) } }
+    LaunchedEffect(controller, state.qr?.key, lifecycle) {
+        val key = state.qr?.key ?: return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            controller.poll(key)?.let { onSuccess(it.profile) }
+        }
     }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -49,13 +58,22 @@ internal fun LoginScreen(controller: QrLoginStateHolder, onBack: () -> Unit, onS
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        LoginHeader()
-        LoginQrCard(bitmap, state.loading) { saveLoginQr(context, bitmap, scope) }
-        OfficialAppLoginButton(enabled = controller.officialAppLoginLink() != null) {
-            controller.officialAppLoginLink()?.let { openOfficialAppLogin(context, it) }
-                ?: context.showToast("请先刷新并获取有效二维码")
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().weight(1f)) {
+            TeakSegmentedBar(listOf("扫码登录", "跳转登录", "账号登录"), tab, { selected ->
+                if (selected == 2) onWebLogin() else tab = selected
+            }, modifier = Modifier.align(Alignment.TopCenter).padding(top = 48.dp), itemWidth = 90.dp)
+            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (tab == 0) {
+                    LoginQrCard(bitmap, state.loading) { saveLoginQr(context, bitmap, scope) }
+                } else {
+                    val officialLink = controller.officialAppLoginLink()
+                    LoginActionButton("跳转哔哩哔哩登录", enabled = officialLink != null) {
+                        officialLink?.let { openOfficialAppLogin(context, it) }
+                    }
+                }
+                if (state.expired) LoginStatus(state) { scope.launch { controller.generate() } }
+            }
         }
-        LoginStatus(state) { scope.launch { controller.generate() } }
     }
 }
 private fun saveLoginQr(

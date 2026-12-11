@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -22,8 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.BrandPink
 import com.aritxonly.bdfun.feature.video.application.FullscreenDanmakuComposerStateHolder
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.icons.LucideIcons
+import com.aritxonly.teakui.icons.AppGlyph
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -85,7 +85,7 @@ fun DanmakuInputBar(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
                 Box(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null,
                     enabled = state.text.isNotBlank() && !state.sending) { submit() }.padding(8.dp),
                     contentAlignment = Alignment.CenterEnd) {
-                    AppGlyph(LucideIcons.SendHorizontalFilled, size = 20.dp,
+                    AppGlyph(teakIcons.drawables.SendHorizontalFilled, size = 20.dp,
                         tint = if (state.text.isBlank() || state.sending) colors.onBackgroundVariant else BrandPink)
                 }
             }

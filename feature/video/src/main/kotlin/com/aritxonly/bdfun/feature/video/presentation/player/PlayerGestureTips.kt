@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.application.PlaybackController
-import com.aritxonly.teak.common.icons.LevelGlyph
+import com.aritxonly.bdfun.design.LevelGlyph
 import com.kyant.shapes.Capsule
 
 @Composable

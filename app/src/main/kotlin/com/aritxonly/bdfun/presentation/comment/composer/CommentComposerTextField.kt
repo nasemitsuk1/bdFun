@@ -82,7 +82,7 @@ internal fun CommentComposerTextField(content: CommentComposerContent, actions: 
                             Text(
                                 text = placeholderText,
                                 color = if (expanded) colors.onBackgroundVariant
-                                else if (com.aritxonly.teak.common.theme.LocalTeakControlEmphasis.current) {
+                                else if (com.aritxonly.teakui.theme.LocalTeakControlEmphasis.current) {
                                     colors.onBackground.copy(alpha = 0.78f)
                                 } else colors.onBackgroundVariant,
                                 // 和输入态使用同一套字体度量，避免一输入文字就像换了个更细的输入框。

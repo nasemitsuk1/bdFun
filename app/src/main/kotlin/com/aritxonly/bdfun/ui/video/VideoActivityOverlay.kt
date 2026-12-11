@@ -9,7 +9,7 @@ internal fun BoxScope.VideoActivityOverlay(
     pager: androidx.compose.foundation.pager.PagerState, scope: kotlinx.coroutines.CoroutineScope,
 ) {
     androidx.compose.runtime.CompositionLocalProvider(
-        com.aritxonly.teak.common.theme.LocalTeakControlEmphasis provides true,
+        com.aritxonly.teakui.theme.LocalTeakControlEmphasis provides true,
     ) {
     VideoPageOverlay(layout, ui, pager, LocalVideoPageState.current, VideoPageOverlaySlots(
         // Tab 和返回键、弹幕控件用同一份页面底片；不再单独换成「播放器以下」那份，
@@ -19,8 +19,8 @@ internal fun BoxScope.VideoActivityOverlay(
         thread = { CommentThreadOverlaySlot() },
         inputBar = { onDismiss, modifier -> DanmakuInputBar(onDismiss = onDismiss, modifier = modifier) },
         menu = {
-            com.aritxonly.teak.common.navigation.LocalTeakMorphMenu.current?.let {
-                com.aritxonly.teak.common.navigation.TeakMorphMenuOverlay(it)
+            com.aritxonly.teakui.navigation.LocalTeakMorphMenu.current?.let {
+                com.aritxonly.teakui.navigation.TeakMorphMenuOverlay(it)
             }
         },
     ))

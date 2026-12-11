@@ -44,8 +44,8 @@ import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.ui.FullscreenSeekBar
 import com.aritxonly.bdfun.ui.TeakIcon
 import com.aritxonly.bdfun.ui.formatPlayTime
-import com.aritxonly.teak.common.player.PauseGlyph
-import com.aritxonly.teak.common.player.PlayGlyph
+import com.aritxonly.bdfun.design.PauseGlyph
+import com.aritxonly.bdfun.design.PlayGlyph
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import java.io.File
@@ -86,7 +86,7 @@ internal fun BoxScope.LocalPlayerTopBar(
             modifier = Modifier.weight(1f),
         )
         LocalBarAction(if (ui.fillZoom) "铺满" else "适应") { ui.fillZoom = !ui.fillZoom; ui.interactTick++ }
-        LocalBarAction(if (speed == 1.0f) "倍速" else "${speed}x", ui::cycleSpeed)
+        LocalBarAction(if (speed == 1.0f) "倍�? else "${speed}x", ui::cycleSpeed)
         if (hasPlaylist) LocalBarAction("列表", onOpenPlaylist)
     }
 }

@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
@@ -29,8 +30,10 @@ jobs:
         run: |
           set +o pipefail
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.2' 'build-tools;37.0.0'
-      - name: Prepare pinned Miuix source
-        run: python3 tools/setup-miuix.py
+      - name: Prepare pinned UI sources
+        run: |
+          python3 tools/setup-adaptive-teakui.py
+          python3 tools/setup-miuix.py
       - name: Prepare pinned Robolectric SDK
         # 先走 Gradle 解析与缓存，测试 JVM 不再临时访问 repo1.maven.org。
         run: bash ./gradlew :infra:playback:prepareRobolectricTestSdk :danmaku-engine:prepareRobolectricTestSdk --no-parallel --max-workers=2
@@ -38,8 +41,8 @@ jobs:
         run: bash ./gradlew checkLayering :app:lintDebug :app:assembleDebug :app:assembleRelease --no-parallel --max-workers=2
       - name: Verify forbidden production dependency is rejected
         run: bash tools/check-module-graph-negative.sh --no-parallel --max-workers=2
-      - name: Run core policies
-        run: bash ./gradlew :core:domain:test :core:application:test --no-parallel --max-workers=2
+      - name: Run core policies and Segment compiler tests
+        run: bash ./gradlew :core:domain:test :core:application:test :adaptive-teakui:segment-compiler:test --no-parallel --max-workers=2
       - name: Run Media3 construction regression tests
         run: bash ./gradlew :infra:playback:testDebugUnitTest --no-parallel --max-workers=2
       - name: Run video state regression tests

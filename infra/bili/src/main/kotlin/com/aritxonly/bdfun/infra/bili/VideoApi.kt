@@ -258,22 +258,24 @@ internal suspend fun BiliApiContext.danmakuXml(cid: Long): List<DanmakuItem> = w
  * 只在视频页进入时请求一次，结果缓存在内存里，不参与每帧逻辑。
  */
 
-internal suspend fun BiliApiContext.sponsorSegments(bvid: String): List<SponsorSegment> = withContext(Dispatchers.IO) {
-    if (bvid.isBlank()) return@withContext emptyList()
-    sponsorSegments.get(bvid)?.let { return@withContext it }
+internal suspend fun BiliApiContext.sponsorSegments(bvid: String, cid: Long): List<SponsorSegment> = withContext(Dispatchers.IO) {
+    if (bvid.isBlank() || cid <= 0) return@withContext emptyList()
+    val cacheKey = "$bvid:$cid"
+    sponsorSegments.get(cacheKey)?.let { return@withContext it }
     val result = cancellableCatching {
         val request = Request.Builder()
-            .url("https://bsb.mugendaimewtype.com/api/skipSegments?videoID=$bvid")
+            .url("https://bsb.prts.cc/api/skipSegments?videoID=$bvid")
             .header("User-Agent", UA)
             .get()
             .build()
         val text = http.await(request).use { response ->
-            if (!response.isSuccessful) return@cancellableCatching emptyList()
+            if (response.code == 404) return@cancellableCatching emptyList()
+            if (!response.isSuccessful) error("空降助手请求失败: ${response.code}")
             response.body?.string().orEmpty()
         }
-        mapSponsorSegments(text)
-    }.getOrDefault(emptyList())
-    sponsorSegments.put(bvid, result)
+        mapSponsorSegments(text, cid)
+    }.getOrNull() ?: return@withContext emptyList()
+    sponsorSegments.put(cacheKey, result)
     result
 }
 

@@ -19,10 +19,10 @@ import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.common.messageOr
 import com.aritxonly.bdfun.core.model.video.VideoItem
-import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.navigation.TeakMorphMenuHost
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import com.aritxonly.teakui.TeakMenuItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -31,7 +31,7 @@ import top.yukonga.miuix.kmp.basic.Text
  * 否则玻璃会采样到包含自己的那一帧，RenderThread 递归直接闪退。
  */
 @Composable
-fun HomeVideoMorphHost(state: HomeFeedState, onMessage: (String) -> Unit) {
+fun HomeVideoMorphHost(state: HomeFeedState, onOpenWeb: (String) -> Unit, onMessage: (String) -> Unit) {
     var activeState by remember { mutableStateOf<TeakMorphMenuState?>(null) }
     var lastVideo by remember { mutableStateOf<VideoItem?>(null) }
     LaunchedEffect(state.menuState, state.menuVideo) {
@@ -86,7 +86,7 @@ fun HomeVideoMorphHost(state: HomeFeedState, onMessage: (String) -> Unit) {
         }
     }
     TeakMorphMenuHost(menuState, onDismiss = clearMenu, minWidth = 220.dp, maxWidth = 300.dp) { _ ->
-        HomeVideoMenuContent(video, busy, context, perform, closeThen, onMessage)
+        HomeVideoMenuContent(video, busy, context, perform, closeThen, onOpenWeb, onMessage)
     }
 }
 
@@ -97,10 +97,11 @@ private fun HomeVideoMenuContent(
     context: android.content.Context,
     perform: (HomeVideoAction) -> Unit,
     closeThen: (suspend () -> Unit) -> Unit,
+    onOpenWeb: (String) -> Unit,
     onMessage: (String) -> Unit,
 ) {
     // 首行 BV 号：点一下复制；第二行是发布日期，只读。
-    GlassPopupItem(
+    TeakMenuItem(
         text = video?.bvid.orEmpty(),
         enabled = video != null,
         onClick = {
@@ -114,30 +115,30 @@ private fun HomeVideoMenuContent(
         },
     )
     // 作为正常菜单项出现，不是夹在中间的小字。
-    GlassPopupItem(
+    TeakMenuItem(
         text = "发布于 ${homePublishDate(video?.pubdate ?: 0L)}",
         enabled = true,
         onClick = { closeThen { } },
     )
-    GlassPopupItem(
+    TeakMenuItem(
         text = "添加至稍后再看",
         enabled = !busy,
         onClick = { perform(HomeVideoAction.WatchLater) },
     )
-    GlassPopupItem(
+    TeakMenuItem(
         text = "不感兴趣",
         enabled = !busy,
         // 和「拉黑」一样用警示红：这是会减少推荐的负反馈动作。
         contentColor = Color(0xFFE5484D),
         onClick = { perform(HomeVideoAction.HideVideo) },
     )
-    GlassPopupItem(
+    TeakMenuItem(
         text = "拉黑 ${video?.ownerName.orEmpty()}",
         enabled = !busy && (video?.ownerMid ?: 0L) > 0,
         contentColor = Color(0xFFE5484D),
         onClick = { perform(HomeVideoAction.BlockCreator) },
     )
-    GlassPopupItem(
+    TeakMenuItem(
         text = "举报",
         enabled = (video?.aid ?: 0L) > 0,
         contentColor = Color(0xFFE5484D),
@@ -145,8 +146,7 @@ private fun HomeVideoMenuContent(
             closeThen {
                 val aid = video?.aid ?: 0L
                 runCatching {
-                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://www.bilibili.com/appeal/?avid=$aid")))
+                    onOpenWeb("https://www.bilibili.com/appeal/?avid=$aid")
                 }.onFailure { onMessage("无法打开举报页面") }
             }
         },
@@ -157,10 +157,7 @@ private fun HomeVideoMenuContent(
 private fun homePublishDate(seconds: Long): String {
     if (seconds <= 0L) return "未知"
     return runCatching {
-        java.time.Instant.ofEpochSecond(seconds)
-            .atZone(java.time.ZoneId.systemDefault())
-            .toLocalDate()
-            .toString()
+        com.aritxonly.bdfun.core.common.formatDate(seconds)
     }.getOrDefault("未知")
 }
 

@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,10 +19,9 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.settings.TeakSettingsCard
-import com.aritxonly.teak.common.settings.TeakSettingsPage
+import com.aritxonly.teakui.settings.TeakSettingsCard
+import com.aritxonly.teakui.settings.TeakSettingsPage
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
 
 private data class CreditProject(
     val name: String,
@@ -87,7 +87,7 @@ private fun CreditRow(project: CreditProject, onClick: () -> Unit) {
         onClick = onClick,
         endActions = {
             top.yukonga.miuix.kmp.basic.Icon(
-                imageVector = top.yukonga.miuix.kmp.icon.MiuixIcons.Basic.ArrowRight,
+                imageVector = teakIcons.ArrowRight,
                 contentDescription = null,
                 tint = colors.onSurfaceVariantActions,
                 modifier = Modifier.size(width = 10.dp, height = 16.dp),

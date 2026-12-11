@@ -1,11 +1,9 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.icons.ResourceGlyph
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.icons.ResourceGlyph
 
 import com.aritxonly.bdfun.navigateToMessageFeed
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Messages
-import top.yukonga.miuix.kmp.icon.extended.Promotions
 import com.aritxonly.bdfun.feature.message.application.replyAndMentionUnread
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,14 +23,14 @@ internal fun MessageShortcutGroup(unread: Map<String, Int>, events: MessageScree
     val colors = MiuixTheme.colorScheme
     val navigation = LocalMessageNavigation.current
     val context = LocalContext.current
-    val classic = com.aritxonly.teak.common.theme.TeakUiStyle.isClassic
+    val classic = com.aritxonly.teakui.theme.TeakUiStyle.isClassic
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = if (classic) 6.dp else 18.dp)
             .clip(
                 if (classic) androidx.compose.ui.graphics.RectangleShape
-                else com.aritxonly.teak.common.chrome.TeakContinuousCornerShape(22.dp),
+                else com.aritxonly.teakui.chrome.TeakContinuousCornerShape(22.dp),
             )
             .background(colors.surfaceContainer)
             .padding(vertical = 10.dp),
@@ -43,17 +41,17 @@ internal fun MessageShortcutGroup(unread: Map<String, Int>, events: MessageScree
             modifier = Modifier.weight(1f),
             onClick = events.onOpenReplies,
             unread = unread.replyAndMentionUnread(),
-        ) { androidx.compose.material3.Icon(MiuixIcons.Regular.Messages, null, Modifier.size(ShortcutGlyphSize), tint = MessageGreen) }
+        ) { androidx.compose.material3.Icon(teakIcons.Messages, null, Modifier.size(ShortcutGlyphSize), tint = MessageGreen) }
         MessageShortcut(
             label = "收到喜欢",
             modifier = Modifier.weight(1f),
             onClick = events.onOpenLikes,
             unread = unread["like"] ?: 0,
-        ) { ResourceGlyph(res = TeakIcon.like(true), tint = MessagePink, size = ShortcutLikeGlyphSize) }
+        ) { ResourceGlyph(res = teakIcons.drawables.like(true), tint = MessagePink, size = ShortcutLikeGlyphSize) }
         MessageShortcut(label = "系统通知", modifier = Modifier.weight(1f),
             unread = unread["sys_msg"] ?: 0,
             onClick = { navigation?.feed?.invoke(MessageFeedKind.System, 0) ?: navigateToMessageFeed(context, "system") }) {
-            androidx.compose.material3.Icon(MiuixIcons.Regular.Promotions, null, Modifier.size(ShortcutGlyphSize), tint = colors.primary)
+            androidx.compose.material3.Icon(teakIcons.Promotions, null, Modifier.size(ShortcutGlyphSize), tint = colors.primary)
         }
     }
 }

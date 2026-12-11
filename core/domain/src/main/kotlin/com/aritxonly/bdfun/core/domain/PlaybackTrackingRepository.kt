@@ -7,7 +7,7 @@ interface PlaybackHistoryRepository {
     suspend fun reportHistory(aid: Long, cid: Long, progressSec: Long): Outcome<Unit>
 }
 interface SponsorRepository {
-    suspend fun segments(bvid: String): Outcome<List<SponsorSegment>>
+    suspend fun segments(bvid: String, cid: Long): Outcome<List<SponsorSegment>>
 }
 
 /** 保留首次 3 秒门槛、15 秒周期和结束时的 3 秒补报周期。 */

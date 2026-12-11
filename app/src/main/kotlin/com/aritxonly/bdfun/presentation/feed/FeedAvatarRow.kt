@@ -20,12 +20,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,7 @@ import com.aritxonly.bdfun.core.model.user.UserProfile
 import com.aritxonly.bdfun.data.LogCollector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -61,6 +64,7 @@ internal fun FeedAvatarRow(
     horizontalSpacing: Dp = 12.dp,
     ringAnimated: Boolean = true,
     snapRingOnEnter: Boolean = false,
+    upAuthors: List<com.aritxonly.bdfun.core.model.feed.FeedAuthor>? = null,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -71,6 +75,7 @@ internal fun FeedAvatarRow(
     val rowScroll = rememberAvatarRowScroll(authorScroll)
     // 没有筛选任何 UP 时，环停在「全部动态」；筛选中则跟着当前 UP 走。
     val selectedKey: Any = selectedMid ?: FeedAllAvatarKey
+    val isUpHeader = LocalFeedAvatarScrollProgress.current != null
     // 直播 UP 比动态列表晚到：它们插到最前面时 LazyRow 会按原来的锚点停在「全部动态」，
     // 看起来就像直播头像没排到最前。第一次从无到有时主动回到行首。
     var hadLiveUsers by remember { mutableStateOf(false) }
@@ -87,6 +92,17 @@ internal fun FeedAvatarRow(
             if (count > 0 && last >= count - 3 && state.authorsError == null) state.loadMoreAuthors()
         }
     }
+    val liveUsers = if (includeLive) state.liveUsers else emptyList()
+    // 头像行每次重组都会重建这些过滤结果；作者列表/直播列表没变时复用。
+    val liveMids = remember(liveUsers) { liveUsers.map { it.mid }.toSet() }
+    val authors = upAuthors ?: remember(state.authors, liveMids) {
+        state.authors.filterNot { it.mid in liveMids }
+    }
+
+    val avatarKeys = remember(liveUsers, profile?.mid, authors) {
+        liveUsers.map { it.mid } + listOf(FeedAllAvatarKey) +
+            listOfNotNull(profile?.mid?.takeIf { it !in liveMids }) + authors.map { it.mid }
+    }
     // 环只在 UP 页参与动画：动态页让它停在「全部动态」，不跟着点选移动。
     var ringPrimed by remember { mutableStateOf(!snapRingOnEnter) }
     if (!ringAnimated) {
@@ -95,19 +111,12 @@ internal fun FeedAvatarRow(
         // 进 UP 页第一帧：直接把环套在这一颗上，并把头像行滚到它附近。
         LaunchedEffect(selectedKey) {
             ring.snapTo(selectedKey)
-            val index = feedAvatarIndex(state, profile?.mid, selectedKey, includeLive)
+            val index = avatarKeys.indexOf(selectedKey)
             if (index > 0) authorScroll.scrollToItem(index - 1)
             ringPrimed = true
         }
     } else {
-        FeedAvatarRingEffect(state, profile, ring, authorScroll, selectedKey, includeLive)
-    }
-
-    val liveUsers = if (includeLive) state.liveUsers else emptyList()
-    // 头像行每次重组都会重建这些过滤结果；作者列表/直播列表没变时复用。
-    val liveMids = remember(liveUsers) { liveUsers.map { it.mid }.toSet() }
-    val authors = remember(state.authors, liveMids) {
-        state.authors.filterNot { it.mid in liveMids }
+        FeedAvatarRingEffect(ring, authorScroll, selectedKey, avatarKeys)
     }
 
     Box(modifier) {
@@ -124,8 +133,9 @@ internal fun FeedAvatarRow(
         }
         FeedAvatarRingOverlay(
             state = ring,
-            color = MiuixTheme.colorScheme.primary,
+            color = if (isUpHeader) Color(0xFFFB7299) else MiuixTheme.colorScheme.primary,
             modifier = Modifier.matchParentSize(),
+            outsideAvatar = isUpHeader,
         )
     }
 }
@@ -182,7 +192,7 @@ private fun LazyListScope.dynamicAvatarItems(
         AuthorAvatar(
             name = author.name,
             face = author.face,
-            hasUpdate = author.hasUpdate,
+            hasUpdate = author.hasUpdate && ring.selectedKey != author.mid,
             avatarModifier = rememberAvatarAnchor(ring, author.mid, rowScroll),
         ) {
             haptics.tap()
@@ -268,45 +278,50 @@ private fun rememberAvatarRowScroll(authorScroll: LazyListState): AvatarRowScrol
  */
 @Composable
 private fun FeedAvatarRingEffect(
-    state: FeedState,
-    profile: UserProfile?,
     ring: FeedAvatarRingState,
     authorScroll: LazyListState,
     selectedKey: Any,
-    includeLive: Boolean,
+    avatarKeys: List<Any>,
 ) {
     val gapPx = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() }
-    LaunchedEffect(selectedKey) {
-        // 滚动会改变锚点，先把环现在的落点冻结下来，作为锚点被回收时的兜底。
-        val source = ring.currentRect()
-        // 源头像此刻还有没有实时测量点：没有就说明它本来就在屏幕外，
-        // 滚动方向不能反过来覆盖已经记住的那一侧。
-        val sourceLive = ring.hasLiveAnchor()
-        val index = feedAvatarIndex(state, profile?.mid, selectedKey, includeLive)
-        // 目标可能还在屏幕外：先用行内间距估一个位置，环就不用等头像行滚完。
-        val estimate = if (index >= 0) authorScroll.estimateAvatarRect(index, ring, gapPx) else null
-        val sourceIndex = feedAvatarIndex(state, profile?.mid, ring.selectedKey, includeLive)
-        // 目标在源头像右边 = 头像行往后滚（内容左移），源头像从左边出；反之亦然。
-        val expectedDelta = if (sourceLive && sourceIndex >= 0 && index >= 0) {
-            when {
-                index > sourceIndex -> 1
-                index < sourceIndex -> -1
-                else -> 0
-            }
-        } else {
-            0
-        }
-        // 头像行滚动和环同时开始：不再"滚完再绕"。
-        kotlinx.coroutines.coroutineScope {
-            val scroll = launch {
-                if (state.filterMid == null) {
-                    authorScroll.animateScrollToItem(0)
-                } else if (index >= 0) {
-                    authorScroll.ensureFullyVisible(index, gapPx)
+    val itemSpacingPx = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.toPx() }
+    val latestKey = rememberUpdatedState(selectedKey)
+    val latestKeys = rememberUpdatedState(avatarKeys)
+    LaunchedEffect(ring, authorScroll) {
+        snapshotFlow { latestKey.value }.collectLatest { selectedKey ->
+            // 滚动会改变锚点，先把环现在的落点冻结下来，作为锚点被回收时的兜底。
+            val source = ring.currentRect()
+            // 源头像此刻还有没有实时测量点：没有就说明它本来就在屏幕外，
+            // 滚动方向不能反过来覆盖已经记住的那一侧。
+            val sourceLive = ring.hasLiveAnchor()
+            val index = latestKeys.value.indexOf(selectedKey)
+            // 目标可能还在屏幕外：先用行内间距估一个位置，环就不用等头像行滚完。
+            val estimate = if (index >= 0) authorScroll.estimateAvatarRect(index, ring, itemSpacingPx) else null
+            val sourceIndex = latestKeys.value.indexOf(ring.selectedKey)
+            // 目标在源头像右边 = 头像行往后滚（内容左移），源头像从左边出；反之亦然。
+            val expectedDelta = if (sourceLive && sourceIndex >= 0 && index >= 0) {
+                when {
+                    index > sourceIndex -> 1
+                    index < sourceIndex -> -1
+                    else -> 0
                 }
+            } else {
+                0
             }
-            ring.moveTo(selectedKey, source, expectedDelta, estimate)
-            scroll.join()
+            // 头像行滚动和环同时开始：不再"滚完再绕"。
+            kotlinx.coroutines.coroutineScope {
+                val scroll = launch {
+                    if (selectedKey == FeedAllAvatarKey) {
+                        authorScroll.animateScrollToItem(0)
+                    } else if (index >= 0) {
+                        authorScroll.ensureFullyVisible(index, gapPx)
+                    }
+                }
+                ring.moveTo(selectedKey, source, expectedDelta, estimate,
+                    positionForIndex = { i -> authorScroll.estimateAvatarRect(i, ring, itemSpacingPx) },
+                    sourceIndex = sourceIndex, targetIndex = index)
+                scroll.join()
+            }
         }
     }
 }
@@ -331,8 +346,7 @@ private fun LazyListState.estimateAvatarRect(
     } else {
         first.size + gapPx
     }
-    val itemX = -info.viewportStartOffset + first.offset + pitch * (index - first.index)
-    val avatarX = itemX + (first.size - reference.width) / 2f
+    val avatarX = feedRingAvatarX(info.viewportStartOffset, first.offset, first.index, index, pitch, first.size, reference.width)
     return Rect(avatarX, reference.top, avatarX + reference.width, reference.bottom)
 }
 

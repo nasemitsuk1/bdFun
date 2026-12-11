@@ -96,9 +96,9 @@ internal class MessageFeedStateHolder(private val repository: MessageFeedReposit
         }
     }
 
-    suspend fun dynamic(id: String): Outcome<FeedItem?> {
+    suspend fun dynamic(id: String?, albumId: String?): Outcome<FeedItem?> {
         if (!ownerIsCurrent()) throw kotlinx.coroutines.CancellationException("消息页面已关闭")
-        val result = repository.dynamic(id)
+        val result = if (id != null) repository.dynamic(id) else repository.dynamicByAlbum(checkNotNull(albumId))
         if (!ownerIsCurrent()) throw kotlinx.coroutines.CancellationException("消息页面已关闭")
         return result
     }

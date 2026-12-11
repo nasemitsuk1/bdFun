@@ -16,9 +16,11 @@ def sync():
         if not item['currentId'].startswith('current:字符 ') or item['mode'] != 'replace':
             continue
         target = item['replacement']
-        access = ('MiuixIcons.' + (target['id'].split(':')[1] if target['variant'] == 'Basic'
-                                  else target['name'])) if target['family'] == 'Miuix' else (
-            'LucideIcons.' + ''.join(x.capitalize() for x in target['name'].split('-')))
+        if target['family'] == 'Miuix':
+            symbol = target['id'].split('.')[-1] if target['variant'] == 'Basic' else target['name']
+            access = 'teakIcons.' + ('Back' if symbol == 'ChevronBackward' else symbol)
+        else:
+            access = 'teakIcons.drawables.' + ''.join(x.capitalize() for x in target['name'].split('-'))
         original_paths = {x['path'] for x in item['locations']}
         locations = []
         for file in files:

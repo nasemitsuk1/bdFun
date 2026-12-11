@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -21,13 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.feature.mine.application.*
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.icons.ResourceGlyph
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.Recent
-import top.yukonga.miuix.kmp.icon.extended.SearchDevice
+import com.aritxonly.teakui.icons.AppGlyph
+import com.aritxonly.teakui.icons.ResourceGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal val MineBlue = Color(0xFF3C9BD9)
@@ -44,16 +40,16 @@ internal fun MineQuickActions(cardShape: androidx.compose.ui.graphics.Shape, nav
         verticalAlignment = Alignment.CenterVertically,
     ) {
         QuickAction("离线缓存", Modifier.weight(1f), onClick = navigation.onOpenCache) {
-            androidx.compose.material3.Icon(MiuixIcons.Regular.Download, null, Modifier.size(26.dp), tint = MineBlue)
+            androidx.compose.material3.Icon(teakIcons.Download, null, Modifier.size(26.dp), tint = MineBlue)
         }
         QuickAction("历史记录", Modifier.weight(1f), onClick = navigation.onOpenHistory) {
-            androidx.compose.material3.Icon(MiuixIcons.Regular.Recent, null, Modifier.size(26.dp), tint = MineBlue)
+            androidx.compose.material3.Icon(teakIcons.Recent, null, Modifier.size(26.dp), tint = MineBlue)
         }
         QuickAction("我的收藏", Modifier.weight(1f), onClick = navigation.onOpenLibrary) {
             ResourceGlyph(res = TeakIcon.Star, tint = MineBlue, size = 26.dp)
         }
         QuickAction("稍后再看", Modifier.weight(1f), onClick = navigation.onOpenWatchLater) {
-            androidx.compose.material3.Icon(MiuixIcons.Regular.SearchDevice, null, Modifier.size(26.dp), tint = MineBlue)
+            androidx.compose.material3.Icon(teakIcons.SearchDevice, null, Modifier.size(26.dp), tint = MineBlue)
         }
     }
 }
@@ -121,7 +117,7 @@ internal fun MineRow(
                 Text(text = trailingText, color = colors.outline, fontSize = 12.sp)
                 Spacer(Modifier.width(4.dp))
             }
-            AppGlyph(MiuixIcons.Basic.ArrowRight, colors.outline, size = 12.dp)
+            AppGlyph(teakIcons.ArrowRight, colors.outline, size = 12.dp)
         }
     }
 }

@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.interaction.teakDismissKeyboardOnBlank
+import com.aritxonly.teakui.interaction.teakDismissKeyboardOnBlank
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*

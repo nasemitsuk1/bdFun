@@ -2,7 +2,6 @@ package com.aritxonly.bdfun
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.getValue
@@ -10,8 +9,14 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.unit.Velocity
+import com.aritxonly.bdfun.feature.video.application.DiscReleaseAction
 import com.aritxonly.bdfun.ui.BackgroundPlayback
+import com.aritxonly.bdfun.ui.DiscLongPressMillis
+import com.aritxonly.bdfun.ui.DiscTapTarget
+import com.aritxonly.bdfun.ui.discGestureGeometry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -30,6 +35,13 @@ internal class DockStackStateHolder(
     private val scope: CoroutineScope,
     private val horizontalTriggerPx: Float,
 ) {
+    val discTapTarget = DiscTapTarget()
+
+    fun startDiscHold(onHold: () -> Unit) = scope.launch {
+        delay(DiscLongPressMillis)
+        onHold()
+    }
+
     var showDisc by mutableStateOf(false)
     var gesture by mutableStateOf(DockGesture.None)
     var switchDrag by mutableFloatStateOf(0f)
@@ -88,9 +100,8 @@ internal class DockStackStateHolder(
         horizontalDrag = 0f
     }
 
-    fun updateDrag(offset: Offset, discAvailable: Boolean) {
+    fun updateDrag(offset: Offset, discAvailable: Boolean, horizontalAxis: Boolean) {
         if (gesture == DockGesture.None) {
-            val horizontalAxis = abs(offset.x) > abs(offset.y)
             gesture = when {
                 horizontalAxis && showDisc -> DockGesture.Horizontal
                 !horizontalAxis && offset.y > 0f && discAvailable -> DockGesture.Switch
@@ -98,6 +109,10 @@ internal class DockStackStateHolder(
                 else -> DockGesture.None
             }
         }
+        updateDragProgress(offset)
+    }
+
+    private fun updateDragProgress(offset: Offset) {
         when (gesture) {
             DockGesture.Switch -> switchDrag = (offset.y / slotPx).coerceIn(0f, 0.6f)
             DockGesture.Dismiss -> dismissDrag = (-offset.y / slotPx).coerceIn(0f, 1f)
@@ -108,7 +123,15 @@ internal class DockStackStateHolder(
         }
     }
 
-    fun finishGesture(velocity: androidx.compose.ui.unit.Velocity) {
+    fun finishGesture(offset: Offset, velocity: Velocity, discAction: DiscReleaseAction) {
+        val releaseGesture = gesture.onDiscRelease(discAction)
+        if (releaseGesture != gesture) {
+            switchDrag = 0f
+            dismissDrag = 0f
+            horizontalDrag = 0f
+            gesture = releaseGesture
+            updateDragProgress(offset)
+        }
         when (gesture) {
             DockGesture.Switch -> commitSwitch(velocity.y)
             DockGesture.Dismiss -> commitDismiss(velocity.y)
@@ -209,37 +232,59 @@ internal val DockSpring = spring<Float>(
 internal suspend fun PointerInputScope.dockStackGestures(
     state: DockStackStateHolder,
     discAvailable: Boolean,
-    slotPx: Float,
     tapSlop: Float,
+    interactiveMaterial: Boolean,
     onTapSearch: () -> Unit,
     onTapDisc: () -> Unit,
+    onToggleDisc: () -> Unit,
 ) {
+    val discGeometry = discGestureGeometry()
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        // 从一开始就吃掉事件，子控件永远不会自己触发点击。
+        // 槽位拥有点击；唱片材质也能观察到已消费的按下事件。
         down.consume()
         state.beginGesture()
         val tracker = VelocityTracker()
         tracker.addPosition(down.uptimeMillis, down.position)
-        var moved = false
-        var path = 0f
-        while (true) {
-            val event = awaitPointerEvent()
-            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-            tracker.addPosition(change.uptimeMillis, change.position)
-            val offset = change.position - down.position
-            path += (change.position - change.previousPosition).getDistance()
-            if (!moved && path > tapSlop) moved = true
-            change.consume()
-            if (moved) state.updateDrag(offset, discAvailable)
-            if (!change.pressed) {
-                if (!moved) {
-                    if (state.showDisc) onTapDisc() else onTapSearch()
-                } else {
-                    state.finishGesture(tracker.calculateVelocity())
+        val motion = DockPointerMotion(interactiveMaterial && state.showDisc, tapSlop, discGeometry)
+        var lastPressedPosition = down.position
+        var held = false
+        val hold = if (motion.ownsDisc) state.startDiscHold {
+            held = true
+            onToggleDisc()
+        } else null
+        try {
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                tracker.addPosition(change.uptimeMillis, change.position)
+                if (change.pressed) lastPressedPosition = change.position
+                val position = if (motion.ownsDisc) lastPressedPosition else change.position
+                val offset = position - down.position
+                motion.move(offset, change.position - change.previousPosition)
+                if (motion.dragging) {
+                    hold?.cancel()
+                    if (!held) state.updateDrag(offset, discAvailable, motion.isHorizontal(offset))
                 }
-                break
+                // COUI 的柔性材质观察位移；只有堆叠槽识别出自己的手势后才通知它取消。
+                if (!interactiveMaterial || state.gesture != DockGesture.None) change.consume()
+                if (!change.pressed) {
+                    val action = motion.discAction(offset, held)
+                    if (motion.dragging && !held) {
+                        // 折返到点击区仍可打开原视频；释放速度只收回此时的跟手位移。
+                        val velocity = if (action == DiscReleaseAction.Open) Velocity.Zero else tracker.calculateVelocity()
+                        state.finishGesture(offset, velocity, action)
+                    }
+                    when {
+                        action == DiscReleaseAction.Open -> onTapDisc()
+                        action == DiscReleaseAction.TogglePlayback -> onToggleDisc()
+                        !motion.ownsDisc && !motion.dragging && !state.showDisc -> onTapSearch()
+                    }
+                    break
+                }
             }
+        } finally {
+            hold?.cancel()
         }
     }
 }

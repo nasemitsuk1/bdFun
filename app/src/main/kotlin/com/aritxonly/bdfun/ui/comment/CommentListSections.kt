@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -23,10 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.icons.LucideIcons
+import com.aritxonly.teakui.icons.AppGlyph
 import com.aritxonly.bdfun.data.CommentItem
-import com.aritxonly.teak.common.theme.TeakUiStyle
+import com.aritxonly.teakui.theme.TeakUiStyle
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -108,9 +108,9 @@ internal fun CommentSortRow(
 private fun CommentSortControl(text: String, onClick: () -> Unit, repliesCollapsed: Boolean? = null) {
     val haptics = rememberTeakHaptics()
     val icon = when (repliesCollapsed) {
-        null -> LucideIcons.Filter
-        false -> LucideIcons.ArchiveArrowDown
-        true -> LucideIcons.ArchiveArrowUp
+        null -> teakIcons.drawables.Filter
+        false -> teakIcons.drawables.ArchiveArrowDown
+        true -> teakIcons.drawables.ArchiveArrowUp
     }
     Row(
         modifier = Modifier.clip(Capsule())
@@ -165,13 +165,8 @@ internal fun CommentListCard(
     val disliked = state.disliked
                     val isFirst = index == 0
                     val isLast = index == lastIndex && end
-                    val shape = RoundedCornerShape(
-                        topStart = if (isFirst) 16.dp else 0.dp,
-                        topEnd = if (isFirst) 16.dp else 0.dp,
-                        bottomStart = if (isLast) 16.dp else 0.dp,
-                        bottomEnd = if (isLast) 16.dp else 0.dp,
-                    )
-                    val classicComment = com.aritxonly.teak.common.theme.TeakUiStyle.isClassic
+                    val shape = teakContainerShape(16.dp, roundTop = isFirst, roundBottom = isLast)
+                    val classicComment = com.aritxonly.teakui.theme.TeakUiStyle.isClassic
                     val baseColor = if (flatList) {
                         androidx.compose.ui.graphics.Color.Transparent
                     } else {
@@ -218,7 +213,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.commentSkeletonItems
                 .height(180.dp),
             contentAlignment = androidx.compose.ui.Alignment.Center,
         ) {
-            com.aritxonly.teak.common.chrome.TeakLoadingIndicator(label = "正在加载…")
+            com.aritxonly.teakui.chrome.TeakLoadingIndicator(label = "正在加载…")
         }
     }
 }
@@ -236,7 +231,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.commentListFooter(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                com.aritxonly.teak.common.chrome.TeakLoadingIndicator(label = "正在加载…")
+                com.aritxonly.teakui.chrome.TeakLoadingIndicator(label = "正在加载…")
             }
         }
     }

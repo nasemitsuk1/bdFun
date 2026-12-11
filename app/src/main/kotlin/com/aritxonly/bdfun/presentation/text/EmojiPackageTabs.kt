@@ -5,8 +5,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.comment.EmoteItem
-import com.aritxonly.teak.common.navigation.TeakChip
-import com.aritxonly.teak.common.navigation.TeakSlidingChipRow
+import com.aritxonly.teakui.navigation.TeakChip
+import com.aritxonly.teakui.navigation.TeakSlidingChipRow
 
 @Composable
 internal fun EmojiPackageTabs(packages: Map<Int, List<EmoteItem>>, selected: Int?, chipBackground: Color? = null,

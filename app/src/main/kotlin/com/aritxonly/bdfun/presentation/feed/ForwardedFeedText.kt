@@ -37,6 +37,7 @@ internal fun ForwardedFeedText(item: FeedItem) {
             content = EmoteTextContent(
                 text = item.text,
                 mentions = item.mentions,
+                extraEmotes = item.emotes,
             ),
             onMentionClick = { mid -> if (mid > 0) navigateToSpace(context, mid) },
             style = EmoteTextStyle(

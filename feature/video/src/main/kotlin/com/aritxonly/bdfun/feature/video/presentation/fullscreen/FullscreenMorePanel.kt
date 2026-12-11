@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,8 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import top.yukonga.miuix.kmp.icon.extended.SearchDevice
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,7 +52,7 @@ private fun FullscreenMoreQuickActions(actions: FullscreenActions, onClose: () -
             actions.onAudioOnlyChanged(true)
             onClose()
         }
-        QuickAction("稍后再看", Modifier.weight(1f), { androidx.compose.material3.Icon(MiuixIcons.Regular.SearchDevice, null, Modifier.size(24.dp), tint = Color.White) }) {
+        QuickAction("稍后再看", Modifier.weight(1f), { androidx.compose.material3.Icon(teakIcons.SearchDevice, null, Modifier.size(24.dp), tint = Color.White) }) {
             actions.onAddWatchLater()
             onClose()
         }

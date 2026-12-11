@@ -2,6 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.em
 import com.aritxonly.bdfun.feature.comment.application.CommentDraftMention
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -21,7 +22,10 @@ class CommentMentionTransformationTest {
         ).filter(AnnotatedString(raw))
 
         assertEquals("\u2003 @小明 @小明", transformed.text.text)
-        val span = transformed.text.spanStyles.single()
+        val emoji = transformed.text.spanStyles.single { it.item.fontSize == 1.2.em }
+        assertEquals(0, emoji.start)
+        assertEquals(1, emoji.end)
+        val span = transformed.text.spanStyles.single { it.item.color != Color.Unspecified }
         assertEquals(accent, span.item.color)
         assertEquals(transformed.text.text.lastIndexOf(picked), span.start)
         assertEquals(transformed.text.length, span.end)

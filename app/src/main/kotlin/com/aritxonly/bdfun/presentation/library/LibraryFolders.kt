@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.library.FavoriteFolder
 import com.aritxonly.bdfun.feature.library.application.*
-import com.aritxonly.teak.common.navigation.TeakChip
-import com.aritxonly.teak.common.navigation.TeakSlidingChipRow
+import com.aritxonly.teakui.navigation.TeakChip
+import com.aritxonly.teakui.navigation.TeakSlidingChipRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**

@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.teakContainerRadius
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -22,14 +23,14 @@ internal fun HomeFeedCard(
     onOpen: () -> Unit,
     onLongClick: (Rect) -> Unit,
     onMoreClick: (Rect) -> Unit,
-    moreMorphState: com.aritxonly.teak.common.navigation.TeakMorphMenuState? = null,
+    moreMorphState: com.aritxonly.teakui.navigation.TeakMorphMenuState? = null,
     onMoreMorphTrigger: (() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val context = LocalContext.current
     val colors = MiuixTheme.colorScheme
     val oneTake = rememberOneTakeAnchor()
-    val radiusPx = with(density) { (if (largeCards) 14.dp else 16.dp).toPx() }
+    val radiusPx = with(density) { teakContainerRadius(if (largeCards) 14.dp else 16.dp).toPx() }
     val bgArgb = colors.background.toArgb()
     // 刚点“不感兴趣”的卡留在原位：封面重度模糊，卡内只保留一个撤销入口。
     val blurred = video.bvid in com.aritxonly.bdfun.feature.home.presentation.LocalHomeBlurredBvids.current
@@ -46,7 +47,8 @@ internal fun HomeFeedCard(
             backgroundColor = bgArgb,
         ) { onOpen() }
     }
-    val playing = largeCards && autoPlay.playing && !blurred
+    val isEpisode = video.recommendationEpisodeId > 0L
+    val playing = largeCards && autoPlay.playing && !blurred && !isEpisode
     val autoPlayMedia: (@Composable BoxScope.() -> Unit)? = if (playing) {
         {
             InlineVideoPlayer(
@@ -60,9 +62,9 @@ internal fun HomeFeedCard(
     if (largeCards) {
         VideoLargeCard(video = video, modifier = oneTake.modifier,
             onClick = if (blurred) ({}) else openCard,
-            onLongPressRect = if (blurred) null else onLongClick,
-            onMoreClick = if (blurred) null else onMoreClick,
-            moreMorphState = moreMorphState, onMoreMorphTrigger = onMoreMorphTrigger,
+            onLongPressRect = if (blurred || isEpisode) null else onLongClick,
+            onMoreClick = if (blurred || isEpisode) null else onMoreClick,
+            moreMorphState = moreMorphState.takeUnless { isEpisode }, onMoreMorphTrigger = onMoreMorphTrigger,
             autoPlayUi = LargeCardAutoPlayUi(
                 media = autoPlayMedia,
                 muted = autoPlay.muted,
@@ -72,9 +74,9 @@ internal fun HomeFeedCard(
     } else {
         VideoGridCard(video = video, modifier = oneTake.modifier,
             onClick = if (blurred) ({}) else openCard,
-            onLongPressRect = if (blurred) null else onLongClick,
-            onMoreClick = if (blurred) null else onMoreClick,
-            more = VideoCardMorph(moreMorphState, onMoreMorphTrigger),
+            onLongPressRect = if (blurred || isEpisode) null else onLongClick,
+            onMoreClick = if (blurred || isEpisode) null else onMoreClick,
+            more = VideoCardMorph(moreMorphState.takeUnless { isEpisode }, onMoreMorphTrigger),
             undo = VideoCardUndo(
                 blurred = blurred, undoOnly = blurred, onUndo = undoThis, undoMessage = undoMessage,
             ))

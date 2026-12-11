@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.shapes.Capsule
-import com.aritxonly.teak.common.navigation.teakPressScale
+import com.aritxonly.teakui.navigation.teakPressScale
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable

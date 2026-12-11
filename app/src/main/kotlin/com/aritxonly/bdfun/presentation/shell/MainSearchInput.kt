@@ -24,12 +24,12 @@ internal data class MainSearchInput(
 }
 internal fun MainShellState.searchInput(bottomSearch: Boolean): MainSearchInput = if (bottomSearch) {
     MainSearchInput(bottom.showBottomSearch, bottom.bottomQuery, bottom.bottomSubmitted, 1f, bottom.searchHadResults, bottom.searchReturnTarget,
-        { animate -> bottom.searchEditTransition.move(navigation.scope, false, animate && com.aritxonly.teak.common.chrome.TeakMotion.enabled) },
+        { animate -> bottom.searchEditTransition.move(navigation.scope, false, animate && com.aritxonly.teakui.chrome.TeakMotion.enabled) },
         { bottom.searchReturnTarget = it },
         { bottom.bottomQuery = it }, { if (it != null && bottom.searchEditTransition.editing) bottom.searchEditTransition.move(navigation.scope, false, false); bottom.bottomSubmitted = it; if (it != null) { bottom.searchHadResults = true; bottom.searchReturnTarget = null; bottom.searchFocusRequested = false } }, { bottom.close() })
 } else {
     MainSearchInput(ui.showSearch, ui.searchQuery, ui.searchSubmitted, searchReveal, ui.searchHadResults, ui.searchReturnTarget,
-        { animate -> ui.searchEditTransition.move(navigation.scope, false, animate && com.aritxonly.teak.common.chrome.TeakMotion.enabled) },
+        { animate -> ui.searchEditTransition.move(navigation.scope, false, animate && com.aritxonly.teakui.chrome.TeakMotion.enabled) },
         { ui.searchReturnTarget = it },
         { ui.searchQuery = it }, { if (it != null && ui.searchEditTransition.editing) ui.searchEditTransition.move(navigation.scope, false, false); ui.searchSubmitted = it; if (it != null) { ui.searchHadResults = true; ui.searchReturnTarget = null; ui.searchFocusRequested = false } }, { ui.closeSearch() })
 }

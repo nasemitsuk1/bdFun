@@ -6,6 +6,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlayInfoMapperTest {
+
+    @Test
+    fun advertisedMembershipFormatsArePreservedWithoutInventingStreams() {
+        val sample = JSONObject("""{
+            "timelength":1000,
+            "accept_quality":[120,112,80],
+            "support_formats":[{"quality":120},{"quality":80}],
+            "dash":{"video":[{"id":80,"base_url":"video-url"}]}
+        }""")
+        val info = mapPlayInfo(readPlayInfo(sample), 1, "auto") { url, _ -> url }
+        assertEquals(mapOf(120 to "4K", 80 to "1080P"), info.supportedQualities)
+        assertEquals(listOf(80), info.qualities.map { it.id })
+        sample.remove("support_formats")
+        val fallback = mapPlayInfo(readPlayInfo(sample), 1, "auto") { url, _ -> url }
+        assertEquals(mapOf(120 to "4K", 112 to "1080P+", 80 to "1080P"), fallback.supportedQualities)
+    }
+
     private fun realData(): JSONObject = javaClass.classLoader!!
         .getResourceAsStream("json/playurl-anonymous.json")!!.bufferedReader()
         .use { JSONObject(it.readText()).getJSONObject("data") }

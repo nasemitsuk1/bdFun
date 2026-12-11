@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -20,14 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.icons.AppGlyph
+import com.aritxonly.teakui.icons.AppGlyph
 import com.kyant.shapes.Capsule
 import kotlin.math.abs
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.*
-import top.yukonga.miuix.kmp.icon.extended.*
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.SearchDevice
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal val HALF_SPEEDS = listOf(3f, 2f, 1.5f, 1.25f, 1f)
@@ -95,8 +91,8 @@ internal fun HalfQuickAction(
         ) {
             when (label) {
                 "不感兴趣" -> DislikeGlyph(tint)
-                "稍后再看" -> androidx.compose.material3.Icon(MiuixIcons.Regular.SearchDevice, null, Modifier.size(24.dp), tint = tint)
-                "缓存" -> androidx.compose.material3.Icon(MiuixIcons.Regular.Download, null, Modifier.size(24.dp), tint = tint)
+                "稍后再看" -> androidx.compose.material3.Icon(teakIcons.SearchDevice, null, Modifier.size(24.dp), tint = tint)
+                "缓存" -> androidx.compose.material3.Icon(teakIcons.Download, null, Modifier.size(24.dp), tint = tint)
                 "小窗播放" -> PipGlyphSmall(tint)
                 else -> CastGlyphSmall(tint)
             }
@@ -205,6 +201,6 @@ internal fun HalfMoreChoiceRow(
             Text(text = value, color = colors.onBackgroundVariant, fontSize = 12.sp)
             Spacer(Modifier.width(4.dp))
         }
-        AppGlyph(MiuixIcons.Basic.ArrowRight, size = 16.dp, tint = colors.onBackgroundVariant)
+        AppGlyph(teakIcons.ArrowRight, size = 16.dp, tint = colors.onBackgroundVariant)
     }
 }

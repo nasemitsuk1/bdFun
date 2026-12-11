@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import com.aritxonly.teak.common.interaction.blockTouches
-import com.aritxonly.teak.common.search.teakSearchForeground
+import com.aritxonly.teakui.interaction.blockTouches
+import com.aritxonly.teakui.search.teakSearchForeground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal data class BottomSearchTransition(

@@ -57,7 +57,8 @@ object TeakOneTake {
         fallback: () -> Unit,
     ) {
         openWith(context, anchor, radiusPx, foregroundColor, fallback) { activity ->
-            createRouteIntent(activity, Route.Video(video.bvid, video.aid, video, fromVideoPage = activity is VideoActivity))
+            createRouteIntent(activity, Route.Video(video.bvid, video.aid, video, fromVideoPage = activity is VideoActivity,
+                seekMs = if (video.extras.startPositionIsExplicit) video.startPositionMs.coerceAtLeast(1L) else 0L))
         }
     }
 

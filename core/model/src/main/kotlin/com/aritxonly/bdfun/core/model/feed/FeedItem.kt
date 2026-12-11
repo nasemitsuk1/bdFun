@@ -15,8 +15,10 @@ data class FeedItem(
     val commentType: Int = 17,
     val attachments: FeedAttachments = FeedAttachments(),
     val imageAspectRatios: Map<String, Double?> = emptyMap(),
-    val mentions: Map<String, Long> = emptyMap(),
+    val richText: FeedRichText = FeedRichText(),
 ) {
+    val mentions get() = richText.mentions
+    val emotes get() = richText.emotes
     val name get() = author.name
     val face get() = author.face
     val mid get() = author.mid
@@ -38,6 +40,11 @@ data class FeedItem(
     val liveRecommendation get() = attachments.liveRecommendation
     val ipLocation get() = author.ipLocation
 }
+
+data class FeedRichText(
+    val mentions: Map<String, Long> = emptyMap(),
+    val emotes: Map<String, String> = emptyMap(),
+)
 
 data class FeedItemAuthor(
     val name: String,

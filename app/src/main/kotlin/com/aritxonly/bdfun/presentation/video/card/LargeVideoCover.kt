@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -18,13 +19,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.video.VideoItem
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.VolumeOff
-import top.yukonga.miuix.kmp.icon.extended.VolumeUp
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 大卡封面底部压暗；常量复用，避免每次重组重建 Brush。 */
-private val LargeCoverScrim = Brush.verticalGradient(listOf(Color.Transparent, Color(0x66000000)))
+private val LargeCoverScrim = Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color(0x40000000), 1f to Color(0x70000000))
 
 @Composable
 internal fun LargeVideoCover(
@@ -38,11 +36,11 @@ internal fun LargeVideoCover(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(36.dp)
                 .background(LargeCoverScrim),
         )
         LargeCoverMetrics(video)
-        VideoChargeBadge(video.isCharge)
+        VideoCoverBadges(video)
         if (onToggleMute != null) {
             LargeCoverMuteButton(muted, onToggleMute)
         }
@@ -71,7 +69,7 @@ private fun BoxScope.LargeCoverMuteButton(muted: Boolean, onToggleMute: () -> Un
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = if (muted) MiuixIcons.Regular.VolumeOff else MiuixIcons.Regular.VolumeUp,
+            imageVector = if (muted) teakIcons.VolumeOff else teakIcons.VolumeUp,
             contentDescription = if (muted) "大卡自动播放静音" else "大卡自动播放声音",
             tint = Color.White,
             modifier = Modifier.size(18.dp),

@@ -1,8 +1,8 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.chrome.rememberManualProgress
+import com.aritxonly.teakui.chrome.rememberManualProgress
 
-import com.aritxonly.teak.common.theme.LocalTeakContentColors
+import com.aritxonly.teakui.theme.LocalTeakContentColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

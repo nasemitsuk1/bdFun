@@ -1,13 +1,12 @@
 package com.aritxonly.bdfun.ui
 
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.TeakMenuItem
 
-import com.aritxonly.teak.common.modal.TeakActionSheet
-import com.aritxonly.teak.common.modal.AlertDialog
-import com.aritxonly.teak.common.modal.TextButton
+import com.aritxonly.teakui.modal.TeakActionSheet
+import com.aritxonly.teakui.modal.AlertDialog
+import com.aritxonly.teakui.modal.TextButton
 
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import com.aritxonly.bdfun.core.domain.SessionAction
@@ -54,7 +53,7 @@ internal fun MessageSessionSheets(
     )
     TeakActionSheet(menu.confirmClear, onDismiss = { if (!busy) menu.confirmClear = false }, title = "清空列表") {
         Text("清空后所有消息将被删除，无法恢复。", Modifier.padding(18.dp), color = colors.onBackgroundVariant)
-        ActionSheetRow("确认清空", !busy && !loading, MiuixIcons.Regular.Delete) { onClearList() }
+        ActionSheetRow("确认清空", !busy && !loading, teakIcons.Delete) { onClearList() }
     }
     MessagePrivateSessionMenu(menu, enabled = !busy && !loading, onMutate = onMutate)
 }
@@ -80,23 +79,23 @@ private fun MessagePrivateSessionMenu(
         anchorInWindow = menu.sessionAnchor,
     ) {
         if (target != null) {
-            GlassPopupItem(
+            TeakMenuItem(
                 text = if (target.pinned) "取消置顶" else "置顶会话", enabled = enabled,
                 onClick = { select(SessionAction.Pin) },
             )
             if (target.sessionType == 1) {
-                GlassPopupItem(
+                TeakMenuItem(
                     text = if (target.muted) "关闭免打扰" else "消息免打扰", enabled = enabled,
                     onClick = { select(SessionAction.Mute) },
                 )
             }
             if (target.talkerId > 0) {
-                GlassPopupItem(
+                TeakMenuItem(
                     text = "标为已读",
                     enabled = enabled && (target.unread > 0 || target.preferences.unreadDot),
                     onClick = { select(SessionAction.Read) },
                 )
-                GlassPopupItem(text = "删除会话", enabled = enabled, onClick = {
+                TeakMenuItem(text = "删除会话", enabled = enabled, onClick = {
                     menu.sessionMenuVisible = false
                     menu.confirmDelete = true
                 })
@@ -158,28 +157,28 @@ private fun MessageInboxMenuContent(
     val context = LocalContext.current
     val loading = snapshot.loading
     val busy = snapshot.busy
-    GlassPopupItem(
+    TeakMenuItem(
         text = "刷新消息",
         enabled = !loading && !busy,
         onClick = { dismiss { onRefresh() } },
     )
     // 保留服务端下发的快捷入口，联系人已在一级页顶栏。
     if (showContactsFallback) {
-        GlassPopupItem(text = "联系人", enabled = !loading && !busy, onClick = {
+        TeakMenuItem(text = "联系人", enabled = !loading && !busy, onClick = {
             dismiss { navigate(Route.MessageTools("contacts")) }
         })
     }
     val entries = (snapshot.menu + snapshot.outside).distinctBy { Triple(it.type, it.title, it.url) }
         .filterNot { it.type == 8 }
     entries.forEach { item ->
-        GlassPopupItem(
+        TeakMenuItem(
             text = item.title,
             enabled = !loading && !busy,
             onClick = { dismiss { messageMenuAction(context, item, menu, navigate) } },
         )
     }
     if (entries.none { it.type == 2 }) {
-        GlassPopupItem(text = "消息设置", enabled = !busy, onClick = {
+        TeakMenuItem(text = "消息设置", enabled = !busy, onClick = {
             dismiss { navigate(Route.MessageTools("settings")) }
         })
     }

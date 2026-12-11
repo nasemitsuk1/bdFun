@@ -3,7 +3,7 @@ package com.aritxonly.bdfun.ui
 import android.net.Uri
 import androidx.compose.ui.focus.FocusRequester
 import com.aritxonly.bdfun.feature.comment.application.CommentComposerUiState
-import com.aritxonly.teak.common.material.GlassMaterialRecipe
+import com.aritxonly.teakui.material.GlassMaterialRecipe
 import top.yukonga.miuix.kmp.blur.Backdrop
 
 internal data class CommentComposerContent(

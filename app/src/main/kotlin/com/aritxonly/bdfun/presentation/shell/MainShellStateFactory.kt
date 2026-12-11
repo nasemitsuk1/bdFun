@@ -1,9 +1,9 @@
 package com.aritxonly.bdfun
 
 import androidx.lifecycle.repeatOnLifecycle
-import com.aritxonly.teak.common.chrome.TrackTeakPageScroll
-import com.aritxonly.teak.common.chrome.isWideFoldTopBar
-import com.aritxonly.teak.common.chrome.rememberTeakPageScrollState
+import com.aritxonly.teakui.chrome.TrackTeakPageScroll
+import com.aritxonly.teakui.chrome.isWideFoldTopBar
+import com.aritxonly.teakui.chrome.rememberTeakPageScrollState
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.rememberPagerState
@@ -16,11 +16,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import com.aritxonly.teak.common.icons.rememberAntialiasedIconPainter
+import com.aritxonly.teakui.icons.rememberAntialiasedIconPainter
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.size
-import com.aritxonly.teak.common.navigation.TeakFloatingTabItem
+import com.aritxonly.teakui.AdaptiveDockItem
 import com.aritxonly.bdfun.ui.UiSwapDurationMs
 import com.aritxonly.bdfun.ui.rememberManualProgress
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -156,13 +156,13 @@ private fun TrackMainShellPages(
     homeFeed: com.aritxonly.bdfun.feature.home.presentation.HomeFeedState,
     dynamicFeed: com.aritxonly.bdfun.feature.feed.presentation.FeedState,
     mineList: androidx.compose.foundation.lazy.LazyListState,
-    home: com.aritxonly.teak.common.chrome.TeakPageScrollState,
-    live: com.aritxonly.teak.common.chrome.TeakPageScrollState,
-    bangumi: com.aritxonly.teak.common.chrome.TeakPageScrollState,
-    cinema: com.aritxonly.teak.common.chrome.TeakPageScrollState,
-    popular: com.aritxonly.teak.common.chrome.TeakPageScrollState,
-    dynamic: com.aritxonly.teak.common.chrome.TeakPageScrollState,
-    mine: com.aritxonly.teak.common.chrome.TeakPageScrollState,
+    home: com.aritxonly.teakui.chrome.TeakPageScrollState,
+    live: com.aritxonly.teakui.chrome.TeakPageScrollState,
+    bangumi: com.aritxonly.teakui.chrome.TeakPageScrollState,
+    cinema: com.aritxonly.teakui.chrome.TeakPageScrollState,
+    popular: com.aritxonly.teakui.chrome.TeakPageScrollState,
+    dynamic: com.aritxonly.teakui.chrome.TeakPageScrollState,
+    mine: com.aritxonly.teakui.chrome.TeakPageScrollState,
 ) {
     TrackTeakPageScroll(homeFeed.gridState, home)
     TrackTeakPageScroll(dynamicFeed.listState, dynamic)
@@ -202,13 +202,12 @@ private fun rememberMainShellUi(channels: Set<String>, order: List<String>): Mai
 }
 
 @Composable
-private fun rememberMainTabItems(destinations: List<Destination>, unreadDynamicCount: Int): List<TeakFloatingTabItem> {
+private fun rememberMainTabItems(destinations: List<Destination>, unreadDynamicCount: Int): List<AdaptiveDockItem> {
     return destinations.map { destination ->
-        TeakFloatingTabItem(
+        AdaptiveDockItem(
             key = destination.key,
             label = destination.label,
-            selectedIcon = rememberAntialiasedIconPainter(rememberVectorPainter(destination.icon)),
-            unselectedIcon = rememberAntialiasedIconPainter(rememberVectorPainter(destination.icon)),
+            icon = destination.icon,
             iconScale = if (destination.key == "home") 0.95f else 1f,
             badge = if (destination.key == "dynamics" && unreadDynamicCount > 0) {
                 if (unreadDynamicCount > 99) "99+" else unreadDynamicCount.toString()

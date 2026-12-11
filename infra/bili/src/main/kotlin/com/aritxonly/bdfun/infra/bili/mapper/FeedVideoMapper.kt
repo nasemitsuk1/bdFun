@@ -12,13 +12,14 @@ internal fun readFeedVideo(item: JSONObject): VideoFeedDto? {
     val bvid = item.s("bvid")
     if (bvid.isBlank()) return null
     val owner = item.optJSONObject("owner")
+    val reason = item.recommendationLabel()
     return VideoFeedDto(
         bvid, item.l("id").takeIf { it > 0 } ?: item.l("aid"), item.s("title"), item.s("pic"),
         VideoOwnerDto(owner?.s("name").orEmpty(), owner?.s("face").orEmpty(), owner?.l("mid") ?: 0),
         readVideoStats(item.optJSONObject("stat")),
         VideoTimingDto(item.l("pubdate"), item.optInt("duration", 0), item.l("cid")),
-        item.s("tname"), item.s("track_id"), item.optJSONObject("rcmd_reason")?.s("content").orEmpty(),
-        item.optBoolean("is_followed", false), item.hasChargeBadge(),
+        item.s("tname"), item.s("track_id"), reason.takeUnless { it.isFollowLabel() }.orEmpty(),
+        item.hasFollowFlag() || reason.isFollowLabel(), item.hasChargeBadge(),
     )
 }
 
@@ -43,3 +44,13 @@ internal fun mapFeedVideo(dto: VideoFeedDto, cleanHtml: (String) -> String): Vid
         isCharge = dto.isCharge,
     ),
 )
+
+
+internal fun JSONObject.recommendationLabel(): String =
+    (optJSONObject("rcmd_reason")?.s("content") ?: s("rcmd_reason"))
+        .trim().takeUnless { it == "竖屏" }.orEmpty()
+
+internal fun String.isFollowLabel(): Boolean = this == "已关注" || this == "新关注"
+
+internal fun JSONObject.hasFollowFlag(): Boolean =
+    optInt("is_followed") == 1 || optBoolean("is_followed", false)

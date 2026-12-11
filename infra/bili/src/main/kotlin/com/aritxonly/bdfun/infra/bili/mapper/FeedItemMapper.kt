@@ -49,7 +49,7 @@ internal fun parseFeedItem(item: JSONObject, allowOrig: Boolean = true): FeedIte
         ),
         time = author.s("pub_time"),
         text = text,
-        mentions = feedMentions(if (desc.isNotBlank()) description else major.opus?.optJSONObject("summary")),
+        richText = feedRichText(if (desc.isNotBlank()) description else major.opus?.optJSONObject("summary")),
         images = images.keys.toList(),
         imageAspectRatios = images,
         video = video,
@@ -89,6 +89,19 @@ internal fun parseFeedItem(item: JSONObject, allowOrig: Boolean = true): FeedIte
             liveRecommendation = liveRecommendation,
         ),
     )
+}
+
+private fun feedRichText(text: JSONObject?): FeedRichText = FeedRichText(feedMentions(text), feedEmotes(text))
+
+private fun feedEmotes(text: JSONObject?): Map<String, String> = buildMap {
+    text?.optJSONArray("rich_text_nodes")?.objects()?.forEach { node ->
+        if (node.s("type") == "RICH_TEXT_NODE_TYPE_EMOJI") {
+            val emoji = node.optJSONObject("emoji") ?: return@forEach
+            val token = node.s("orig_text").ifBlank { emoji.s("text") }
+            val url = image(emoji.s("webp_url").ifBlank { emoji.s("gif_url") }.ifBlank { emoji.s("icon_url") })
+            if (token.isNotBlank() && url.isNotBlank()) put(token, url)
+        }
+    }
 }
 
 private fun feedMentions(text: JSONObject?): Map<String, Long> = buildMap {

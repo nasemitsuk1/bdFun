@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -22,11 +21,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
+import com.aritxonly.bdfun.ui.DiscTapTarget
 import com.aritxonly.bdfun.ui.BackgroundPlayDisc
 import com.aritxonly.bdfun.ui.DiscShadowRoom
-import com.aritxonly.teak.common.interaction.blockTouches
-import com.aritxonly.teak.common.material.teakGlassControlShadow
-import com.aritxonly.teak.common.navigation.TeakFloatingTabBarDefaults
+import com.aritxonly.teakui.LocalTeakThemeMode
+import com.aritxonly.teakui.ThemeMode
+import com.aritxonly.teakui.interaction.blockTouches
+import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
 
 /**
  * HyperOS 4 底栏槽位：搜索键 / 唱片共用一个位置。
@@ -74,6 +75,7 @@ internal fun MainDockStack(
     onSearch: () -> Unit,
     onOpenVideo: (VideoItem) -> Unit,
 ) {
+    val interactiveMaterial = LocalTeakThemeMode.current in setOf(ThemeMode.Color, ThemeMode.Origin)
     val slot = TeakFloatingTabBarDefaults.CurrentHeight
     val discAvailable = visual.discSlot > 0.01f
     val density = LocalDensity.current
@@ -99,16 +101,16 @@ internal fun MainDockStack(
     Box(
         modifier = Modifier
             .size(slot)
-            .pointerInput(discAvailable, state.showDisc) {
+            .pointerInput(discAvailable, state.showDisc, interactiveMaterial) {
                 dockStackGestures(
                     state = state,
                     discAvailable = discAvailable,
-                    slotPx = slotPx,
                     tapSlop = tapSlop,
+                    interactiveMaterial = interactiveMaterial,
                     onTapSearch = onSearch,
-                    // 唱片自己的 pointer input 已经负责「点一下开原视频」（带一镜到底），
-                    // 这里再调一次 onOpenVideo 会同时启动两个 VideoActivity，返回时要按两次。
-                    onTapDisc = {},
+                    // COUI 堆叠唱片仅提供锚点；其余模式由唱片自己的手势打开一次。
+                    onTapDisc = { state.discTapTarget.openOriginal?.invoke() },
+                    onToggleDisc = { AppGraph.discDependencies.playback.togglePlayPause() },
                 )
             },
     ) {
@@ -156,7 +158,7 @@ private fun DockFrontCard(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            DockCard(isDisc, slot, settings, onSearch, onOpenVideo)
+            DockCard(isDisc, slot, settings, onSearch, onOpenVideo, state.discTapTarget)
         }
     }
 }
@@ -180,7 +182,7 @@ private fun DockBackCard(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            DockCard(state.incomingIsDisc, slot, settings, onSearch, onOpenVideo)
+            DockCard(state.incomingIsDisc, slot, settings, onSearch, onOpenVideo, state.discTapTarget)
         }
     }
 }
@@ -192,33 +194,27 @@ private fun DockCard(
     settings: SettingsBindings,
     onSearch: () -> Unit,
     onOpenVideo: (VideoItem) -> Unit,
+    discTapTarget: DiscTapTarget,
 ) {
-    // 触摸全部由最上层的堆叠手势层接管，卡片本身不再接收点击。
-    // 阴影画在卡片外、但仍在放大后的动画图层内；只有唱片内容需要按圆裁切。
+    val color = LocalTeakThemeMode.current in setOf(ThemeMode.Color, ThemeMode.Origin)
+    // 槽位仲裁点击和拖动；COUI 材质仍可观察触点。唱片表面按自己的圆形绘制投影。
     Box(
         modifier = Modifier
             .size(slot)
-            .then(if (isDisc) Modifier.teakGlassControlShadow(CircleShape) else Modifier)
-            .blockTouches(true),
+            .then(if (color) Modifier else Modifier.blockTouches(true)),
         contentAlignment = Alignment.Center,
     ) {
         if (isDisc) {
-            Box(Modifier.size(slot).graphicsLayer {
-                shape = CircleShape
-                clip = true
-            }) {
-                BackgroundPlayDisc(
-                    settings = settings,
-                    dependencies = AppGraph.discDependencies,
-                    modifier = Modifier.fillMaxSize(),
-                    size = slot,
-                    outerSize = slot,
-                    breathEnabled = false,
-                    // 阴影由外层 Deadliner 控件阴影统一绘制，避免两套阴影叠加。
-                    shadowEnabled = false,
-                    onOpenFallback = onOpenVideo,
-                )
-            }
+            BackgroundPlayDisc(
+                settings = settings,
+                dependencies = AppGraph.discDependencies,
+                modifier = Modifier.fillMaxSize(),
+                size = slot,
+                outerSize = slot,
+                breathEnabled = false,
+                externalGestureOwner = if (color) discTapTarget else null,
+                onOpenFallback = onOpenVideo,
+            )
         } else {
             MainBottomSearchButton(alpha = 1f, onClick = onSearch)
         }

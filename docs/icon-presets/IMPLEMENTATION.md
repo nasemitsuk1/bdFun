@@ -2,6 +2,8 @@
 
 来源：用户导出的 `issue-16.json`（基线 main 3566d1c）。本轮只实现图标部分。
 
+当前应用通过 AdaptiveTeakUIIcons 使用这套预设。Hyper 沿用下方选型，Color 使用对应的 COUI 语义，Origin 使用加粗轮廓。播放器自有素材仍由 bdFun 维护。
+
 ## 规则与边界
 
 - 应用84项替换，保留其余素材；所有扩展 Miuix 调用使用 `MiuixIcons.Name` 的默认 Regular（330），包括设置一级入口原先的 Normal。
@@ -9,7 +11,7 @@
 - Lucide / Extended 打包32个共享 Android 矢量；24视口，线框1.8，填充92%中心收边。保留调用方场景的尺寸、颜色、按压和回调。
 - 重复选择同一图形仅保留一份资源：headphones、picture-in-picture-2、captions、coins-filled 等；Miuix 继续使用库内缓存的同一矢量。删除已替换的菜单绘制帮助文件、旧投币/发送 PNG。
 - 预设为明确选型；例如 Cast 与 ScreenMirroring、headphones 与 book-headphones-filled 是不同图形，不能因业务描述相近而强行合并。
-- 预设只作为开发契约，不在运行时读取或引入网页。未新增依赖。素材来源和许可见 TeakUI/docs/PROVENANCE.md。
+- 预设只作为开发契约，不在运行时读取或引入网页。未新增依赖。素材来源和许可见 AdaptiveTeakUI/components/docs/PROVENANCE.md。
 
 ## 验证
 

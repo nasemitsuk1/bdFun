@@ -6,7 +6,7 @@ import com.aritxonly.bdfun.core.domain.SettingsRepository
 import com.aritxonly.bdfun.feature.settings.application.MemorySettingsPreferences
 import com.aritxonly.bdfun.feature.settings.application.SettingsStateHolder
 import com.aritxonly.bdfun.feature.settings.application.TestHistoryCodec
-import com.aritxonly.teak.common.chrome.TeakMotion
+import com.aritxonly.teakui.chrome.TeakMotion
 import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test

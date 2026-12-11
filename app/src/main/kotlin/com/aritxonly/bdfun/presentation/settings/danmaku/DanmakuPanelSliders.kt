@@ -26,10 +26,11 @@ internal fun DanmakuPanelSliders(runtime: DanmakuPanelRuntime) {
         DmSliderRow(
             label = "显示区域",
             showTicks = true,
-            valueText = "${(settings.danmakuArea * 100).roundToInt()}%",
+            valueText = if (settings.danmakuArea == 0f) "1 行" else "${(settings.danmakuArea * 100).roundToInt().coerceAtLeast(1)}%",
             value = settings.danmakuArea,
             range = 0f..1f,
             onChangeStart = onInteract,
+            snapOnRelease = ::snapDanmakuArea,
         ) { settings.danmakuArea = it }
 
         DmSliderRow(

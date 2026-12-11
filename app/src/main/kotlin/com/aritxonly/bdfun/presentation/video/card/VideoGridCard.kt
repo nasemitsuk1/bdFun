@@ -47,16 +47,16 @@ internal fun VideoGridCard(
     // 长按起点只在指针事件和长按回调里读写，用普通字段，避免滚动时写快照状态。
     val press = remember { CardPressPoint() }
     // 页面没有显式接线时使用本地形变菜单（空间等直接复用这张卡片的页面）。
-    val localMorph = LocalVideoCardMorphMenu.current
+    val localMorph = LocalVideoCardMorphMenu.current.takeUnless { video.recommendationEpisodeId > 0L }
     val moreMorphState = more?.state
     val morphState = moreMorphState ?: if (localMorph != null) {
-        remember(video.bvid) { com.aritxonly.teak.common.navigation.TeakMorphMenuState() }
+        remember(video.bvid) { com.aritxonly.teakui.navigation.TeakMorphMenuState() }
     } else null
     val morphTrigger = more?.onTrigger ?: if (localMorph != null && morphState != null) {
         { localMorph.show(video, morphState, null) }
     } else null
     val pointState = if (localMorph != null && moreMorphState == null) {
-        remember(video.bvid) { com.aritxonly.teak.common.navigation.TeakMorphMenuState() }
+        remember(video.bvid) { com.aritxonly.teakui.navigation.TeakMorphMenuState() }
     } else null
     val longPressRect = onLongPressRect ?: if (localMorph != null && pointState != null) {
         { rect -> localMorph.show(video, pointState, androidx.compose.ui.geometry.Offset(rect.left, rect.top)) }

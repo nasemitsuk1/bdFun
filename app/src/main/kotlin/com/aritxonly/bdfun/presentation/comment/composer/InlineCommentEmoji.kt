@@ -16,12 +16,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.core.application.emojiCells
-import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun InlineCommentEmoji(onPick: (String) -> Unit, modifier: Modifier = Modifier,
-    backgroundColor: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.background, topFade: Boolean = false) {
+    backgroundColor: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.background, topFade: Boolean = false,
+) {
     val dependencies = LocalRichTextDependencies.current
     val scope = rememberCoroutineScope()
     val controller = remember(dependencies, scope) { dependencies.createEmojiPanel(scope) }
@@ -41,11 +41,15 @@ internal fun InlineCommentEmoji(onPick: (String) -> Unit, modifier: Modifier = M
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val gap = 6.dp
-            val columns = (((maxWidth - 20.dp) + gap) / (34.dp + gap)).toInt().coerceIn(2, 10)
+            val targetWidth = if (items.firstOrNull()?.type == 4) 90.dp
+                else if (items.firstOrNull()?.size == 2) 54.dp else 34.dp
+            val columns = (((maxWidth - 20.dp) + gap) / (targetWidth * EmoteDisplayScale + gap)).toInt().coerceIn(2, 10)
             val cell = ((maxWidth - 20.dp) - gap * (columns - 1)) / columns
+            val largeImages = items.firstOrNull()?.size == 2
+            val rowHeight = (if (largeImages) 48.dp else 40.dp) * EmoteDisplayScale
+            val imageSize = (if (largeImages) 36.dp else 28.dp) * EmoteDisplayScale
             val layout = EmojiGridLayout(10.dp, 8.dp, gap, columns, cell, maxHeight,
-                remember(items) { emojiCells(items) }, if (items.firstOrNull()?.size == 2) 48.dp else 40.dp,
-                if (items.firstOrNull()?.size == 2) 36.dp else 28.dp)
+                remember(items) { emojiCells(items) }, rowHeight, imageSize)
             EmojiGridContent(layout, onPick)
             if (topFade) {
                 EmojiGridTopFade(backgroundColor)

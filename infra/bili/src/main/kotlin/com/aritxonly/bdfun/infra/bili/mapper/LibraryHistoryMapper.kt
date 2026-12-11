@@ -24,8 +24,11 @@ internal fun mapHistoryPage(data: JSONObject): HistoryPage {
             viewedAt = item.l("view_at"),
             progress = item.optInt("progress", 0),
             duration = item.optInt("duration", 0),
-            play = stat?.optInt("view", 0) ?: 0,
-            danmaku = stat?.optInt("danmaku", 0) ?: 0,
+            metrics = HistoryVideoMetrics(
+                play = stat?.optInt("view", 0) ?: 0,
+                danmaku = stat?.optInt("danmaku", 0) ?: 0,
+                isCharge = item.hasChargeBadge(),
+            ),
             aid = history.l("oid"),
             cid = history.l("cid").coerceAtLeast(0L),
             business = history.s("business"),
@@ -50,9 +53,10 @@ internal fun describeHistoryCursor(data: JSONObject): String {
         "cursorHasMore=${cursor?.opt("has_more")}"
 }
 
-internal fun mapLibraryVideoStats(root: JSONObject): Pair<Long, Long>? {
-    val stat = root.optJSONObject("data")?.optJSONObject("stat") ?: return null
-    return stat.l("view") to stat.l("danmaku")
+internal fun mapLibraryVideoStats(root: JSONObject): Triple<Long, Long, Boolean>? {
+    val data = root.optJSONObject("data") ?: return null
+    val stat = data.optJSONObject("stat") ?: return null
+    return Triple(stat.l("view"), stat.l("danmaku"), data.hasChargeBadge())
 }
 
 internal fun mapWatchLater(data: JSONObject): List<HistoryItem> =
@@ -68,8 +72,11 @@ internal fun mapWatchLater(data: JSONObject): List<HistoryItem> =
             viewedAt = item.l("add_at"),
             progress = item.optInt("progress", 0),
             duration = item.optInt("duration", 0),
-            play = stat?.optInt("view", 0) ?: 0,
-            danmaku = stat?.optInt("danmaku", 0) ?: 0,
+            metrics = HistoryVideoMetrics(
+                play = stat?.optInt("view", 0) ?: 0,
+                danmaku = stat?.optInt("danmaku", 0) ?: 0,
+                isCharge = item.hasChargeBadge(),
+            ),
             aid = item.l("aid"),
             cid = item.l("cid").coerceAtLeast(0L),
         )

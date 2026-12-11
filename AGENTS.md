@@ -24,13 +24,17 @@
 
 - **bdFun**：第三方哔哩哔哩 Android 客户端（非官方，仅学习研究）。
 - **包名**：`com.aritxonly.bdfun`（debug 构建会自动加 `.debug` 后缀，两者可共存）。
-- **技术栈**：Kotlin 2.4.21 + Jetpack Compose 1.13.0-rc01 + Miuix 0.9.5-rc01（HyperOS 风格组件库）+ OkHttp + Media3/ExoPlayer + Coil。
+- **技术栈**：Kotlin 2.4.21 + Jetpack Compose 1.13.0-rc01 + AdaptiveTeakUI（Hyper 使用 Miuix 0.9.5-rc01，Color 使用 COUI 2.1.0）+ OkHttp + Media3/ExoPlayer + Coil。
 - **系统要求**：`minSdk 33` / `compileSdk 37` / JDK 21。
 - **界面语言**：简体中文，文案直接写在 Kotlin 里（**历史现状，暂不引入 `strings.xml`**，见 §5）。
 
 ### 构建命令
 
 ```bash
+# 新检出时准备两个 UI 源码快照
+python3 tools/setup-miuix.py
+python3 tools/setup-adaptive-teakui.py
+
 # Windows
 gradlew.bat :app:assembleDebug
 gradlew.bat :app:testDebugUnitTest
@@ -42,7 +46,7 @@ gradlew.bat :danmaku-engine:test
 
 **构建前必须知道的三件事**：
 
-1. 本项目用**本地 Miuix 源码**参与 composite build。源码固定在上游 `bc1024d78a154f5167efff262ae5ed66264c481e`（0.9.5 线，AGP 9.5.3 / Kotlin 2.4.21 / Compose 1.13.0-rc01），放在 `../miuix-src/miuix-bc1024d78a154f5167efff262ae5ed66264c481e`，或用环境变量 `MIUIX_SOURCE` 指定。也可运行 `python3 tools/setup-miuix.py` 准备 `.local/` 下的固定快照；找不到时回退到 Maven 依赖，但**版本必须对齐**（AGP 9.5.3 不能和别的 AGP 混用）。composite build 不继承主工程的 `local.properties`，快照目录需要单独的 `sdk.dir`，`setup-miuix.py` 会按 `ANDROID_HOME` / 根工程 `local.properties` 自动写入。
+1. 先运行 `python3 tools/setup-adaptive-teakui.py` 和 `python3 tools/setup-miuix.py`。宿主组合构建组件库根工程，双方共用该固定检出中 `.local/` 下的定制 Miuix 快照；缺失时构建失败。`MIUIX_SOURCE` 可显式指定由相同组件库脚本准备的快照。
 2. 每次构建会把时间戳写进 `BuildConfig.BUILD_STAMP` 和 `versionName`，所以**每次构建产物的版本号都不同**，这是故意的，别当 bug 修。
 3. 可以用 `-Ppkg=com.example.app` 覆盖包名做实验，不加时 debug 包名是 `com.aritxonly.bdfun.debug`。
 
@@ -59,7 +63,7 @@ gradlew.bat :danmaku-engine:test
 | `.../bdfun/App.kt` | `BdFunApp` 主壳 + 底栏 | 523 行，待拆 |
 | `.../bdfun/ui/PlayerUiState.kt` | `VideoPageBus` / `PlayerUiState` / `ReplyTarget` | 全局 Bus，迁移期保留 |
 | `.../top/yukonga/miuix/kmp/effect/bg/` | 背景特效（随项目内联的 miuix 片段） | 纯 UI，与业务无关 |
-| `TeakUI/` | 设计系统模块（玻璃材质、页面骨架、导航组件） | **已分层，勿动** |
+| `TeakUI/` | bdFun 专用设计适配 | 公共组件位于固定版本 AdaptiveTeakUI |
 | `danmaku-engine/` | 弹幕解析与渲染引擎 | **已分层、19 个测试，勿动** |
 | `core/model/` | P0-01 纯 Kotlin 业务模型（迁移期与旧模型并存） | 已建骨架 |
 | `core/common/`、`core/domain/` | 格式化、结果类型与只读仓储接口 | P0 骨架 |
@@ -95,7 +99,7 @@ core:domain            仓储接口 + 纯业务策略（纯 Kotlin，无 Android
 core:application       跨屏状态：Session、PlaybackController、DownloadQueue
 core:navigation        路由契约（feature 之间不互相依赖）
 core:common            结果类型、错误、日志、格式化
-core:ui                = 现有 `:TeakUI` 模块的**目标称呼**；不重命名、不新建
+core:ui                = AdaptiveTeakUI 公共组件契约；宿主 :TeakUI 只保留业务适配
 infra:bili             HTTP、签名、Cookie、各业务 Api 分片、dto、mapper
 infra:storage          设置(DataStore)、播放进度、下载缓存
 infra:playback         ExoPlayer 适配、后台播放 Service、媒体通知、画中画
@@ -112,9 +116,7 @@ infra:playback         ExoPlayer 适配、后台播放 Service、媒体通知、
 | `feature` 之间禁止互相 `import` | 跨 feature 走 `core:navigation` 契约或 `core:application` 状态 |
 | 完成标准 | 单文件 ≤ 400 行，单函数 ≤ 80 行，单函数参数 ≤ 12 个 |
 
-> **模块名对照**：上图是**目标**模块名。当前仓库只有 `:app`、`:TeakUI`、`:danmaku-engine` 三个模块。
-> `:core:ui` 指的就是现在的 `:TeakUI`（**不要新建第四个 UI 模块**）；其余 `core:*` / `infra:*` / `feature:*`
-> 按 `docs/MIGRATION_TODO.md` 的 P0、P1、P5 逐步创建，不要一步到位。
+> **模块名对照**：上图是目标架构。公共 UI 使用 AdaptiveTeakUI 的 `:teakui`；宿主 `:TeakUI` 是 bdFun 专用适配层，不应放入通用组件。其余模块的现状以 Gradle 配置和迁移清单为准。
 
 ### 迁移期的"双轨制"
 
@@ -148,7 +150,7 @@ infra:playback         ExoPlayer 适配、后台播放 Service、媒体通知、
 ### 图标规范
 
 - 界面图标只使用官方 MIUIX 和项目内的 Lucide 350。MIUIX 有同语义的 `MiuixIcons.Regular.*` 时，显式选用 Regular。Regular 缺少该语义或状态时，可使用官方 MIUIX 的 Basic、Glass 等图标。
-- Lucide 统一从 `LucideIcons` 获取，通过 `tools/icons/generate_lucide.py` 生成。Lucide 上游以描边宽度调线重，本项目将 350 固定为 24×24 视口上的 1.75 单位描边。拓展图标须登记固定来源并沿用同一生成流程。
+- Lucide 统一从 `LucideIcons` 获取，通过 AdaptiveTeakUI 的 `tools/icons/generate_lucide.py` 生成。Lucide 上游以描边宽度调线重，本项目将 350 固定为 24×24 视口上的 1.75 单位描边。拓展图标须登记固定来源并沿用同一生成流程。
 - 新增或更换按钮时，复用同语义的图标，保持状态、点击范围和无障碍文案。应用标识、第三方品牌标识和用户内容按各自来源展示。
 - 首页顶栏的消息入口保留原有 `MiuixIcons.Messages`、尺寸和配色。
 
@@ -235,8 +237,8 @@ gradlew.bat :app:assembleDebug            # 最终必须过
 | `docs/DEADLINER_GLASS_SYNC.md` | 玻璃材质与 Deadliner 的同步约定 |
 | `docs/HYPERPILI_DYNAMIC_ALIGNMENT.md` | 动态页与上游实现的对齐说明 |
 | `docs/HYPERPILI_MESSAGE_ALIGNMENT.md` | 消息页与上游实现的对齐说明 |
-| `TeakUI/docs/PAGE_CHROME_SPEC.md` | 页面骨架规范 |
-| `TeakUI/docs/PROVENANCE.md` | 组件来源与许可 |
+| `AdaptiveTeakUI/components/docs/PAGE_CHROME_SPEC.md` | 页面骨架规范 |
+| `AdaptiveTeakUI/components/docs/PROVENANCE.md` | 组件来源与许可 |
 | `README.md` | 面向用户的介绍与构建说明 |
 
 ---
@@ -658,7 +660,7 @@ UPD-01 页面无更新默认展示当前版本日志，历史日志由同一仓�
 
 ### 2026-11-16 ICON-16 图标预设
 
-原始预设保存在 `docs/icon-presets/issue-16.json`。当前 UI 依照 §4「图标规范」选型。预设用到的 Lucide / Extended 素材固定在 `tools/icons/lucide-selected.json`，生成到 TeakUI 的共享 drawable 与 `LucideIcons` 索引。实心图形使用 92% 光学收边，页面通过 `AppGlyph` 传入场景尺寸和颜色。半屏和全屏投屏等不同语义按各自入口选图标。
+原始预设保存在 `docs/icon-presets/issue-16.json`。当前 UI 依照 §4「图标规范」选型。预设用到的 Lucide / Extended 素材固定在 AdaptiveTeakUI 的 `tools/icons/lucide-selected.json`，生成到其 `components` 共享 drawable 与 `LucideIcons` 索引。实心图形使用 92% 光学收边，页面通过 `AppGlyph` 传入场景尺寸和颜色。半屏和全屏投屏等不同语义按各自入口选图标。
 
 ICON-16 的 AppGlyph 与主底栏 VectorPainter 使用双倍采样缓存，保持布局尺寸不变；不要通过加粗、改图或移除原底栏缩放来掩盖低分辨率缓存。原字符预设 currentId 保持稳定，implementation/legacyName 记录矢量实现；本地提交的源码位置在工作台标为本地，不指向不存在的远端提交。
 
@@ -727,7 +729,7 @@ TeakStyle 提供 Official/Classic/HyperOs4 三元入口，持久化编号保持 
 
 首页分段基础控件位于 TeakUI 的 AdaptiveScrollableTabs；app TeakSegmentedBar 保留薄转发。
 scrollable 默认 false，maxVisibleItems 默认 3；开启并超限时启用内部露字和居中滚动，
-两端不得添加空占位，中间切换必须独立保持指示器位置。详见 TeakUI/docs/PAGE_CHROME_SPEC.md。
+两端不得添加空占位，中间切换必须独立保持指示器位置。详见 AdaptiveTeakUI/components/docs/PAGE_CHROME_SPEC.md。
 首页频道使用 core/model/HomeChannel 稳定 key 与 HomeChannelPolicy 归一化；推荐不可禁用。
 设置三级页经 SettingsBindings/AppearanceSettingsStateHolder 写入既有 SettingsPreferences，
 首页 pager 下标只表示可见顺序，不能直接当频道身份；热门、影视目前为明确占位页。
@@ -758,7 +760,7 @@ scrollable 默认 false，maxVisibleItems 默认 3；开启并超限时启用内
 
 空降助手：存储键由布尔 `sponsor_skip` 改为三档整数 `sponsor_skip_mode`（0 关闭 / 1 提示 / 2 自动跳过，默认 1），设置索引用 dropdown 展示，`PlaybackSettings.sponsorSkipMode` 经 IndexedSettingBindings 接线。旧布尔值只在迁移时映射为 0/1，绝不自动打开 2；模式判定是 core/domain 的 `sponsorSkipAction(mode)`（未知值回落到提示），玩家侧 `rememberPlayerSponsor` 在提示模式返回 `prompt`、自动模式返回 `autoSkip`，`VideoPlayerLayout` 在进入片段时直接 `seekTo(endMs)`。自动跳过不写 dismissed，用户拖回片段会再次生效；提示模式仍按 uuid 记录已关闭。
 
-预测性返回：`miuix-nav` 的 `NavDisplay` 新增 `predictiveBackPreview: Boolean = true`。为避免 CI 使用未打补丁的上游快照，完整替换文件放在 `tools/miuix-patches/NavDisplay.kt`，由 `tools/setup-miuix.py` 在下载/复制快照后覆盖；升级 Miuix COMMIT 时必须重新生成该文件。开启时手势跟手；关闭时只消费手势事件，不驱动 `animatedTop`、不发布 gesture、不传手势速度，松手直接 pop，页面从静止位置走与正常返回完全相同的 `NavTransitions.MiuixDefault` + `NavDisplayEffects`。App 侧设置页只传 `predictiveBackPreview = runtime.settings.predictiveBackEnabled`，不要再写第二份转场；压暗和圆角由同一份 effects 提供。
+预测性返回：`miuix-nav` 的 `NavDisplay` 新增 `predictiveBackPreview: Boolean = true`。为避免 CI 使用未打补丁的上游快照，完整替换文件放在 AdaptiveTeakUI 的 `tools/miuix-patches/NavDisplay.kt`，由 `tools/setup-miuix.py` 在下载/复制快照后覆盖；升级 Miuix COMMIT 时必须重新生成该文件。开启时手势跟手；关闭时只消费手势事件，不驱动 `animatedTop`、不发布 gesture、不传手势速度，松手直接 pop，页面从静止位置走与正常返回完全相同的 `NavTransitions.MiuixDefault` + `NavDisplayEffects`。App 侧设置页只传 `predictiveBackPreview = runtime.settings.predictiveBackEnabled`，不要再写第二份转场；压暗和圆角由同一份 effects 提供。
 
 ### 2026-11-18 独立唱片阴影 / 设置页避让 / 首页首行间距
 
@@ -985,7 +987,7 @@ D
 - 验证：`:app:assembleDebug`、`:app:testDebugUnitTest`、`:core:domain:test`、`:TeakUI:testDebugUnitTest`、`checkLayering`（Kotlin PSI 0 violations）通过。装机（MuMu / 127.0.0.1:16448）：大卡手机竖屏 1 列、平板横屏 2 列（sw800）与 4 列（sw1066）、平板竖屏 1 列；自动播放 2s 后起播、静音按钮写回偏好；哔哩哔哩布局首页模糊范围收到单行顶栏；沉浸态评论首行位于 tab 下方；首页返回落到桌面且进程 PID 不变。已知与本轮无关：Windows 上 `FileRecommendationStorageTest` 因 `File.renameTo` 不能覆盖已存在文件而失败（Linux CI 正常）；视频页顶右「更多」等图标在沉浸态下点击无效的问题为修改前既有现象，本轮未动。
 ### 2026-11-30 搜索筛选退场、评论面板配色、弹幕归属、投屏与全屏设备状态
 
-- 搜索筛选收起不再按 420ms 猜时长：`GlassTransformPopup` 新增 `onExitFinished`，`TeakMorphMenuHost` 透传，页面拿到「退场真正结束」才卸载宿主（`tools/miuix-patches/GlassTransformPopup.kt` 与 `.local` 快照必须同步，形状审计的 `FilterMenuExitKeepMillis` 已删）。筛选内容只压间距（chip 30→28、行距 8→6、节底 14→10、标题 8→6、外层 10→8），维持两列一屏。
+- 搜索筛选收起不再按 420ms 猜时长：`GlassTransformPopup` 新增 `onExitFinished`，`TeakMorphMenuHost` 透传，页面拿到「退场真正结束」才卸载宿主（AdaptiveTeakUI 的 `tools/miuix-patches/GlassTransformPopup.kt` 与 `.local` 快照必须同步，形状审计的 `FilterMenuExitKeepMillis` 已删）。筛选内容只压间距（chip 30→28、行距 8→6、节底 14→10、标题 8→6、外层 10→8），维持两列一屏。
 - 横屏全屏评论面板：评论子树包 `FullscreenCommentTheme`（只换 Miuix/Material 深色 + `LocalTeakContentColors(Color.Black, #161616)`），不要用完整 `TeakTheme`；折叠卡片与输入框在面板内经 `LocalFullscreenCommentPanel` 换成 `White 5.5%` 平面填充，禁止恢复 `LocalTeakBackdrop` 采样（浮层自采样会 SIGSEGV）。「共 x 条回复」整行空白现在与左侧链接同动作（打开楼中楼），内层「展开/收起」仍是子节点先消费。
 - 合集切集弹幕：`VideoDetailReadState.danmakuCid` 与 `DanmakuLayer.ownedCid` 守卫，`DanmakuSegmentFeed.seed` 允许用本 cid 首屏覆盖脏段；换清晰度（`reloadDanmaku=false`）不得清弹幕或改归属；离线/缓存恢复必须带 cid。渲染引擎与弹幕时钟按 cid 重置；守卫只多一次 Long 比较，不产生逐帧工作。
 - 评论/弹幕时间点：`PlaybackController.seekToAndPlay`（默认实现清 Ended→seek→play），Media3 覆写绕开播完回 0；画中画只 seek。收起态自动暂停不会把这次起播再按停。
@@ -1000,7 +1002,7 @@ D
 
 ### 2026-11-30 楼中楼统一输入框 / 输入文字淡入淡出 / 开始页播放设置 / 直播弹幕字号独立
 
-- **底部输入胶囊的阴影**：`ComposerTrigger` 是评论和私信共用的固定触发器。玻璃样式必须在胶囊外层保留 Deadliner 同源的 `teakGlassControlShadow`，与表面共用形状，避免被内层裁切。修改布局、键盘联动或更换卡片容器时要检查浅色、深色及动效收起后的阴影，经典样式继续走自己的材质规范。
+- 评论和私信共用的 `ComposerTrigger` 在 `TeakGlassSurface` 上使用 `Modifier.systemMaterial()`。AdaptiveTeakUI 按控件轮廓在裁剪层外绘制当前主题的投影。修改布局、键盘联动或卡片容器时，检查浅色、深色及动效收起后的阴影。经典样式使用平面表面。
 
 - 楼中楼不再有独立输入框：`CommentThreadComposer`、`CommentThreadTextField` 已删除，回复统一写入 `page.replyTarget`（根固定为楼中楼根评论、父为被回复者），由主评论区 composer（`CommentReplyBar`）负责草稿、表情、发送。发送成功且对应根评论的楼中楼展开时，`CommentPageEffects` 会 `replies.reload()` 一次，保证刚发的回复可见。
 - 输入框始终在最上层：楼中楼覆盖层从页面 `topOverlay` 移到 `VideoPageOverlaySlots.thread`（画在 Tab 之后、回复条/弹幕输入层之前），视频页与动态详情都按「先楼中楼、后 composer」的顺序组合；全屏评论面板本来就把 composer 排在评论内容之后，不需要改。楼中楼列表底部固定留 88dp 给 composer，`CommentThreadFades` 里原来的底部渐变/点空白退出层已删除。
@@ -1045,3 +1047,24 @@ D
 - 「后台播放」= 原 `background_play`，和视频页「更多」里的后台播放同一个开关，只负责退出 App/锁屏后的播放，**不再参与**退出视频页的判断。新增 `background_pip`（「后台播放默认开启画中画」，默认关，索引里 `visible_when=background_play`）：开启后台播放后可勾选，用户离开 App 时 `VideoActivity.onUserLeaveHint` 自动进画中画。
 - 退出视频页：`applyVideoExitPlayback`（`playback/VideoExitPlayback.kt`）在窗口仍可见时先 `startKeepAlive` 再按「播放控件」进画中画或 finish。`PlayerLifecycleEffects` 的 `ON_STOP` 只有在「不是画中画、不是正在关闭视频页且开了继续播放」时才按后台播放开关暂停——之前 `background_play` 默认改成关后，它会在退出视频页时无条件暂停，导致「继续播放」无效。
 - 交接判定只看 `continueAfterVideoExit`（`PlayerExitHooks` / `PlayerObserverEffects` / `VideoDetailActions`），不再看 showDisc/stopOn 组合。
+
+### 2026-12-09 AdaptiveTeakUI 接入检查点
+
+`:TeakUI` 是宿主的设计系统边界。固定提交存放在 `gradle/adaptive-teakui/revision`，首次同步源码运行 `python3 tools/setup-adaptive-teakui.py`。组合构建编译外部 adapter、COUI 模块和检查 `maxDisplay` 正奇数常量的 Kotlin 编译器插件。公共主题入口和 Hyper 渲染器在宿主模块内链接 bdFun 自己的材质、导航和手势实现。升级提交时核对 `tools/adaptive-teakui-*.patch` 和 Miuix 版本，运行 `:adaptive-teakui:segment-compiler:test`，并验证 Hyper、Color 两种模式及 PR 头提交的签名产物。
+
+
+### 2026-12-09 AdaptiveTeakUI 集成检查点
+
+公共组件、双主题、资源、来源文档和图标生成器位于固定提交的 AdaptiveTeakUI；宿主 `:TeakUI` 仅存放 `com.aritxonly.bdfun.design` 的 bdFun 专用适配，页面直接依赖 `libs.adaptive.teakui`。Miuix `bc1024d` 的补丁唯一真源位于组件库 `tools/miuix-patches` 和 `tools/setup-miuix.py`；宿主准备脚本委托同一版本的组件库脚本。此前检查点中的旧路径仅作历史记录。升级时同步版本、来源和测试。
+
+### 2026-12-10 顶栏的主题约定
+
+设置、消息和媒体库等标准页面用 AdaptiveTeakUI 的 `TeakRootPage`。Hyper 沿用 bdFun 调校的 MIUIX 大小标题、柔光和宽屏布局，Color 使用 COUI 自带的折叠或固定标题栏。设计风格沿用「外观与显示」保存的选择。首页频道、动态和播放器的业务控件由页面持有，各主题通过组件库提供材质。
+
+### 2026-12-10 设置页与顶栏的主题边界
+
+bdFun 设置页用 `TeakSettingsGroupCard` 按稳定键登记实际可见的行，用 `TeakSearchDock` 提供搜索状态和回调。页面顶栏传入标题、滚动状态及前后景插槽；自定义标题区域通过 `TeakOverlayTopBarMaterial` 接入。原生标题的占位、折叠、材质采样、胶囊投影和行间分隔线均由 AdaptiveTeakUI 的当前主题实现。新增主题时在组件库注册对应适配器，页面无需判断厂商。
+
+### AdaptiveTeakUIIcons
+
+bdFun 通用图标使用 `TeakIcons.*`，已有的 `AdaptiveTeakUIIcons.current` 继续跟随相同映射。Color 默认仅替换 `Back` 和 `Settings`；需要随主题设置字重或调整图形尺寸时使用共享的 `weight` / `scale`。导航返回用 `Back`，前后翻项用 `ChevronBackward` / `ChevronForward`，完整 Lucide / Lucide Extended 矢量从 `lucide` 取得，已有的预设 drawable ID 从 `drawables` 取得。在 remember 外读取当前图标集，并把它加入缓存键。播放器专用素材继续放在 bdFun。

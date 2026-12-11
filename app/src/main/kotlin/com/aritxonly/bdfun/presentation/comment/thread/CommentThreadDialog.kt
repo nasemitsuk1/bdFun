@@ -32,8 +32,47 @@ internal fun CommentThreadDialog(
     animationsEnabled: Boolean = true,
 ) {
     val render = CommentThreadRender(runtime, content, layout, transient, listState, playerCollapseConnection, callbacks)
-    // 楼中楼自己的图片查看器状态：列表里的缩略图只负责发起请求。
+    val fullscreen = LocalFullscreenCommentPanel.current
+    CommentThreadPhotoHost(fullscreen, animationsEnabled) {
+        if (fullscreen) {
+            Box(Modifier.fillMaxSize()) { CommentThreadContent(render) }
+        } else {
+            // 页面内覆盖层：几何和原来的独立窗口逐值一致（顶边贴播放器底边、底边到屏幕底）。
+            // 换成同层后 Tab 条 / 回复条才盖得住，面板也不会再比播放器慢一帧。
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val density = LocalDensity.current
+                val rect = rememberCommentThreadPanelRect(
+                    layout = layout,
+                    containerWidthPx = with(density) { maxWidth.roundToPx() },
+                    containerHeightPx = with(density) { maxHeight.roundToPx() },
+                )
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(rect.x, rect.y) }
+                        .size(
+                            width = with(density) { rect.width.toDp() },
+                            height = with(density) { rect.height.toDp() },
+                        )
+                        .clipToBounds()
+                        // 面板区域的空白点击不能再落到下面的评论列表：原来的窗口天然挡住，覆盖层要自己兜住。
+                        .clickable(interactionSource = null, indication = null) {},
+                ) {
+                    CommentThreadContent(render)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CommentThreadPhotoHost(fullscreen: Boolean, animationsEnabled: Boolean, content: @Composable () -> Unit) {
     val viewer = remember { PhotoViewerStateHolder() }
+    if (fullscreen) {
+        PhotoViewerRoot(animationsEnabled, state = viewer, content = content)
+        return
+    }
+
+    CompositionLocalProvider(LocalPhotoViewer provides viewer, content = content)
     var viewerVisible by remember { mutableStateOf(false) }
     LaunchedEffect(viewer.request) {
         if (viewer.request != null) {
@@ -42,34 +81,6 @@ internal fun CommentThreadDialog(
             // 退场形变约 200ms，等它播完再移除全屏覆盖层。
             delay(320)
             viewerVisible = false
-        }
-    }
-    // 全屏评论面板自己就是最上层：楼中楼直接铺满面板，和主评论区同一条动画。
-    if (LocalFullscreenCommentPanel.current) {
-        CommentThreadLayer(render, viewer, animationsEnabled)
-        return
-    }
-    // 页面内覆盖层：几何和原来的独立窗口逐值一致（顶边贴播放器底边、底边到屏幕底）。
-    // 换成同层后 Tab 条 / 回复条才盖得住，面板也不会再比播放器慢一帧。
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val density = LocalDensity.current
-        val rect = rememberCommentThreadPanelRect(
-            layout = layout,
-            containerWidthPx = with(density) { maxWidth.roundToPx() },
-            containerHeightPx = with(density) { maxHeight.roundToPx() },
-        )
-        Box(
-            modifier = Modifier
-                .offset { IntOffset(rect.x, rect.y) }
-                .size(
-                    width = with(density) { rect.width.toDp() },
-                    height = with(density) { rect.height.toDp() },
-                )
-                .clipToBounds()
-                // 面板区域的空白点击不能再落到下面的评论列表：原来的窗口天然挡住，覆盖层要自己兜住。
-                .clickable(interactionSource = null, indication = null) {},
-        ) {
-            CommentThreadLayer(render, viewer, animationsEnabled)
         }
     }
     // 大图仍单独放在铺满屏幕的窗口里：楼中楼面板本身不改变几何，
@@ -86,27 +97,6 @@ internal fun CommentThreadDialog(
             ConfigureFullscreenViewerWindow()
             PhotoViewerRoot(animationsEnabled = animationsEnabled, state = viewer) {
                 Box(Modifier.fillMaxSize())
-            }
-        }
-    }
-}
-
-/**
- * 楼中楼内容本体：全屏评论面板与页面覆盖层共用同一份，外观不分叉。
- *
- * 不再有独立输入框：回复输入统一用主评论区的 composer（画在楼中楼之上），
- * 这里只铺列表；底部留白由列表自己让给 composer。
- */
-@Composable
-private fun CommentThreadLayer(
-    render: CommentThreadRender,
-    viewer: PhotoViewerStateHolder,
-    animationsEnabled: Boolean,
-) {
-    PhotoViewerRoot(animationsEnabled = animationsEnabled) {
-        CompositionLocalProvider(LocalPhotoViewer provides viewer) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                CommentThreadContent(render)
             }
         }
     }

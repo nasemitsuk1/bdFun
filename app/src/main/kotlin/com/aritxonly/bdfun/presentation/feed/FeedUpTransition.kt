@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,13 +25,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.aritxonly.bdfun.feature.feed.presentation.FeedState
 import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
-import com.aritxonly.teak.common.interaction.blockTouches
-import com.aritxonly.teak.common.search.TeakSearchTransitionDefaults
-import com.aritxonly.teak.common.search.teakSearchUnderlay
+import com.aritxonly.teakui.interaction.blockTouches
+import com.aritxonly.teakui.search.TeakSearchTransitionDefaults
+import com.aritxonly.teakui.search.teakSearchUnderlay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -43,13 +43,12 @@ import kotlinx.coroutines.launch
  */
 internal class FeedUpVisual(
     val upFocus: Boolean,
-    val upPageVisible: Boolean,
+    val entryMid: Long?,
+    val entrySequence: Int,
     /** 当前分类（all / video / pgc）：UP 页的卡片跟着它过滤。 */
     val tabKey: String,
     /** 0 → 1 的弹簧进度（搜索一镜到底同一条时间线）。 */
     val progress: () -> Float,
-    /** 底层退让进度：没有目标页时为 0，退场时继续用 progress 反向播。 */
-    val underlayProgress: () -> Float,
     /** UP 页从卡片原位升到顶栏的初始下移距离。 */
     val risePx: Float,
     /** 退让层要画的「切页前那一份列表」及其滚动位置。 */
@@ -140,24 +139,18 @@ internal fun rememberFeedUpTransition(
     onProgress: (Float) -> Unit = {},
 ): FeedUpVisual {
     val upFocus = state.filterMid != null
-    val upPageVisible = upFocus && (state.liveUsers.isNotEmpty() ||
-        AppGraph.session.value?.mid != null || state.authors.isNotEmpty())
-    val control = rememberFeedUpControl(state, tabKey, loggedIn, scope, upFocus, upPageVisible, onProgress)
+    val control = rememberFeedUpControl(state, tabKey, loggedIn, scope, upFocus, onProgress)
     // 卡片顶上边距是「顶栏高 + 8dp」、内部还有 14dp，新顶栏只有 4dp：
     // 把 UP 页整块下移这个差值起步，头像看起来就是从列表里那张卡片升上来的。
     val risePx = with(LocalDensity.current) { (FeedTopBarHeight + 16.dp).toPx() }
     // 转场期间新旧两行头像同时在场：卡片静态环和 UP 页的动环必须是两份状态。
     val cardRing = remember { FeedAvatarRingState() }
-    // 进入且确实有 UP 页时才推退让进度；没有目标页（作者列表还没到）就保持原列表。
-    val underlayProgress = remember(upPageVisible, upFocus, control.progress) {
-        { if (upPageVisible || !upFocus) control.progress() else 0f }
-    }
     return FeedUpVisual(
         upFocus = upFocus,
-        upPageVisible = upPageVisible,
+        entryMid = control.entryMid,
+        entrySequence = control.entrySequence,
         tabKey = tabKey,
         progress = control.progress,
-        underlayProgress = underlayProgress,
         risePx = risePx,
         underlayItems = control.underlayItems,
         underlayList = control.underlayList,
@@ -169,6 +162,8 @@ internal fun rememberFeedUpTransition(
 }
 
 private class FeedUpControl(
+    val entryMid: Long?,
+    val entrySequence: Int,
     val progress: () -> Float,
     val pull: FeedUpPullController,
     val underlayItems: List<FeedItem>,
@@ -185,9 +180,10 @@ private fun rememberFeedUpControl(
     loggedIn: Boolean,
     scope: CoroutineScope,
     upFocus: Boolean,
-    upPageVisible: Boolean,
     onProgress: (Float) -> Unit,
 ): FeedUpControl {
+    var entryMid by remember(state) { mutableStateOf(state.filterMid) }
+    var entrySequence by remember(state) { mutableIntStateOf(0) }
     var underlayItems by remember { mutableStateOf(state.items) }
     var underlayIndex by remember { mutableIntStateOf(0) }
     var underlayOffset by remember { mutableIntStateOf(0) }
@@ -199,25 +195,19 @@ private fun rememberFeedUpControl(
         scope.launch {
             underlayIndex = state.listState.firstVisibleItemIndex
             underlayOffset = state.listState.firstVisibleItemScrollOffset
-            state.listState.scrollToItem(0)
+            state.listState.requestScrollToItem(0)
+            entryMid = mid
+            entrySequence++
             state.filterTo(mid)
         }
     }
-    // 退出 UP 页：先把当前首屏留成预览，退场动画才有内容可退，再清筛选。
-    val exitUp: () -> Unit = {
-        scope.launch {
-            state.listState.scrollToItem(0)
-            state.filterMid?.let { state.seedPreview(it, state.items) }
-            state.clearFilter()
-        }
+    // 所有退出入口都先清筛选，切回当前分类，并留一份退场预览。
+    val exit = suspend {
+        state.filterMid?.let { state.seedPreview(it, state.items) }
+        state.exitUpFocus(tabKey, loggedIn)
     }
-    // 返回键先退出 UP 模式，再退动态页；同样走一遍退场动画。
-    BackHandler(enabled = upFocus) {
-        scope.launch {
-            state.filterMid?.let { state.seedPreview(it, state.items) }
-            state.exitUpFocus(tabKey, loggedIn)
-        }
-    }
+    val exitUp: () -> Unit = { scope.launch { exit() } }
+    BackHandler(enabled = upFocus, onBack = exitUp)
     // 和搜索一镜到底同一条弹簧（阻尼 0.97 / stiffness 247）。
     val spec: AnimationSpec<Float> = if (LocalSettingsBindings.current.animationsEnabled) {
         TeakSearchTransitionDefaults.spec()
@@ -242,12 +232,7 @@ private fun rememberFeedUpControl(
             distancePx = distancePx,
             flingVelocityPx = flingPx,
             spec = spec,
-            onComplete = {
-                state.listState.scrollToItem(0)
-                state.filterMid?.let { state.seedPreview(it, state.items) }
-                // 回到当前分类，而不是一律切到「全部」。
-                state.exitUpFocus(tabKey, loggedIn)
-            },
+            onComplete = exit,
         )
     }
     // 筛选变化（进入/返回键/底栏返回）时补间；手指按着拖拽条时让位给跟手进度。
@@ -258,10 +243,10 @@ private fun rememberFeedUpControl(
     // 退让层自己的列表状态：UP 页同时在场时不能和它共用一个 LazyStaggeredGridState。
     val underlayList = remember { LazyStaggeredGridState() }
     // 进页那一帧把退让层滚到原列表的位置，否则它从顶部开始、和「上移」对不上。
-    LaunchedEffect(upPageVisible) {
-        if (upPageVisible) underlayList.scrollToItem(underlayIndex, underlayOffset)
+    LaunchedEffect(upFocus) {
+        if (upFocus) underlayList.scrollToItem(underlayIndex, underlayOffset)
     }
-    return FeedUpControl(readProgress, pull, underlayItems, underlayList, enterUp, exitUp)
+    return FeedUpControl(entryMid, entrySequence, readProgress, pull, underlayItems, underlayList, enterUp, exitUp)
 }
 
 /**
@@ -276,33 +261,32 @@ internal fun FeedUpLayers(
     statusTop: Dp,
     actions: FeedActions,
     media: FeedMedia,
-    ring: FeedAvatarRingState,
     up: FeedUpVisual,
     loggedIn: Boolean,
     showRefresh: androidx.compose.runtime.MutableState<Boolean>,
 ) {
     // alpha 一律是 1 - p：进场从 1 淡到 0，退场从 0 回到 1。
     val scope = rememberCoroutineScope()
-    val showUnderlay by remember(up.underlayProgress) {
-        derivedStateOf { up.underlayProgress() < 0.999f }
+    val showUnderlay by remember(up.progress) {
+        derivedStateOf { up.progress() < 0.999f }
     }
     val showExit by remember(up.progress) { derivedStateOf { up.progress() > 0.001f } }
-    if (!up.upPageVisible || showUnderlay) {
-        val underlayMedia = remember(media, up.upPageVisible) {
-            if (up.upPageVisible) media.copy(autoPlay = false) else media
+    if (!up.upFocus || showUnderlay) {
+        val underlayMedia = remember(media, up.upFocus) {
+            if (up.upFocus) media.copy(autoPlay = false) else media
         }
         Box(
             Modifier.fillMaxSize()
                 // 进场动画期间底下的列表只是残影，不要接点击（它会露出点卡片/点头像）。
-                .blockTouches(up.upPageVisible)
-                .teakSearchUnderlay(up.underlayProgress, alpha = { 1f - up.underlayProgress() }),
+                .blockTouches(up.upFocus)
+                .teakSearchUnderlay(up.progress, alpha = { 1f - up.progress() }),
         ) {
             val content: @Composable () -> Unit = {
                 FeedContent(state, statusTop, actions, underlayMedia, up.cardRing, up.enterUp, up.exitUp,
-                    items = if (up.upPageVisible) up.underlayItems else state.items,
-                    listState = if (up.upPageVisible) up.underlayList else state.listState)
+                    items = if (up.upFocus) up.underlayItems else state.items,
+                    listState = if (up.upFocus) up.underlayList else state.listState)
             }
-            if (up.upFocus || up.upPageVisible) {
+            if (up.upFocus) {
                 content()
             } else {
                 com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
@@ -321,7 +305,8 @@ internal fun FeedUpLayers(
         }
     }
     // 退场时（upFocus 已为假、进度还没归零）继续留着这一页把它淡出去。
-    if (up.upPageVisible || (!up.upFocus && showExit)) {
+    val entryMid = up.entryMid ?: state.filterMid
+    if (entryMid != null && (up.upFocus || showExit)) {
         Box(
             Modifier.fillMaxSize().graphicsLayer {
                 val progress = up.progress()
@@ -329,19 +314,41 @@ internal fun FeedUpLayers(
                 translationY = (1f - progress) * up.risePx
             },
         ) {
-            FeedUpPagerLayout(
-                state = state,
-                ring = ring,
-                statusTop = statusTop,
-                tabKey = up.tabKey,
-                actions = actions,
-                media = media,
-                loggedIn = loggedIn,
-                pull = up.pull,
-                onExitUp = up.exitUp,
-                // 退场中这一页只负责淡出，不能再改筛选/抢手势。
-                interactive = up.upPageVisible,
-            )
+            key(state, up.entrySequence, entryMid) {
+                val sessionRing = remember { FeedAvatarRingState() }
+                FeedUpPagerLayout(
+                    state = state,
+                    ring = sessionRing,
+                    statusTop = statusTop,
+                    tabKey = up.tabKey,
+                    actions = actions,
+                    media = media,
+                    loggedIn = loggedIn,
+                    pull = up.pull,
+                    onExitUp = up.exitUp,
+                    // 退场中这一页只负责淡出，不能再改筛选/抢手势。
+                    interactive = up.upFocus,
+                    entryMid = entryMid,
+                )
+            }
         }
     }
+}
+
+/** 零长度的线在 Round cap 下会画出一个圆点疙瘩，短于半个描边宽就直接不画。 */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSegment(
+    color: androidx.compose.ui.graphics.Color, strokePx: Float,
+    x1: Float, y1: Float, x2: Float, y2: Float,
+) {
+    val dx = x2 - x1
+    val dy = y2 - y1
+    val minLength = strokePx * 0.5f
+    if (dx * dx + dy * dy <= minLength * minLength) return
+    drawLine(
+        color = color,
+        start = androidx.compose.ui.geometry.Offset(x1, y1),
+        end = androidx.compose.ui.geometry.Offset(x2, y2),
+        strokeWidth = strokePx,
+        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+    )
 }

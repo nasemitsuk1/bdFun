@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.icons.teakBackIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -30,15 +32,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.navigation.teakPressScale
+import com.aritxonly.teakui.icons.AppGlyph
+import com.aritxonly.teakui.navigation.teakPressScale
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.Share
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.glass.HomeOutline
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import top.yukonga.miuix.kmp.icon.extended.Home
 import top.yukonga.miuix.kmp.icon.glass.StarOutline
 
 @Composable
@@ -50,7 +48,7 @@ internal fun PlayerEndedOverlay(
     onReplay: () -> Unit,
     onRelated: (com.aritxonly.bdfun.core.model.video.VideoItem) -> Unit,
 ) {
-    val tapFeedback = com.aritxonly.teak.common.theme.rememberTeakTapFeedback()
+    val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
     BoxWithConstraints(
         Modifier.fillMaxSize().zIndex(8f).background(Color(0xDA121216))
             .then(if (presentation.immersiveStatusBar || presentation.fullscreen) Modifier.statusBarsPadding() else Modifier),
@@ -84,7 +82,7 @@ private fun FullscreenEndedContent(
     val inset = fullscreenRecommendationInset(width)
     Column(Modifier.fillMaxSize().padding(vertical = 8.dp)) {
         Box(Modifier.padding(start = inset)) {
-            EndIconButton(MiuixIcons.Regular.ChevronBackward, "退出全屏", navigation.onBackClick, LocalOpenVideoStack.current)
+            EndIconButton(teakBackIcon(), "退出全屏", navigation.onBackClick, LocalOpenVideoStack.current)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             val author: @Composable () -> Unit = {
@@ -99,7 +97,7 @@ private fun FullscreenEndedContent(
             }
             val social: @Composable () -> Unit = {
                 Row(horizontalArrangement = Arrangement.spacedBy(if (narrow) 2.dp else 8.dp)) {
-                    EndAction(MiuixIcons.Regular.Refresh, "重播", onReplay)
+                    EndAction(teakIcons.Refresh, "重播", onReplay)
                     EndAction(if (info.liked) chrome.appearance.icons.likeFilled else chrome.appearance.icons.likeOutline,
                         "点赞", actions.onLike, if (info.liked) accent else Color.White, scaleOnPress = true)
                     EndAction(
@@ -110,7 +108,7 @@ private fun FullscreenEndedContent(
                             actions.onRequestFavorites()
                         }, if (info.favorited) accent else Color.White,
                     )
-                    EndAction(MiuixIcons.Medium.Share, "分享", actions.onShare)
+                    EndAction(teakIcons.Share, "分享", actions.onShare)
                 }
             }
             Column(Modifier.padding(horizontal = inset)) {
@@ -149,10 +147,10 @@ private fun InlineEndedContent(
     val openStack = LocalOpenVideoStack.current
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            EndIconButton(MiuixIcons.Regular.ChevronBackward, "返回", navigation.onBackClick, openStack)
-            EndIconButton(MiuixIcons.Glass.HomeOutline, "返回首页", navigation.onHomeClick, openStack)
+            EndIconButton(teakBackIcon(), "返回", navigation.onBackClick, openStack)
+            EndIconButton(MiuixIcons.Regular.Home, "返回首页", navigation.onHomeClick, openStack)
             Spacer(Modifier.weight(1f))
-            EndIconButton(MiuixIcons.Regular.More, "更多", onMore)
+            EndIconButton(teakIcons.More, "更多", onMore)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             val video = presentation.related.firstOrNull()
@@ -166,8 +164,8 @@ private fun InlineEndedContent(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            EndAction(MiuixIcons.Regular.Refresh, "重播", onReplay)
-            EndAction(MiuixIcons.Medium.Share, "分享", ports.fullscreenActions.onShare)
+            EndAction(teakIcons.Refresh, "重播", onReplay)
+            EndAction(teakIcons.Share, "分享", ports.fullscreenActions.onShare)
         }
     }
 }

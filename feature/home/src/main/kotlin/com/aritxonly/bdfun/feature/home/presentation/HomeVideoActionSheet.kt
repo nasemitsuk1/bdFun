@@ -4,11 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
-import com.aritxonly.teak.common.modal.TeakVideoActionMenu
-import com.aritxonly.teak.common.modal.TeakVideoMenuItem
-import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import com.aritxonly.bdfun.design.TeakVideoActionMenu
+import com.aritxonly.bdfun.design.TeakVideoMenuItem
+import com.aritxonly.teakui.navigation.TeakMorphMenuHost
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.TeakMenuItem
 
 @Immutable
 internal data class HomeActionSheetUiState(
@@ -76,7 +76,7 @@ internal fun HomeVideoMorphMenu(
     val items = remember(state) { menuItems(state) }
     TeakMorphMenuHost(menuState, onDismiss = onDismiss) { dismiss ->
         items.forEach { item ->
-            GlassPopupItem(
+            TeakMenuItem(
                 text = item.label,
                 enabled = item.enabled,
                 onClick = { if (item.enabled) dismiss { onAction(item.action) } },

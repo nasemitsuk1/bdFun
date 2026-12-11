@@ -3,12 +3,10 @@ package com.aritxonly.bdfun.di
 import com.aritxonly.bdfun.core.application.SessionIdentity
 import com.aritxonly.bdfun.core.application.SessionResourceSlot
 import com.aritxonly.bdfun.feature.feed.application.FeedStateHolder
-import com.aritxonly.bdfun.feature.feed.application.FeedUiState
 import com.aritxonly.bdfun.feature.feed.presentation.FeedState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -24,7 +22,7 @@ internal class DynamicFeedSlots(
     private val canLoadPortal: () -> Boolean,
     private val scope: CoroutineScope,
 ) {
-    private data class Slot(val job: Job, val view: FeedState)
+    private data class Slot(val job: Job, val controller: FeedStateHolder, val view: FeedState)
 
     private val slots = mutableMapOf<String, SessionResourceSlot<Slot>>()
 
@@ -32,27 +30,21 @@ internal class DynamicFeedSlots(
         val key = type.takeIf { it.isNotBlank() } ?: "all"
         synchronized(slots) {
             slots[key]?.let { return it.get().view }
-            val allView = if (key == "all") null else create("all", null).get().view
-            val slot = create(key, allView?.sourceState)
-            if (key != "all" && allView != null && canLoadPortal()) {
-                scope.launch { allView.ensurePortalLoaded(true) }
+            val all = if (key == "all") null else create("all", null).get()
+            val slot = create(key, all?.controller)
+            if (all != null && canLoadPortal()) {
+                scope.launch { all.view.ensurePortalLoaded(true) }
             }
             return slot.get().view
         }
     }
 
-    private fun create(key: String, portalSource: StateFlow<FeedUiState>?): SessionResourceSlot<Slot> {
+    private fun create(key: String, portalOwner: FeedStateHolder?): SessionResourceSlot<Slot> {
         val slot = SessionResourceSlot(identity, {
             val job = SupervisorJob(scope.coroutineContext[Job])
             val child = CoroutineScope(scope.coroutineContext + job)
-            Slot(
-                job,
-                FeedState(
-                    FeedStateHolder(repository, key, loadPortal = key == "all"),
-                    child,
-                    portalSource,
-                ),
-            )
+            val controller = FeedStateHolder(repository, key, loadPortal = key == "all", portalOwner = portalOwner)
+            Slot(job, controller, FeedState(controller, child, portalOwner?.state))
         }, { it.view.close(); it.job.cancel() })
         slots[key] = slot
         return slot

@@ -15,6 +15,7 @@ class MinePreviewStateHolderTest {
         val calls = mutableListOf<String>()
         var historyResult: Outcome<HistoryPage> = Outcome.Success(HistoryPage(emptyList(), 0, 0, "", false))
         var beforeHistory: suspend () -> Unit = {}
+        var chargeEnrichment = false
         var folderResult: Outcome<List<FavoriteFolder>> = Outcome.Success(emptyList())
         var laterResult: Outcome<List<HistoryItem>> = Outcome.Success(emptyList())
         val pages = mutableMapOf<Long, Outcome<Pair<List<VideoItem>, Boolean>>>()
@@ -28,7 +29,8 @@ class MinePreviewStateHolderTest {
             calls += "videos:$folderId:$page"; beforeVideos(folderId)
             return pages[folderId] ?: Outcome.Success(emptyList<VideoItem>() to false)
         }
-        override suspend fun enrich(items: List<HistoryItem>): Outcome<List<HistoryItem>> = error("unused")
+        override suspend fun enrich(items: List<HistoryItem>): Outcome<List<HistoryItem>> =
+            Outcome.Success(items.map { if (chargeEnrichment) it.copy(metrics = it.metrics.copy(isCharge = true)) else it })
         override suspend fun removeFavorite(aid: Long, folderId: Long): Outcome<Boolean> = error("unused")
         override suspend fun addFavorite(aid: Long, folderId: Long): Outcome<Boolean> = error("unused")
         override suspend fun deleteHistory(aid: Long): Outcome<Boolean> = error("unused")
@@ -133,6 +135,16 @@ class MinePreviewStateHolderTest {
         holder.load(MineLayout(history = true))
         assertTrue(holder.state.value.sections.isEmpty())
         assertEquals(listOf("history"), fake.calls)
+    }
+
+    @Test fun historyPreviewEnrichesAndProjectsChargeBadge() = runBlocking {
+        val fake = Fake().apply {
+            chargeEnrichment = true
+            historyResult = Outcome.Success(HistoryPage(listOf(entry), 0, 0, "", false))
+        }
+        val holder = MinePreviewStateHolder(fake) { true }
+        holder.load(MineLayout(history = true))
+        assertTrue(holder.state.value[MinePreviewKind.History].entries.single().mineVideo(true).isCharge)
     }
 
     @Test fun historyAndLaterUseTheFiveMostRecentTimestamps() = runBlocking {

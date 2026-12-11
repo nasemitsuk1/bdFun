@@ -1,13 +1,11 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.icons.AppGlyph
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Lock
-import top.yukonga.miuix.kmp.icon.extended.Unlock
+import com.aritxonly.teakui.icons.AppGlyph
 
 fun describeMediaUrl(url: String?): String {
     if (url.isNullOrBlank()) return "none"
@@ -20,7 +18,7 @@ fun describeMediaUrl(url: String?): String {
 /** Fullscreen lock glyph: shackle closed when locked, open when unlocked. */
 @Composable
 fun LockGlyph(locked: Boolean) {
-    AppGlyph(if (locked) MiuixIcons.Regular.Lock else MiuixIcons.Regular.Unlock, Color.White, size = 23.dp)
+    AppGlyph(if (locked) teakIcons.Lock else teakIcons.Unlock, Color.White, size = 23.dp)
 }
 
 internal fun sponsorCategoryLabel(category: String): String = when (category) {

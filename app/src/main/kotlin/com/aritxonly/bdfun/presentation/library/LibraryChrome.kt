@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -13,28 +14,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.library.application.*
-import com.aritxonly.teak.common.chrome.TeakTopGlassButton
-import com.aritxonly.teak.common.chrome.teakGlassGlyphColor
-import com.aritxonly.teak.common.navigation.TeakBatchAction
-import com.aritxonly.teak.common.navigation.TeakBatchActionBar
-import com.aritxonly.teak.common.navigation.TeakMorphMenuAnchor
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Search
+import com.aritxonly.teakui.chrome.TeakTopGlassButton
+import com.aritxonly.teakui.chrome.teakGlassGlyphColor
+import com.aritxonly.teakui.navigation.TeakBatchAction
+import com.aritxonly.teakui.navigation.TeakBatchActionBar
+import com.aritxonly.teakui.navigation.TeakMorphMenuAnchor
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.TeakMenuItem
 
 @Composable
 fun LibraryTopActions(menuState: TeakMorphMenuState) {
     val LibraryPageBus = LocalPageChromeState.current
 
-    TeakTopGlassButton(onClick = { LibraryPageBus.requestSearch() }) {
-        LibrarySearchGlyph()
-    }
-    // 省略号现在走 BiliPai 同款形变菜单：按钮被吸进玻璃，菜单从按钮位置长出来。
-    TeakMorphMenuAnchor(menuState) { onClick ->
-        TeakTopGlassButton(onClick = onClick) {
-            LibraryThreeDotsGlyph()
+    com.aritxonly.teakui.chrome.TeakToolGroup {
+        TeakTopGlassButton(onClick = { LibraryPageBus.requestSearch() }) {
+            LibrarySearchGlyph()
+        }
+        // 省略号现在走 BiliPai 同款形变菜单：按钮被吸进玻璃，菜单从按钮位置长出来。
+        TeakMorphMenuAnchor(menuState) { onClick ->
+            TeakTopGlassButton(onClick = onClick) {
+                LibraryThreeDotsGlyph()
+            }
         }
     }
 }
@@ -45,17 +45,17 @@ fun LibraryMorphMenuContent(mode: Int, dismiss: (after: () -> Unit) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var enabled by androidx.compose.runtime.remember(mode) { androidx.compose.runtime.mutableStateOf(libraryAutoContinue(context, mode)) }
 
-    GlassPopupItem(
+    TeakMenuItem(
         text = "自动续播",
         selected = enabled,
         onClick = { dismiss { enabled = !enabled; setLibraryAutoContinue(context, mode, enabled) } },
     )
 
-    GlassPopupItem(
+    TeakMenuItem(
         text = "回到顶部",
         onClick = { dismiss { LibraryPageBus.requestScrollTop() } },
     )
-    GlassPopupItem(
+    TeakMenuItem(
         text = "批量管理",
         onClick = { dismiss { LibraryPageBus.requestBatch() } },
     )
@@ -111,19 +111,19 @@ fun LibraryBatchOverlay() {
 @Composable
 internal fun LibrarySearchGlyph() {
     top.yukonga.miuix.kmp.basic.Icon(
-        imageVector = top.yukonga.miuix.kmp.icon.MiuixIcons.Regular.Search,
+        imageVector = teakIcons.Search,
         contentDescription = "搜索",
         tint = teakGlassGlyphColor(),
-        modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
+        modifier = Modifier.size(TeakChromeDefaults.currentTopBarIconSize),
     )
 }
 
 @Composable
 internal fun LibraryThreeDotsGlyph() {
     top.yukonga.miuix.kmp.basic.Icon(
-        imageVector = top.yukonga.miuix.kmp.icon.MiuixIcons.Regular.More,
+        imageVector = teakIcons.More,
         contentDescription = "更多",
         tint = teakGlassGlyphColor(),
-        modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
+        modifier = Modifier.size(TeakChromeDefaults.currentTopBarIconSize),
     )
 }

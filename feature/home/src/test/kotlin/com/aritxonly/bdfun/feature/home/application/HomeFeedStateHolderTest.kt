@@ -64,7 +64,14 @@ class HomeFeedStateHolderTest {
         feed.load = { Outcome.Success(listOf(item("b"), item("c"), item("d"))) }
         state.refresh()
         assertEquals(listOf("c", "d", "a", "b"), state.state.value.videos.map { it.bvid })
-        assertEquals(1L, state.state.value.scrollRevision)
+        assertEquals(2, state.state.value.refreshBoundary)
+        feed.load = { Outcome.Success(listOf(item("d"))) }
+        state.refresh()
+        assertEquals(2, state.state.value.refreshBoundary)
+        state.dismissRecommendation(item("c"))
+        state.commitDismissed()
+        assertEquals(1, state.state.value.refreshBoundary)
+        assertEquals(2L, state.state.value.scrollRevision)
         assertFalse(state.state.value.refreshing)
     }
     @Test fun paginationDeduplicatesAndRawEmptyPageEnds() = runBlocking {

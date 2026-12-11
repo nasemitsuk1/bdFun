@@ -92,6 +92,10 @@ enum class DanmakuPlaybackState {
     CLOSED
 }
 
+// 最低显示区域保留一条滚动轨道；弹幕总开关单独控制显隐。
+fun danmakuLineCount(displayArea: Float, heightPx: Float, lineHeightPx: Float): Int =
+    ((heightPx * displayArea.coerceIn(0f, 1f)) / lineHeightPx.coerceAtLeast(1f)).toInt().coerceIn(1, 9)
+
 data class DanmakuRenderConfig(
     val alpha: Int = 255,
     val textSizePx: Float = 48f,

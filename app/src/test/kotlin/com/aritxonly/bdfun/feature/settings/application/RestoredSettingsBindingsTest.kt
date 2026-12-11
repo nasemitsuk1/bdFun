@@ -6,6 +6,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RestoredSettingsBindingsTest {
+    @Test fun designStyleBindingReadsAndPersistsSelectionIndependently() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val prefs = MemorySettingsPreferences(mutableMapOf("color_style" to 1, "interface_style" to 2))
+            val settings = SettingsStateHolder.create(prefs, TestHistoryCodec, scope)
+            val binding = indexedSettingBindings(settings).getValue("design_style")
+            assertEquals(SettingValue.Number(0), binding.read())
+            binding.write(SettingValue.Number(1))
+            assertEquals(SettingValue.Number(1), binding.read())
+            assertEquals(1, prefs.values["design_style"])
+            binding.write(SettingValue.Number(3))
+            assertEquals(3, SettingsStateHolder.create(prefs, TestHistoryCodec, scope).designStyle)
+            assertEquals(1, settings.colorStyle)
+            assertEquals(2, settings.interfaceStyle)
+        } finally { scope.cancel() }
+    }
+
     @Test fun restoredRowsReadExistingPreferencesAndKeepExitFlagsConsistent() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {

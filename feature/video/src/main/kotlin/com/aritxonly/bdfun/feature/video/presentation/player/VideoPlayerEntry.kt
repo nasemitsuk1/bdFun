@@ -37,10 +37,10 @@ fun VideoPlayerEntry(
     val observed = rememberPlayerObservedState(playback)
     BindPlayerInitialEffects(playback, media, ui, ports.engine)
     val tracking = remember { ports.tracking() }
-    val sponsor = rememberPlayerSponsor(media.bvid, tracking, observed, ports.sponsorSkipMode)
+    val sponsor = rememberPlayerSponsor(media.bvid, presentation.fullscreenInfo.currentCid, tracking, observed, ports.sponsorSkipMode)
     BindPlayerPresentationSetup(media, presentation, ui, ports.engine, observed.portraitVideo.value)
     val latencyMs = ports.bluetoothLatency()
-    BindPlayerContinuation(playback, presentation.fullscreenInfo, actions.transport.onPageSelected, ui,
+    val continuing = BindPlayerContinuation(playback, presentation.fullscreenInfo, actions.transport.onPageSelected, ui,
         ports.engine.page, ports.queue, ports.engine.diagnostics.toast)
     BindPlayerEngineEffects(playback, observed, media, presentation, actions, ui, tracking, ports.engine)
     val audioOnly by ui.fsAudioOnly
@@ -57,7 +57,7 @@ fun VideoPlayerEntry(
         presentation.withQualityLabel(media.info?.qualities?.firstOrNull { it.id == visibleQualityId }?.label)
     }
     VideoPlayerLayout(playback, observed, media, visiblePresentation, actions, ui, danmakuVisible, latencyMs, sponsor, modifier,
-        ports.render(playback, media, visiblePresentation, actions, ui))
+        ports.render(playback, media, visiblePresentation, actions, ui), continuing)
 }
 
 private fun VideoPlayerPresentation.withQualityLabel(label: String?): VideoPlayerPresentation {

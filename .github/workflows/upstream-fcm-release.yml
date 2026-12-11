@@ -128,9 +128,11 @@ jobs:
         if: steps.sync.outputs.should_build == 'true'
         run: sdkmanager 'platforms;android-37.2' 'build-tools;37.0.0'
 
-      - name: 准备固定 Miuix 源码快照
+      - name: 准备固定 UI 组件源码
         if: steps.sync.outputs.should_build == 'true'
-        run: python3 tools/setup-miuix.py
+        run: |
+          python3 tools/setup-adaptive-teakui.py
+          python3 tools/setup-miuix.py
 
       - name: 配置 Gradle 缓存
         if: steps.sync.outputs.should_build == 'true'

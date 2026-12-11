@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.icons.ResourceGlyph
+import com.aritxonly.teakui.icons.ResourceGlyph
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

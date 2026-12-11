@@ -10,11 +10,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.material.LocalTeakBackdrop
-import com.aritxonly.teak.common.material.LocalTeakMaterialSpec
-import com.aritxonly.teak.common.material.TeakGlassRecipes
-import com.aritxonly.teak.common.material.TeakGlassSurface
-import com.aritxonly.teak.common.material.teakGlassControlShadow
+import com.aritxonly.teakui.material.LocalTeakBackdrop
+import com.aritxonly.teakui.material.LocalTeakMaterialSpec
+import com.aritxonly.teakui.material.TeakGlassRecipes
+import com.aritxonly.teakui.material.TeakGlassSurface
+import com.aritxonly.teakui.systemMaterial
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -22,7 +22,7 @@ internal fun DetailActionBar(content: @Composable RowScope.() -> Unit) {
     val shape = ContinuousCornerShape(23.dp)
     val recipe = TeakGlassRecipes.floatingNavigation(LocalTeakMaterialSpec.current.fineTuning)
     TeakGlassSurface(
-        modifier = Modifier.width(164.dp).height(46.dp).teakGlassControlShadow(shape),
+        modifier = Modifier.width(164.dp).height(46.dp).systemMaterial(),
         shape = shape, recipe = recipe, backdrop = LocalTeakBackdrop.current,
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {

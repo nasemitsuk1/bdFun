@@ -5,7 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import com.aritxonly.teak.common.material.teakFlashIndication
+import com.aritxonly.teakui.material.teakFlashIndication
 
 /**
  * 一次评论定位/发送的高亮目标。

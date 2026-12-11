@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.teakContainerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -30,7 +31,7 @@ internal fun VideoLargeCard(
     onLongClick: (() -> Unit)? = null,
     onLongPressRect: ((Rect) -> Unit)? = null,
     onMoreClick: ((Rect) -> Unit)? = null,
-    moreMorphState: com.aritxonly.teak.common.navigation.TeakMorphMenuState? = null,
+    moreMorphState: com.aritxonly.teakui.navigation.TeakMorphMenuState? = null,
     onMoreMorphTrigger: (() -> Unit)? = null,
     /** 大卡自动播放的内嵌画面与静音入口；不播放时用默认空对象。 */
     autoPlayUi: LargeCardAutoPlayUi = LargeCardAutoPlayUi(),
@@ -41,15 +42,15 @@ internal fun VideoLargeCard(
     val bounds = remember { CardBoundsHolder() }
     // 长按起点只在指针事件和长按回调里读写，用普通字段，避免滚动时写快照状态。
     val press = remember { CardPressPoint() }
-    val localMorph = LocalVideoCardMorphMenu.current
+    val localMorph = LocalVideoCardMorphMenu.current.takeUnless { video.recommendationEpisodeId > 0L }
     val morphState = moreMorphState ?: if (localMorph != null) {
-        remember(video.bvid) { com.aritxonly.teak.common.navigation.TeakMorphMenuState() }
+        remember(video.bvid) { com.aritxonly.teakui.navigation.TeakMorphMenuState() }
     } else null
     val morphTrigger = onMoreMorphTrigger ?: if (localMorph != null && morphState != null) {
         { localMorph.show(video, morphState, null) }
     } else null
     val pointState = if (localMorph != null && moreMorphState == null) {
-        remember(video.bvid) { com.aritxonly.teak.common.navigation.TeakMorphMenuState() }
+        remember(video.bvid) { com.aritxonly.teakui.navigation.TeakMorphMenuState() }
     } else null
     val longPressRect = onLongPressRect ?: if (localMorph != null && pointState != null) {
         { rect -> localMorph.show(video, pointState, androidx.compose.ui.geometry.Offset(rect.left, rect.top)) }
@@ -61,7 +62,7 @@ internal fun VideoLargeCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(ContinuousCornerShape(14.dp))
+                .clip(teakContainerShape(14.dp))
                 .background(colors.surfaceContainer)
                 .pointerInput(Unit) {
                     awaitPointerEventScope {

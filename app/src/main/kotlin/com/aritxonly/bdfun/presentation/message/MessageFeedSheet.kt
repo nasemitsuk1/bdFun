@@ -1,13 +1,13 @@
 package com.aritxonly.bdfun.ui
 
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import com.aritxonly.teakui.TeakMenuItem
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.message.application.MessageFeedUiState
-import com.aritxonly.teak.common.modal.AlertDialog
-import com.aritxonly.teak.common.modal.TextButton
+import com.aritxonly.teakui.modal.AlertDialog
+import com.aritxonly.teakui.modal.TextButton
 
 @Composable
 internal fun MessageFeedSheet(
@@ -26,7 +26,7 @@ internal fun MessageFeedSheet(
     ) {
         // 点赞接口支持通知开关，回复和系统通知只有删除能力。
         if (kind == MessageFeedKind.Like && target != null) {
-            GlassPopupItem(
+            TeakMenuItem(
                 text = if (target.second.noticeState == 0) "不再通知" else "接收通知",
                 enabled = enabled,
                 onClick = {
@@ -35,7 +35,7 @@ internal fun MessageFeedSheet(
                 },
             )
         }
-        GlassPopupItem(text = "删除", enabled = enabled, onClick = {
+        TeakMenuItem(text = "删除", enabled = enabled, onClick = {
             menu.showMenu = false
             menu.confirmDelete = true
         })

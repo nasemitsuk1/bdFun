@@ -12,7 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.aritxonly.bdfun.core.model.video.VideoItem
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

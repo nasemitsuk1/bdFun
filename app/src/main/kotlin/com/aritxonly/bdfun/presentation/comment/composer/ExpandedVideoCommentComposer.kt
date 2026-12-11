@@ -17,7 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import top.yukonga.miuix.kmp.basic.Checkbox
+import com.aritxonly.teakui.settings.TeakCheckbox
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,7 +35,7 @@ internal fun ExpandedCommentActions(content: CommentComposerContent, actions: Co
         if (showSyncToDynamic) Row(verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.toggleable(value = content.snapshot.syncToDynamic, role = Role.Checkbox,
                 interactionSource = null, indication = null, onValueChange = { actions.toggleSyncToDynamic() })) {
-            Checkbox(state = if (content.snapshot.syncToDynamic) ToggleableState.On else ToggleableState.Off,
+            TeakCheckbox(state = if (content.snapshot.syncToDynamic) ToggleableState.On else ToggleableState.Off,
                 onClick = null, enabled = true, modifier = Modifier.graphicsLayer { scaleX = 0.6f; scaleY = 0.6f }.clearAndSetSemantics {})
             Text("转到动态", color = foreground, fontSize = 12.sp)
         }

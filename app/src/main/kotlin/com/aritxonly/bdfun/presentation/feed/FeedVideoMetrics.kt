@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,9 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.VideoItem
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.VolumeOff
-import top.yukonga.miuix.kmp.icon.extended.VolumeUp
 
 @Composable
 internal fun androidx.compose.foundation.layout.BoxScope.FeedVideoMetrics(video: VideoItem, muted: Boolean, onToggleMute: () -> Unit) {
@@ -68,7 +66,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.FeedVideoMetrics(video:
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = if (muted) MiuixIcons.Regular.VolumeOff else MiuixIcons.Regular.VolumeUp,
+                imageVector = if (muted) teakIcons.VolumeOff else teakIcons.VolumeUp,
                 contentDescription = if (muted) "静音" else "声音",
                 tint = Color.White,
                 modifier = Modifier.size(19.dp),

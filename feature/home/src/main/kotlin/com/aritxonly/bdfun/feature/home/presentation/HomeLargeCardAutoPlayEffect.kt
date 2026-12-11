@@ -45,6 +45,6 @@ private fun nearestAutoPlayCandidate(state: HomeFeedState): String? {
     } ?: return null
     val key = nearest.key as? String ?: return null
     val video = state.videos.firstOrNull { it.bvid == key } ?: return null
-    if (video.bvid in state.blurredBvids) return null
+    if (video.recommendationEpisodeId > 0L || video.bvid in state.blurredBvids) return null
     return video.bvid
 }

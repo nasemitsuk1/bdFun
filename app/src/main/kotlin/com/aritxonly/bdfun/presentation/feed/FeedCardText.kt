@@ -46,6 +46,7 @@ internal fun FeedCardText(item: FeedItem, expanded: Boolean) {
                 // 看起来就是文字和下面视频中间空了一大块。
                 text = item.text.trimEnd(),
                 mentions = item.mentions,
+                extraEmotes = item.emotes,
             ),
             onMentionClick = { mid -> if (mid > 0) navigateToSpace(context, mid) },
             style = EmoteTextStyle(

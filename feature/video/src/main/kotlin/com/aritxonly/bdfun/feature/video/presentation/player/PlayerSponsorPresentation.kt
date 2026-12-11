@@ -25,16 +25,16 @@ private class PlayerSponsorUiStateHolder {
 
 @Composable
 fun rememberPlayerSponsor(
-    bvid: String, tracking: PlaybackTrackingStateHolder, observed: PlayerObservedStateHolder, sponsorSkipMode: () -> Int,
+    bvid: String, cid: Long, tracking: PlaybackTrackingStateHolder, observed: PlayerObservedStateHolder, sponsorSkipMode: () -> Int,
 ): PlayerSponsorPresentation {
     val state by tracking.state.collectAsState()
-    val ui = remember(bvid) { PlayerSponsorUiStateHolder() }
+    val ui = remember(bvid, cid) { PlayerSponsorUiStateHolder() }
     val dismissed by ui.dismissed
     val action = sponsorSkipAction(sponsorSkipMode())
     val enabled = action != SponsorSkipAction.Off
-    LaunchedEffect(bvid, enabled) { tracking.loadSegments(bvid, enabled) }
+    LaunchedEffect(bvid, cid, enabled) { tracking.loadSegments(bvid, cid, enabled) }
     val positionMs by observed.positionMs
-    val active = tracking.activeSegment(state, bvid, positionMs, dismissed).takeIf { enabled }
+    val active = tracking.activeSegment(state, bvid, cid, positionMs, dismissed).takeIf { enabled }
     return PlayerSponsorPresentation(
         prompt = active.takeIf { action == SponsorSkipAction.Prompt },
         autoSkip = active.takeIf { action == SponsorSkipAction.Auto },

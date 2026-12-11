@@ -21,6 +21,13 @@ class LayeringTest(unittest.TestCase):
             self.assertEqual(bool(result.returncode), forbidden, result.stdout + result.stderr)
             if forbidden: self.assertIn(str(path), result.stdout)
 
+    def test_old_teakui_package_is_rejected(self):
+        self.check_source('app/src/main/kotlin/Test.kt', 'import com.aritxonly.teak.common.Foo')
+
+    def test_host_teakui_only_contains_design_adapter(self):
+        self.check_source('TeakUI/src/main/kotlin/Test.kt', 'package com.aritxonly.teakui.chrome')
+        self.check_source('TeakUI/src/main/kotlin/Test.kt', 'package com.aritxonly.bdfun.design', forbidden=False)
+
     def test_core_import(self):
         self.check_source('core/domain/src/main/kotlin/Test.kt', 'import android.content.Context')
 

@@ -77,7 +77,7 @@ internal fun LazyGridScope.bangumiPageStateItems(
 ) {
     if (state.cards.isEmpty() && state.loading) {
         item(key = "pgc-loading", span = { GridItemSpan(maxLineSpan) }) {
-            com.aritxonly.teak.common.chrome.TeakLoadingArea()
+            com.aritxonly.teakui.chrome.TeakLoadingArea()
         }
     }
     state.error?.let { message ->

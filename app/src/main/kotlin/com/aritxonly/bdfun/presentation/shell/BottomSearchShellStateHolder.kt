@@ -2,7 +2,7 @@ package com.aritxonly.bdfun
 
 import androidx.compose.runtime.*
 import androidx.compose.animation.core.*
-import com.aritxonly.teak.common.search.TeakSearchTransitionDefaults
+import com.aritxonly.teakui.search.TeakSearchTransitionDefaults
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

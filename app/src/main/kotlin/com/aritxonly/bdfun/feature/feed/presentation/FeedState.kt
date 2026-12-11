@@ -24,7 +24,7 @@ class FeedState internal constructor(
     val listState = LazyStaggeredGridState()
     var showLive by mutableStateOf(true)
     /** 卡片省略号/长按共用的形变菜单：每张卡有自己的锚点，当前打开的那条放在这里。 */
-    var menuState by mutableStateOf<com.aritxonly.teak.common.navigation.TeakMorphMenuState?>(null)
+    var menuState by mutableStateOf<com.aritxonly.teakui.navigation.TeakMorphMenuState?>(null)
     var menuItem by mutableStateOf<FeedItem?>(null)
     /** 举报弹窗的目标：菜单收起后由页面继续持有，弹窗独立于菜单宿主。 */
     var reportItem by mutableStateOf<FeedItem?>(null)
@@ -60,9 +60,6 @@ class FeedState internal constructor(
     val liked get() = interactionState.liked
     val likeCounts get() = interactionState.likeCounts
 
-    /** 供其它分类订阅共享 portal。 */
-    internal val sourceState: StateFlow<FeedUiState> get() = controller.state
-
     internal fun close() = controller.close()
     fun markSeen(mid: Long) = controller.markSeen(mid)
     suspend fun ensureLoaded(loggedIn: Boolean) = controller.ensureLoaded(loggedIn)
@@ -70,6 +67,7 @@ class FeedState internal constructor(
     suspend fun switchTo(next: String, loggedIn: Boolean) = controller.switchTo(next, loggedIn)
     suspend fun clearFilter() = controller.clearFilter()
     suspend fun filterTo(mid: Long) = controller.filterTo(mid)
+    internal suspend fun selectUpPage(mid: Long, refresh: Boolean = false) = controller.selectUpPage(mid, refresh)
     suspend fun refresh(loggedIn: Boolean) = controller.refresh(loggedIn)
     suspend fun loadMore(loggedIn: Boolean) = controller.loadMore(loggedIn)
     suspend fun retry(loggedIn: Boolean) = controller.retry(loggedIn)

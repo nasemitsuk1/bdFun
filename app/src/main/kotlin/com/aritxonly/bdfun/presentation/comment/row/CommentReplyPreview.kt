@@ -31,8 +31,8 @@ import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.comment.CommentItem
 import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
-import com.aritxonly.teak.common.interaction.blockTouches
-import com.aritxonly.teak.common.theme.LocalTeakContentColors
+import com.aritxonly.teakui.interaction.blockTouches
+import com.aritxonly.teakui.theme.LocalTeakContentColors
 
 private const val CommentReplyFoldDurationMs = 240
 

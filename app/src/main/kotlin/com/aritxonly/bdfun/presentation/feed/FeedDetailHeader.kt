@@ -9,7 +9,7 @@ import com.aritxonly.bdfun.feature.feed.application.FeedDetailUiState
 import com.aritxonly.bdfun.ui.FeedCard
 import com.aritxonly.bdfun.ui.FeedCardActions
 import com.aritxonly.bdfun.ui.FeedCardPresentation
-import com.aritxonly.teak.common.chrome.TeakLargeTitle
+import com.aritxonly.teakui.chrome.TeakLargeTitle
 
 internal fun LazyListScope.dynamicDetailHeader(snapshot: FeedDetailUiState, actions: FeedDetailActions) {
     val detail = snapshot.detail

@@ -12,11 +12,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
-import com.aritxonly.teak.common.modal.AlertDialog
-import com.aritxonly.teak.common.modal.TextButton
-import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
+import com.aritxonly.teakui.modal.AlertDialog
+import com.aritxonly.teakui.modal.TextButton
+import com.aritxonly.teakui.navigation.TeakMorphMenuHost
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import com.aritxonly.teakui.TeakMenuItem
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 
 internal class SpaceToolsUiState {
@@ -38,7 +38,7 @@ internal fun SpaceToolsMenu(runtime: SpaceScreenRuntime, chrome: SpaceChromeStat
     val context = LocalContext.current
     TeakMorphMenuHost(chrome.morphMenu, minWidth = 168.dp, maxWidth = 216.dp, maxHeight = 420.dp) { dismiss ->
         // 分享放最上面；拉黑/举报是危险操作，统一红色。
-        GlassPopupItem(text = "分享", onClick = {
+        TeakMenuItem(text = "分享", onClick = {
             dismiss {
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -46,13 +46,13 @@ internal fun SpaceToolsMenu(runtime: SpaceScreenRuntime, chrome: SpaceChromeStat
                 }, "分享空间"))
             }
         })
-        if (!content.isSelf) GlassPopupItem(
+        if (!content.isSelf) TeakMenuItem(
             text = if (state.blocked) "已拉黑" else "拉黑",
             enabled = !state.blocked && !state.blockBusy,
             contentColor = SpaceDangerRed,
             onClick = { dismiss { ui.confirmBlock = true } },
         )
-        if (!content.isSelf) GlassPopupItem(
+        if (!content.isSelf) TeakMenuItem(
             text = "举报",
             contentColor = SpaceDangerRed,
             onClick = {

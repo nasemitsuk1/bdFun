@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.navigation.TeakPagerTabs
+import com.aritxonly.teakui.navigation.TeakPagerTabs
 
 @Composable
 internal fun MessageSessionTabs(ui: MessageSessionsPresentationStateHolder) {
@@ -15,7 +15,7 @@ internal fun MessageSessionTabs(ui: MessageSessionsPresentationStateHolder) {
         modifier = Modifier.fillMaxWidth().padding(
             // 和上面的快捷入口卡片再拉开一点，避免两个圆角块贴在一起。
             top = 14.dp, bottom = 14.dp,
-            start = if (com.aritxonly.teak.common.theme.TeakUiStyle.isClassic) 16.dp else 0.dp,
+            start = if (com.aritxonly.teakui.theme.TeakUiStyle.isClassic) 16.dp else 0.dp,
         ),
         contentAlignment = Alignment.CenterStart,
     ) {

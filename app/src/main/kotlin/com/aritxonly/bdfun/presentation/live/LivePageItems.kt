@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.presentation.live
 
+import com.aritxonly.teakui.teakContainerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,13 +41,12 @@ import com.aritxonly.bdfun.presentation.common.discover.DiscoverErrorState
 import com.aritxonly.bdfun.presentation.common.discover.DiscoverSectionTitle
 import com.aritxonly.bdfun.navigateToLogin
 import com.aritxonly.bdfun.ui.AnchorBadge
-import com.aritxonly.bdfun.ui.ContinuousCornerShape
 import com.aritxonly.bdfun.ui.FeedCardShape
 import com.aritxonly.bdfun.ui.LiveAvatar
 import com.aritxonly.bdfun.ui.TeakLoading
 import com.aritxonly.bdfun.ui.rememberImageRequest
-import com.aritxonly.teak.common.navigation.TeakChip
-import com.aritxonly.teak.common.navigation.TeakSlidingChipRow
+import com.aritxonly.teakui.navigation.TeakChip
+import com.aritxonly.teakui.navigation.TeakSlidingChipRow
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -63,7 +63,7 @@ internal fun LazyGridScope.liveFollowSection(state: LivePageStateHolder, onOpenR
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(ContinuousCornerShape(18.dp))
+                    .clip(teakContainerShape(18.dp))
                     .background(MiuixTheme.colorScheme.surfaceContainer),
             ) {
                 LazyRow(
@@ -136,7 +136,7 @@ internal fun LazyGridScope.livePageStateItems(
 ) {
     if (state.cards.isEmpty() && state.loading) {
         item(key = "live-loading", span = { GridItemSpan(maxLineSpan) }) {
-            com.aritxonly.teak.common.chrome.TeakLoadingArea()
+            com.aritxonly.teakui.chrome.TeakLoadingArea()
         }
     }
     state.error?.let { message ->

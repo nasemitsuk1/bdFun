@@ -30,14 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.feature.library.application.*
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
-import com.aritxonly.teak.common.chrome.TeakLargeTitle
-import com.aritxonly.teak.common.chrome.TrackTeakPageScroll
-import com.aritxonly.teak.common.motion.TeakParticleBurstLayer
-import com.aritxonly.teak.common.motion.TeakParticleBurstState
-import com.aritxonly.teak.common.motion.TeakParticleRemovalSync
-import com.aritxonly.teak.common.motion.rememberTeakParticleBurstState
-import com.aritxonly.teak.common.navigation.TeakPagerTabs
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.chrome.TeakLargeTitle
+import com.aritxonly.teakui.chrome.TrackTeakPageScroll
+import com.aritxonly.teakui.motion.TeakParticleBurstLayer
+import com.aritxonly.teakui.motion.TeakParticleBurstState
+import com.aritxonly.teakui.motion.TeakParticleRemovalSync
+import com.aritxonly.teakui.motion.rememberTeakParticleBurstState
+import com.aritxonly.teakui.navigation.TeakPagerTabs
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable

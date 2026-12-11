@@ -125,6 +125,16 @@ def violations(root):
     for path in (root / APP_PACKAGE).glob('*Activity.kt'):
         check(path, r'\bcom\.aritxonly\.bdfun\.(?:infra\.bili\.|data\.BiliApi\b)'
               r'|\bAppGraph\.api\b', 'Activity外壳直接访问网络实现')
+    # 公共组件必须从 AdaptiveTeakUI 使用；宿主只保留 bdFun 专用适配。
+    for module in ('app', 'feature', 'TeakUI'):
+        for path in (root / module).rglob('*.kt'):
+            if 'build' in path.relative_to(root / module).parts:
+                continue
+            check(path, r'\bcom\.aritxonly\.teak\.common\b', '已迁移的旧 TeakUI 包不可重新引用')
+    for path in (root / 'TeakUI/src/main/kotlin').rglob('*.kt'):
+        code = code_only(path.read_text(encoding='utf-8'))
+        if not re.search(r'(?m)^\s*package\s+com\.aritxonly\.bdfun\.design(?:\.|\s|$)', code):
+            errors.append(f'{path}: 宿主 TeakUI 仅可保存 bdFun 专用设计适配')
     return errors
 
 

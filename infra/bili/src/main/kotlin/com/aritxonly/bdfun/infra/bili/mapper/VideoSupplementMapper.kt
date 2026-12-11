@@ -39,11 +39,13 @@ internal fun mapSubtitleCues(text: String): List<SubtitleCue> {
     }
 }
 
-internal fun mapSponsorSegments(text: String): List<SponsorSegment> {
+internal fun mapSponsorSegments(text: String, cid: Long? = null): List<SponsorSegment> {
     val array = JSONArray(text)
     return buildList {
         for (i in 0 until array.length()) {
             val obj = array.optJSONObject(i) ?: continue
+            if (cid != null && obj.optString("cid").toLongOrNull() != cid) continue
+            if (obj.optString("actionType", "skip") != "skip") continue
             val segment = obj.optJSONArray("segment") ?: continue
             if (segment.length() < 2) continue
             val start = (segment.optDouble(0, 0.0) * 1000.0).toLong()

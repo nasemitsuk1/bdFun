@@ -6,6 +6,7 @@ import com.aritxonly.bdfun.core.model.video.Quality
 import com.aritxonly.bdfun.core.model.video.SubtitleCue
 import com.aritxonly.bdfun.core.model.video.SubtitleTrack
 import com.aritxonly.bdfun.core.model.video.VideoPage
+import com.aritxonly.bdfun.core.model.video.VideoChapter
 
 enum class FullscreenPanel {
     None,
@@ -17,6 +18,7 @@ enum class FullscreenPanel {
     Quality,
     Subtitles,
     Cache,
+    Chapters,
 
     /** 横屏全屏就地看评论：不退出全屏，避免窗口朝被交还给传感器后甩成竖屏。 */
     Comments,
@@ -28,6 +30,7 @@ data class FullscreenPlayerInfo(
     val video: FullscreenVideoInfo,
     val interaction: FullscreenInteractionInfo,
     val media: FullscreenMediaInfo,
+    val chapters: List<VideoChapter> = emptyList(),
 ) {
     val title get() = video.title
     val author get() = video.author
@@ -113,6 +116,8 @@ data class FullscreenMediaInfo(
 data class FullscreenPlaybackState(
     val transport: FullscreenTransport,
     val options: FullscreenPlaybackOptions,
+    val chapterProgress: FullscreenChapterProgress = FullscreenChapterProgress(),
+    val qualityMenu: List<com.aritxonly.bdfun.core.domain.PlaybackQualityOption> = emptyList(),
 ) {
     val playing get() = transport.playing
     val positionMs get() = transport.positionMs
@@ -134,6 +139,11 @@ data class FullscreenPlaybackState(
     val seekLook get() = transport.seekLook
     val scrubbing get() = transport.scrubbing
 }
+
+data class FullscreenChapterProgress(
+    val alwaysVisible: Boolean = true,
+    val onAlwaysVisibleChanged: (Boolean) -> Unit = {},
+)
 
 data class FullscreenTransport(
     val playing: Boolean,

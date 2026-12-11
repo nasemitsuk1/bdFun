@@ -2,8 +2,8 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Rect
-import com.aritxonly.teak.common.modal.TeakVideoActionMenu
-import com.aritxonly.teak.common.modal.TeakVideoMenuItem
+import com.aritxonly.bdfun.design.TeakVideoActionMenu
+import com.aritxonly.bdfun.design.TeakVideoMenuItem
 
 /** app 侧沿用原调用名，实现与首页共用同一套 TeakUI 下拉菜单。 */
 internal data class VideoMenuItem(

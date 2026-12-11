@@ -1,8 +1,8 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.chrome.TrackTeakPageScroll
-import com.aritxonly.teak.common.interaction.blockTouches
-import com.aritxonly.teak.common.theme.LocalTeakContentColors
+import com.aritxonly.teakui.chrome.TrackTeakPageScroll
+import com.aritxonly.teakui.interaction.blockTouches
+import com.aritxonly.teakui.theme.LocalTeakContentColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.BoxWithConstraints

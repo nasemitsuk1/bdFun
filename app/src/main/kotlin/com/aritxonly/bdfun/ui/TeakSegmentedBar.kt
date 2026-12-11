@@ -5,7 +5,7 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.aritxonly.teak.common.navigation.AdaptiveScrollableTabs
+import com.aritxonly.teakui.navigation.AdaptiveScrollableTabs
 
 /** 兼容旧调用；基础分段控件统一由 TeakUI 提供。 */
 @Composable

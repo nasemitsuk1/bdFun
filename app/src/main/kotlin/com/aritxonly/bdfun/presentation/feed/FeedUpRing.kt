@@ -3,31 +3,20 @@ package com.aritxonly.bdfun.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.BuildConfig
 import com.aritxonly.bdfun.data.LogCollector
-import com.aritxonly.teak.common.chrome.TeakMotion
+import com.aritxonly.teakui.chrome.TeakMotion
 import kotlin.math.abs
 
 /** 「全部动态」头像在环里的 key；UP 头像直接用 mid。 */
@@ -79,6 +68,9 @@ internal class FeedAvatarRingState {
     /** 动画两端是谁；绘制时优先取它们的实时位置，头像栏滚动时线才跟得上。 */
     private var fromKey: Any? = null
     private var toKey: Any? = null
+    private var positionForIndex: ((Int) -> Rect?)? = null
+    private var fromIndex = -1
+    private var toIndex = -1
     internal val progress = Animatable(1f)
 
     /** 首次组合只落位不播动画，避免恢复已选 UP 时从头绕一圈。 */
@@ -115,14 +107,9 @@ internal class FeedAvatarRingState {
      */
     internal suspend fun snapTo(target: Any) {
         primed = true
-        selectedKey = target
-        fromKey = null
-        toKey = null
-        from = null
-        to = null
+        finishMove(target)
         progress.snapTo(1f)
     }
-
     internal fun onViewportWidth(width: Int) {
         viewportWidth = width.toFloat()
     }
@@ -139,6 +126,9 @@ internal class FeedAvatarRingState {
         source: Rect? = null,
         scrollDelta: Int = 0,
         estimatedTarget: Rect? = null,
+        positionForIndex: ((Int) -> Rect?)? = null,
+        sourceIndex: Int = -1,
+        targetIndex: Int = -1,
     ) {
         if (!primed) {
             primed = true
@@ -146,7 +136,14 @@ internal class FeedAvatarRingState {
             progress.snapTo(1f)
             return
         }
-        if (target == selectedKey && progress.value >= 1f) return
+        if (target == fromKey && toKey != null) {
+            // 改变滑动方向或松手回弹时，沿同一条路径倒放。
+            val duration = (FeedRingMoveMs * progress.value).toInt().coerceAtLeast(1)
+            progress.animateTo(0f, tween(duration, easing = FeedRingEasing))
+            finishMove(target)
+            return
+        }
+        if (target == selectedKey && toKey == null) return
         // 目标可能刚被滚进视口、这一帧还没测量到：有估算就先用估算，不然最多等两帧。
         var toRect = anchors[target]?.toLocal() ?: estimatedTarget
         var waits = 0
@@ -167,20 +164,17 @@ internal class FeedAvatarRingState {
         }
         if (!TeakMotion.enabled || toRect == null) {
             // 目标还没测量到（比如刚滚进视口）或关掉了动效：直接落到新位置。
-            selectedKey = target
-            lastSelectedLocal = anchors[target]?.toLocal() ?: lastSelectedLocal
-            lastSelectedSide = null
-            progress.snapTo(1f)
+            snapTo(target)
             return
         }
         val start = measuredStart ?: offscreenStart(frozenStart, toRect, scrollDelta)
         if (start == null) {
-            selectedKey = target
-            lastSelectedLocal = toRect
-            lastSelectedSide = null
-            progress.snapTo(1f)
+            snapTo(target)
             return
         }
+        this.positionForIndex = positionForIndex
+        fromIndex = sourceIndex
+        toIndex = targetIndex
         from = start
         to = toRect
         fromKey = selectedKey
@@ -189,8 +183,10 @@ internal class FeedAvatarRingState {
         // 会按"动画最后一帧"直接画到目标位置。
         progress.snapTo(0f)
         progress.animateTo(1f, tween(FeedRingMoveMs, easing = FeedRingEasing))
-        // 顺序不能反：先把静态环落到目标，再撤掉动画几何。否则中间会有一帧
-        // from/to 已清空、selectedKey 还停在源头像，于是按旧位置画一圈静态环——就是"闪一下"。
+        finishMove(target)
+    }
+
+    private fun finishMove(target: Any) {
         selectedKey = target
         lastSelectedLocal = anchors[target]?.toLocal() ?: lastSelectedLocal
         lastSelectedSide = null
@@ -198,6 +194,7 @@ internal class FeedAvatarRingState {
         toKey = null
         from = null
         to = null
+        positionForIndex = null
     }
 
     /**
@@ -263,35 +260,30 @@ internal class FeedAvatarRingState {
             anchorsVersion++
         }
     }
-
-    internal fun drawInto(scope: DrawScope, color: Color, stroke: Stroke) {
+    internal fun drawInto(scope: DrawScope, color: Color, stroke: Stroke, radiusOffset: Float) {
         // 绘制阶段读版本号：只有参与绘制的头像移动时才重绘。
         @Suppress("UNUSED_VARIABLE") val tracked = anchorsVersion
         // 锚点是 root 坐标、冻结矩形是卡片内坐标：统一换到卡片内再画，
         // 这样整个动态列表上下滚动时，起点也不会"跑到屏幕上/下方去"。
-        val end = toKey?.let { anchors[it] }?.toLocal() ?: to
-        val liveStart = fromKey?.let { anchors[it] }?.toLocal()
-        // 源头像在滚动中被回收时，用它最后被测量的位置（lastSelectedLocal）继续，
-        // 不要退回动画开始时的冻结位置，否则线会跳回原处。
-        val start = liveStart
-            ?: if (fromKey != null && fromKey == selectedKey) lastSelectedLocal else from
+        // 动画期间两端统一用列表坐标推算，头像进入或离开视口都不切换坐标系。
+        val start = positionForIndex?.invoke(fromIndex)
+            ?: fromKey?.let { anchors[it] }?.toLocal() ?: from
+        val end = positionForIndex?.invoke(toIndex) ?: to
         if (start != null && end != null) {
             val startOffscreen = feedRingIsOffscreen(start, viewportWidth)
-            scope.drawMorphRing(start, end, progress.value, color, stroke, startOffscreen)
+            scope.drawMorphRing(start, end, progress.value, color, stroke, startOffscreen, radiusOffset)
             return
         }
         val idle = anchors[selectedKey]?.toLocal()
-        if (idle != null) scope.drawStaticRing(idle, color, stroke)
+        if (idle != null) scope.drawStaticRing(idle, color, stroke, radiusOffset)
     }
-
     private fun Rect.toLocal(): Rect =
         if (originInRoot == Offset.Zero) this else translate(-originInRoot.x, -originInRoot.y)
 }
 
 /** 给头像圆加这一颗的测量点。 */
-
-private fun DrawScope.drawStaticRing(rect: Rect, color: Color, stroke: Stroke) {
-    val radius = rect.minDimension / 2f - stroke.width / 2f
+private fun DrawScope.drawStaticRing(rect: Rect, color: Color, stroke: Stroke, radiusOffset: Float) {
+    val radius = rect.minDimension / 2f + radiusOffset
     if (radius <= 0f) return
     drawCircle(
         color = color,
@@ -313,12 +305,13 @@ private fun DrawScope.drawMorphRing(
     color: Color,
     stroke: Stroke,
     startOffscreen: Boolean,
+    radiusOffset: Float,
 ) {
     val strokePx = stroke.width
     // 用两端里较大的那个头像尺寸：只要有一端测量异常（被裁/尚未布局完）偏小，
     // 环也不会跟着缩小，只有两端都正常时才等于真实头像直径。
     val avatarSize = maxOf(minOf(from.width, from.height), minOf(to.width, to.height))
-    val radius = avatarSize / 2f - strokePx / 2f
+    val radius = avatarSize / 2f + radiusOffset
     if (radius <= 0f) return
     val srcCx = from.left + from.width / 2f
     val srcCy = from.top + from.height / 2f
@@ -378,23 +371,5 @@ private fun DrawScope.drawMorphRing(
             )
         }
     }
-}
-
-/** 零长度的线在 Round cap 下会画出一个圆点疙瘩，短于半个描边宽就直接不画。 */
-private fun DrawScope.drawSegment(
-    color: Color, strokePx: Float,
-    x1: Float, y1: Float, x2: Float, y2: Float,
-) {
-    val dx = x2 - x1
-    val dy = y2 - y1
-    val minLength = strokePx * 0.5f
-    if (dx * dx + dy * dy <= minLength * minLength) return
-    drawLine(
-        color = color,
-        start = Offset(x1, y1),
-        end = Offset(x2, y2),
-        strokeWidth = strokePx,
-        cap = StrokeCap.Round,
-    )
 }
 

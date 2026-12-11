@@ -44,8 +44,8 @@ import com.aritxonly.bdfun.localplayer.LocalPlaybackQueue
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 import com.aritxonly.bdfun.presentation.common.TeakCapsuleChip
-import com.aritxonly.teak.common.navigation.TeakChip
-import com.aritxonly.teak.common.navigation.TeakSlidingChipRow
+import com.aritxonly.teakui.navigation.TeakChip
+import com.aritxonly.teakui.navigation.TeakSlidingChipRow
 
 internal data class LocalDownloadUiState(
     val granted: Boolean = false,
@@ -163,8 +163,8 @@ private fun LocalFilterRow(state: LocalDownloadUiState) {
             Spacer(Modifier.weight(1f))
         }
         TeakCapsuleChip(
-            text = "${state.sort.label} ⇅",
-            // 用中性底色避免和左侧选中目录抢主色焦点；如需高亮可改为 true
+            text = "${state.sort.label} �?,
+            // 用中性底色避免和左侧选中目录抢主色焦点；如需高亮可改�?true
             selected = false,
             onClick = state.onToggleSort,
             horizontalPadding = 12.dp,

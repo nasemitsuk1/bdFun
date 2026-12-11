@@ -23,8 +23,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.chrome.teakClassicBarGlass
-import com.aritxonly.teak.common.navigation.TeakFloatingTabItem
+import com.aritxonly.teakui.chrome.teakClassicBarGlass
+import com.aritxonly.teakui.AdaptiveDockItem
 
 /**
  * 经典界面风格的底栏：没有悬浮胶囊、没有玻璃，整条贴着屏幕底边，
@@ -32,9 +32,9 @@ import com.aritxonly.teak.common.navigation.TeakFloatingTabItem
  */
 @Composable
 internal fun ClassicTabBar(
-    items: List<TeakFloatingTabItem>,
+    items: List<AdaptiveDockItem>,
     selectedKey: String,
-    onItemSelected: (TeakFloatingTabItem) -> Unit,
+    onItemSelected: (AdaptiveDockItem) -> Unit,
     selectedContentColor: Color,
     modifier: Modifier = Modifier,
     showDivider: Boolean = true,
@@ -45,7 +45,7 @@ internal fun ClassicTabBar(
     val navBottom = androidx.compose.foundation.layout.WindowInsets
         .navigationBars.asPaddingValues().calculateBottomPadding()
     Box(modifier = modifier.height(58.dp + navBottom)) {
-        if (com.aritxonly.teak.common.theme.TeakUiStyle.isClassic) {
+        if (com.aritxonly.teakui.theme.TeakUiStyle.isClassic) {
             // 经典底栏整条走 Miuix 玻璃模糊；不再画顶部分割线。
             Box(Modifier.matchParentSize().teakClassicBarGlass())
             Box(
@@ -73,13 +73,14 @@ internal fun ClassicTabBar(
                 ) {
                     Box {
                         Icon(
-                            painter = if (selected) item.selectedIcon else item.unselectedIcon,
+                            painter = com.aritxonly.teakui.icons.rememberAntialiasedIconPainter(
+                                androidx.compose.ui.graphics.vector.rememberVectorPainter(if (selected) item.selectedIcon else item.icon)),
                             contentDescription = item.label,
                             tint = if (selected) selectedContentColor else colors.onBackgroundVariant,
                             modifier = Modifier.size(24.dp),
                         )
                         Box(Modifier.matchParentSize()) {
-                            com.aritxonly.teak.common.navigation.AnimatedFloatingTabBadge(
+                            com.aritxonly.teakui.navigation.AnimatedFloatingTabBadge(
                                 item.badge,
                                 Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-3).dp),
                             )

@@ -1,7 +1,7 @@
 package com.aritxonly.bdfun.feature.home.presentation
 
-import com.aritxonly.teak.common.chrome.TeakGlass
-import com.aritxonly.teak.common.chrome.TeakLoadingIndicator
+import com.aritxonly.teakui.chrome.TeakGlass
+import com.aritxonly.teakui.chrome.TeakLoadingIndicator
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

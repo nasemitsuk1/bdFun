@@ -26,7 +26,6 @@ class Media3InlinePlaybackController(
     private val player = ExoPlayer.Builder(context).build().apply {
         volume = if (muted) 0f else 1f
         repeatMode = Player.REPEAT_MODE_ONE
-        playWhenReady = true
     }
     private val mutableAspect = MutableStateFlow(16f / 9f)
     override val aspectRatio = mutableAspect.asStateFlow()
@@ -40,6 +39,12 @@ class Media3InlinePlaybackController(
     init { player.addListener(listener) }
 
     fun bindSurface(view: TextureView) { if (!released) player.setVideoTextureView(view) }
+    override fun takePlayingPositionMs(): Long? {
+        if (released || !player.isPlaying) return null
+        val position = player.currentPosition.coerceAtLeast(0L)
+        player.pause()
+        return position
+    }
     override fun setMuted(muted: Boolean) { if (!released) player.volume = if (muted) 0f else 1f }
     override fun play() { if (!released) player.play() }
     override fun pause() { if (!released) player.pause() }
@@ -53,8 +58,8 @@ class Media3InlinePlaybackController(
         val source = if (audioUrl.isNullOrBlank()) videoSource else MergingMediaSource(videoSource,
             ProgressiveMediaSource.Factory(dataSource).createMediaSource(MediaItem.fromUri(audioUrl)))
         player.setMediaSource(source)
+        // 仅由页面生命周期改变播放意图，避免离开后迟到的媒体加载重新起播。
         player.prepare()
-        player.playWhenReady = true
     }
 
     override fun release() {

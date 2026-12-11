@@ -10,14 +10,13 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import top.yukonga.miuix.kmp.basic.Scaffold
+import com.aritxonly.teakui.TeakOverlayHost
 
 /** 首次引导与设置中的回放共用原页面顺序、宿主与切换动画。 */
 @Composable
@@ -26,7 +25,7 @@ fun OnboardingScreen(onAccept: () -> Unit, onExit: () -> Unit) {
     val state by controller.state.collectAsState()
     val actions = OnboardingActions(controller, onAccept)
     BackHandler { if (controller.back()) onExit() }
-    Scaffold(containerColor = Color.Transparent, contentWindowInsets = WindowInsets(0, 0, 0, 0)) { _ ->
+    TeakOverlayHost(Color.Transparent) {
         Box(modifier = Modifier.fillMaxSize()) {
             AnimatedContent(
                 targetState = state.step,

@@ -55,6 +55,7 @@ internal fun AuthorAvatar(
                     .clip(CircleShape)
                     .background(colors.surfaceContainerHigh),
             )
+            FeedAvatarHighlight()
             if (hasUpdate) {
                 Box(Modifier.align(Alignment.TopEnd).size(8.dp).background(colors.primary, CircleShape))
             }
@@ -74,7 +75,7 @@ internal fun AuthorAvatar(
             // 名称跟着顶栏材质一起淡出/回来；只改绘制期 alpha，行高不变。
             modifier = Modifier
                 .padding(top = 3.dp)
-                .feedAvatarLabelFade(LocalFeedAvatarLabelFade.current),
+                .feedAvatarLabelFade(LocalFeedAvatarScrollProgress.current),
         )
     }
 }

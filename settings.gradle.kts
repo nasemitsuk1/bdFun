@@ -29,23 +29,28 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "bdFun"
+val adaptiveRevision = file("gradle/adaptive-teakui/revision").readText().trim()
+val adaptiveSource = file(System.getenv("ADAPTIVE_TEAKUI_SOURCE") ?: ".local/AdaptiveTeakUI-$adaptiveRevision")
+check(adaptiveSource.resolve("settings.gradle.kts").isFile) {
+    "Run python3 tools/setup-adaptive-teakui.py from the bdFun checkout"
+}
+includeBuild(adaptiveSource) { name = "adaptive-teakui" }
 include(":app")
 include(":core:model")
 include(":TeakUI")
 include(":danmaku-engine")
 
-// Miuix 使用本地源码构建（Apache-2.0）。
-// 仓库不包含该源码；请把 Miuix 源码放在项目旁边的 miuix-src/ 目录，
-// 或通过环境变量 MIUIX_SOURCE=/path/to/miuix 指定。
-// 找不到源码时，会使用 dependencyResolutionManagement 里的 Maven 依赖。
+// 与组件库共用同一份固定且应用补丁的 Miuix 快照。
 val miuixSource = file(
     System.getenv("MIUIX_SOURCE")
         ?: gradle.startParameter.projectProperties["miuixSource"]
-        ?: file(".local/miuix-bc1024d78a154f5167efff262ae5ed66264c481e")
-            .takeIf { it.resolve("settings.gradle.kts").isFile }?.path
-        ?: "../miuix-src/miuix-bc1024d78a154f5167efff262ae5ed66264c481e",
+        ?: adaptiveSource.resolve(".local/miuix-bc1024d78a154f5167efff262ae5ed66264c481e")
+            .path,
 )
-if (miuixSource.resolve("settings.gradle.kts").isFile) {
+check(miuixSource.resolve("settings.gradle.kts").isFile) {
+    "Run python3 tools/setup-miuix.py before building"
+}
+run {
     includeBuild(miuixSource) {
         dependencySubstitution {
             listOf(

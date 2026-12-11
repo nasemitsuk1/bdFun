@@ -7,5 +7,5 @@ class BiliPlaybackTrackingRepository(private val backend: BiliBackend) : Playbac
     override suspend fun reportHistory(aid: Long, cid: Long, progressSec: Long) = biliOutcome {
         backend.reportHistory(aid, cid, progressSec); Unit
     }
-    override suspend fun segments(bvid: String) = biliOutcome { backend.sponsorSegments(bvid) }
+    override suspend fun segments(bvid: String, cid: Long) = biliOutcome { backend.sponsorSegments(bvid, cid) }
 }

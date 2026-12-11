@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -17,6 +18,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import com.aritxonly.teakui.chrome.TeakPageMaterialFrom
+import com.aritxonly.teakui.material.LocalTeakBackdrop
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,13 +36,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teak.common.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.RotateLeft
 
 /**
  * 图片层 + 黑底 + 上方 chrome。
@@ -61,7 +61,7 @@ internal fun PhotoViewerOverlay(
     // 看起来就是"点空白后菜单乱跳一下"。
     var menuAnchor by remember { mutableStateOf(Rect.Zero) }
     var menuUrl by remember { mutableStateOf("") }
-    val menuState = remember { com.aritxonly.teak.common.navigation.TeakMorphMenuState() }
+    val menuState = remember { com.aritxonly.teakui.navigation.TeakMorphMenuState() }
     val menuScope = rememberCoroutineScope()
 
     fun save(urls: List<String>) {
@@ -104,16 +104,18 @@ internal fun PhotoViewerOverlay(
             view.menuVisible = false
         }
     }
-    PhotoImageMenu(
-        visible = view.menuVisible,
-        anchor = menuAnchor,
-        state = menuState,
-        onDismiss = dismissMenu,
-        onSaveCurrent = { save(listOf(menuUrl)) },
-        onSaveAll = { save(images) },
-        // 图片举报接口还没接，先如实提示，不做假成功。
-        onReport = { context.showToast("举报功能稍后接入") },
-    )
+    TeakPageMaterialFrom(LocalTeakBackdrop.current) {
+        PhotoImageMenu(
+            visible = view.menuVisible,
+            anchor = menuAnchor,
+            state = menuState,
+            onDismiss = dismissMenu,
+            onSaveCurrent = { save(listOf(menuUrl)) },
+            onSaveAll = { save(images) },
+            // 图片举报接口还没接，先如实提示，不做假成功。
+            onReport = { context.showToast("举报功能稍后接入") },
+        )
+    }
 }
 
 private val PhotoDangerRed = Color(0xFFE5484D)
@@ -123,7 +125,7 @@ private val PhotoDangerRed = Color(0xFFE5484D)
 private fun PhotoImageMenu(
     visible: Boolean,
     anchor: Rect,
-    state: com.aritxonly.teak.common.navigation.TeakMorphMenuState,
+    state: com.aritxonly.teakui.navigation.TeakMorphMenuState,
     onDismiss: () -> Unit,
     onSaveCurrent: () -> Unit,
     onSaveAll: () -> Unit,
@@ -170,32 +172,32 @@ private fun PhotoImageMenu(
             if (menuOpen) dialogWindow?.clearFlags(releaseInput) else dialogWindow?.addFlags(releaseInput)
         }
         Box(Modifier.fillMaxSize()) {
-            com.aritxonly.teak.common.navigation.TeakMorphPointAnchor(
+            com.aritxonly.teakui.navigation.TeakMorphPointAnchor(
                 state,
                 androidx.compose.ui.geometry.Offset(anchor.left, anchor.top),
             )
-            com.aritxonly.teak.common.navigation.TeakMorphMenuHost(
+            com.aritxonly.teakui.navigation.TeakMorphMenuHost(
                 state,
                 onDismiss = onDismiss,
                 minWidth = 168.dp,
                 maxWidth = 216.dp,
                 maxHeight = 420.dp,
             ) { close ->
-                top.yukonga.miuix.kmp.glass.GlassPopupItem(
+                com.aritxonly.teakui.TeakMenuItem(
                     text = "保存该图片",
                     onClick = {
                         close { onSaveCurrent() }
                         onDismiss()
                     },
                 )
-                top.yukonga.miuix.kmp.glass.GlassPopupItem(
+                com.aritxonly.teakui.TeakMenuItem(
                     text = "保存全部图片",
                     onClick = {
                         close { onSaveAll() }
                         onDismiss()
                     },
                 )
-                top.yukonga.miuix.kmp.glass.GlassPopupItem(
+                com.aritxonly.teakui.TeakMenuItem(
                     text = "举报",
                     contentColor = PhotoDangerRed,
                     onClick = {
@@ -251,7 +253,7 @@ private fun PhotoViewerRotateButton(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MiuixIcons.Regular.RotateLeft,
+            imageVector = teakIcons.RotateLeft,
             contentDescription = "旋转图片",
             tint = Color.White,
             modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
@@ -260,12 +262,12 @@ private fun PhotoViewerRotateButton(onClick: () -> Unit) {
 }
 
 /**
- * 顶部关闭键：沿用页面返回键的尺寸规范（Miuix 图标，图标占按钮 55.2%），
+ * 顶部关闭键：沿用页面返回键的尺寸规范，
  * 只是这里背后是黑底，不需要玻璃底，所以直接用白色图标。
  */
 @Composable
 private fun PhotoViewerTopBar(onDismiss: () -> Unit) {
-    val buttonSize = TeakChromeDefaults.TopBarButtonSize
+    val buttonSize = TeakChromeDefaults.currentTopBarButtonSize
     Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp)) {
         Box(
             modifier = Modifier
@@ -275,10 +277,10 @@ private fun PhotoViewerTopBar(onDismiss: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = MiuixIcons.Regular.Close,
+                imageVector = teakIcons.Close,
                 contentDescription = "关闭",
                 tint = Color.White,
-                modifier = Modifier.size(TeakChromeDefaults.TopBarIconSize),
+                modifier = Modifier.size(TeakChromeDefaults.currentTopBarIconSize),
             )
         }
     }

@@ -39,11 +39,11 @@ import com.aritxonly.bdfun.push.PushIngressRouter
 import com.aritxonly.bdfun.push.fcm.FcmAvailability
 import com.aritxonly.bdfun.push.fcm.FcmPushController
 import com.aritxonly.bdfun.push.fcm.FcmTokenResult
-import com.aritxonly.teak.common.settings.TeakSettingsActionRow
-import com.aritxonly.teak.common.settings.TeakSettingsCard
-import com.aritxonly.teak.common.settings.TeakSettingsPage
-import com.aritxonly.teak.common.settings.TeakSettingsSwitchRow
-import com.aritxonly.teak.common.settings.TeakSettingsValueRow
+import com.aritxonly.teakui.settings.TeakSettingsActionRow
+import com.aritxonly.teakui.settings.TeakSettingsCard
+import com.aritxonly.teakui.settings.TeakSettingsPage
+import com.aritxonly.teakui.settings.TeakSettingsSwitchRow
+import com.aritxonly.teakui.settings.TeakSettingsValueRow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
@@ -73,13 +73,13 @@ internal class CustomPushScreenController(
     fun copyText(label: String, text: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
-        Toast.makeText(context, "已复制$label", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "已复�?label", Toast.LENGTH_SHORT).show()
     }
 
     fun runSelfTest(encrypted: Boolean) {
         scope.launch {
             val outcome = PushIngressRouter.runLocalSelfTest(context, encryptedLoopback = encrypted)
-            statusMessage = if (outcome.accepted) "自测成功：${outcome.detail}" else "自测被拦截：${outcome.detail}"
+            statusMessage = if (outcome.accepted) "自测成功�?{outcome.detail}" else "自测被拦截：${outcome.detail}"
         }
     }
 
@@ -103,7 +103,7 @@ internal class CustomPushScreenController(
             when (val result = FcmPushController.fetchAndStoreToken(context)) {
                 is FcmTokenResult.Success -> {
                     if (enableChannelAfterFetch) PushConfigStore.setMode(context, PushChannelMode.FCM_RELAY)
-                    statusMessage = "已获取 FCM Token（${maskShortValue(result.token)}）"
+                    statusMessage = "已获�?FCM Token�?{maskShortValue(result.token)}�?
                 }
                 is FcmTokenResult.Failure -> statusMessage = result.reason
             }
@@ -170,7 +170,7 @@ private fun CustomPushSettingsList(
     config: CustomPushConfig,
     controller: CustomPushScreenController,
 ) {
-    TeakSettingsPage(title = "FCM 自建推送") {
+    TeakSettingsPage(title = "FCM 自建推�?) {
         controller.statusMessage?.let { msg ->
             item(key = "push-status-banner") { PushStatusBanner(message = msg) }
         }
@@ -182,7 +182,7 @@ private fun CustomPushSettingsList(
                 onToggleEnabled = { controller.toggleEnabled(config, it) },
                 onRefreshToken = { controller.fetchFcmToken(enableChannelAfterFetch = false) },
                 onCopyToken = {
-                    if (config.fcmToken.isBlank()) controller.statusMessage = "尚未获取 FCM Token，请先点击刷新"
+                    if (config.fcmToken.isBlank()) controller.statusMessage = "尚未获取 FCM Token，请先点击刷�?
                     else controller.copyText("FCM Token", config.fcmToken)
                 },
                 onEditRelayUrl = { controller.showRelayDialog = true },
@@ -196,7 +196,7 @@ private fun CustomPushSettingsList(
                 },
                 onRotateKey = { controller.showRotateKeyConfirm = true },
                 onTogglePlaintext = { PushConfigStore.setAllowPlaintext(context, it) },
-                onCopyServerJson = { controller.copyText("服务端配置 JSON", PushConfigStore.exportServerConfigJson(config)) },
+                onCopyServerJson = { controller.copyText("服务端配�?JSON", PushConfigStore.exportServerConfigJson(config)) },
                 onShowQrExport = { controller.showQrExportDialog = true },
                 onShowImport = { controller.showImportDialog = true },
             )
@@ -241,21 +241,21 @@ private fun PushChannelSection(
     onEditRelayUrl: () -> Unit,
 ) {
     val availabilityText = when (availability) {
-        FcmAvailability.Ready -> "GMS 与 Firebase 配置就绪"
+        FcmAvailability.Ready -> "GMS �?Firebase 配置就绪"
         FcmAvailability.MissingPlayServices -> "缺少 Google Play 服务"
         FcmAvailability.MissingFirebaseConfig -> "缺少 google-services.json"
     }
-    TeakSettingsCard(title = "FCM 通道与设备凭证") {
+    TeakSettingsCard(title = "FCM 通道与设备凭�?) {
         TeakSettingsSwitchRow(
-            title = "启用 FCM 自建推送",
+            title = "启用 FCM 自建推�?,
             description = "接收端到端加密的 data-only 推送并直达对应页面",
             checked = config.mode == PushChannelMode.FCM_RELAY,
             onCheckedChange = onToggleEnabled,
         )
-        TeakSettingsValueRow(title = "环境状态", value = availabilityText)
+        TeakSettingsValueRow(title = "环境状�?, value = availabilityText)
         TeakSettingsActionRow(
             title = if (isFcmFetching) "正在获取 FCM Token..." else "刷新 FCM Token",
-            trailing = if (config.fcmToken.isBlank()) "未获取" else maskShortValue(config.fcmToken),
+            trailing = if (config.fcmToken.isBlank()) "未获�? else maskShortValue(config.fcmToken),
             onClick = onRefreshToken,
         )
         TeakSettingsActionRow(
@@ -265,7 +265,7 @@ private fun PushChannelSection(
         )
         TeakSettingsActionRow(
             title = "FCM 中转网关 URL",
-            trailing = if (config.fcmRelayUrl.isBlank()) "未设置" else maskShortValue(config.fcmRelayUrl),
+            trailing = if (config.fcmRelayUrl.isBlank()) "未设�? else maskShortValue(config.fcmRelayUrl),
             onClick = onEditRelayUrl,
         )
     }
@@ -281,7 +281,7 @@ private fun PushSecuritySection(
     onShowQrExport: () -> Unit,
     onShowImport: () -> Unit,
 ) {
-    TeakSettingsCard(title = "安全密钥与配置同步") {
+    TeakSettingsCard(title = "安全密钥与配置同�?) {
         TeakSettingsActionRow(
             title = "复制 AES-256 共享密钥",
             trailing = if (config.secretKeyBase64.isBlank()) "未初始化" else maskShortValue(config.secretKeyBase64),
@@ -298,8 +298,8 @@ private fun PushSecuritySection(
             checked = config.allowPlaintext,
             onCheckedChange = onTogglePlaintext,
         )
-        TeakSettingsActionRow(title = "复制服务端配置 JSON", trailing = "导出", onClick = onCopyServerJson)
-        TeakSettingsActionRow(title = "生成配置二维码", trailing = "扫码同步", onClick = onShowQrExport)
+        TeakSettingsActionRow(title = "复制服务端配�?JSON", trailing = "导出", onClick = onCopyServerJson)
+        TeakSettingsActionRow(title = "生成配置二维�?, trailing = "扫码同步", onClick = onShowQrExport)
         TeakSettingsActionRow(title = "导入配置 JSON", trailing = "粘贴", onClick = onShowImport)
     }
 }
@@ -312,13 +312,13 @@ private fun PushDiagnosticsSection(
     onOpenSystemChannels: () -> Unit,
     onShowLogs: () -> Unit,
 ) {
-    TeakSettingsCard(title = "自测与投递诊断") {
+    TeakSettingsCard(title = "自测与投递诊�?) {
         TeakSettingsActionRow(title = "发送本地测试通知", trailing = "明文", onClick = onPlainTest)
-        TeakSettingsActionRow(title = "发送加密回环测试", trailing = "AES-GCM", onClick = onEncryptedTest)
+        TeakSettingsActionRow(title = "发送加密回环测�?, trailing = "AES-GCM", onClick = onEncryptedTest)
         TeakSettingsActionRow(title = "系统通知渠道设置", onClick = onOpenSystemChannels)
         TeakSettingsActionRow(
-            title = "最近投递记录",
-            trailing = if (logCount == 0) "暂无" else "${logCount} 条",
+            title = "最近投递记�?,
+            trailing = if (logCount == 0) "暂无" else "${logCount} �?,
             onClick = onShowLogs,
         )
     }
@@ -326,5 +326,5 @@ private fun PushDiagnosticsSection(
 
 internal fun maskShortValue(value: String): String {
     if (value.length <= 16) return value
-    return "${value.take(8)}…${value.takeLast(6)}"
+    return "${value.take(8)}�?{value.takeLast(6)}"
 }

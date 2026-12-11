@@ -17,9 +17,9 @@ import com.aritxonly.bdfun.ui.TeakActivityScaffold
 import com.aritxonly.bdfun.ui.LocalPageChromeState
 import com.aritxonly.bdfun.ui.MessageMoreAnchor
 import com.aritxonly.bdfun.ui.showToast
-import com.aritxonly.teak.common.navigation.TeakMorphMenuHost
+import com.aritxonly.teakui.navigation.TeakMorphMenuHost
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import com.aritxonly.teakui.TeakMenuItem
 
 @Composable
 internal fun PrivateChatRoot(session: MessageSession, onBack: (() -> Unit)? = null) {
@@ -52,7 +52,7 @@ internal fun PrivateChatRoot(session: MessageSession, onBack: (() -> Unit)? = nu
             topBarActions = { MessageMoreAnchor() },
             menuOverlay = {
                 TeakMorphMenuHost(LocalPageChromeState.current.moreMenu) { dismiss ->
-                    GlassPopupItem(text = "设置", onClick = {
+                    TeakMenuItem(text = "设置", onClick = {
                         dismiss {
                             val route = com.aritxonly.bdfun.core.navigation.Route.MessageTools("chat", session.talkerId.toString())
                             navigation?.route?.invoke(route) ?: context.startActivity(com.aritxonly.bdfun.navigation.createRouteIntent(context, route))
@@ -82,7 +82,7 @@ internal fun PrivateChatRoot(session: MessageSession, onBack: (() -> Unit)? = nu
     ) {
         // 富文本与主题依赖由页面壳注入，读取它们的 effect 必须在壳内组合。
         PrivateChatEffects(runtime, ui, session, content, listState)
-        com.aritxonly.teak.common.chrome.BindTeakPageScrollState(listState)
+        com.aritxonly.teakui.chrome.BindTeakPageScrollState(listState)
         CompositionLocalProvider(LocalChatMessageMenu provides { message -> menu.selected = message; menu.report = false; menu.description = "" },
             LocalChatImageOpen provides { url -> menu.image = url }) {
         PrivateChatMessages(content, session, listState, onRetry = { ui.reloadTick++ },

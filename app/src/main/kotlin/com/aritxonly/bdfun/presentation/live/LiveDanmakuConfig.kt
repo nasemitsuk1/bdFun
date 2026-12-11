@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.purebilibili.danmaku.engine.DanmakuRenderConfig
+import com.android.purebilibili.danmaku.engine.danmakuLineCount
 
 private const val LIVE_DM_BASE_TRAVEL_MS = 8_500f
 internal class LiveDanmakuUiStateHolder(initialId: Long) {
@@ -29,7 +30,6 @@ internal class LiveDanmakuClockStateHolder {
 internal fun liveDanmakuConfig(viewSize: IntSize, fullscreen: Boolean): DanmakuRenderConfig {
     val settings = LocalSettingsBindings.current
     val density = LocalDensity.current
-    val area = settings.danmakuArea.coerceIn(0.15f, 1f)
     val speed = settings.danmakuSpeedPref.coerceAtLeast(0.1f)
     // 直播弹幕字号独立于视频，调一边不影响另一边。
     val fontScale = if (fullscreen) {
@@ -40,11 +40,6 @@ internal fun liveDanmakuConfig(viewSize: IntSize, fullscreen: Boolean): DanmakuR
     val textSizePx = with(density) { 12.sp.toPx() } * fontScale
     val strokePx = with(density) { settings.danmakuStroke.dp.toPx() }
     val lineHeightPx = (textSizePx * 1.9f).coerceAtLeast(1f)
-    val lineCount = if (viewSize.height > 0) {
-        (((viewSize.height * area) / lineHeightPx).toInt()).coerceIn(1, 9)
-    } else {
-        1
-    }
     val bottomMarginPx = with(density) {
         (if (fullscreen) 44.dp else 42.dp).toPx()
     }
@@ -59,7 +54,7 @@ internal fun liveDanmakuConfig(viewSize: IntSize, fullscreen: Boolean): DanmakuR
             .coerceAtLeast(1L),
         lineHeightPx = lineHeightPx,
         lineMarginPx = 0f,
-        lineCount = lineCount,
+        lineCount = danmakuLineCount(settings.danmakuArea, viewSize.height.toFloat(), lineHeightPx),
         topMarginPx = 0f,
         bottomMarginPx = bottomMarginPx,
         pinnedDurationMs = 4_000L,

@@ -33,7 +33,7 @@ class SentHistoryStateHolderTest {
         try {
             Locale.setDefault(Locale.US); TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
             assertEquals("00:00", formatVideoTime(-1)); assertEquals("01:01", formatVideoTime(61_999))
-            assertEquals("1:01:01", formatVideoTime(3_661_000)); assertEquals("1970-01-01 00:00", formatSentAt(0))
+            assertEquals("1:01:01", formatVideoTime(3_661_000)); assertEquals("1970年1月1日 00:00", formatSentAt(0))
         } finally { Locale.setDefault(locale); TimeZone.setDefault(zone) }
     }
 }

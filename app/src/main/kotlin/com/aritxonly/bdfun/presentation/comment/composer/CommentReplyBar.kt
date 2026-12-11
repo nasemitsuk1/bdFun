@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import com.aritxonly.teak.common.material.*
+import com.aritxonly.teakui.material.*
 import kotlinx.coroutines.launch
 
 @Composable

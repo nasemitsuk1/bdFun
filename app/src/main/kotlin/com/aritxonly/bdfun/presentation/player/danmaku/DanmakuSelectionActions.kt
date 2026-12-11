@@ -11,8 +11,9 @@ import com.aritxonly.bdfun.core.domain.DanmakuRuleKind
 import com.aritxonly.bdfun.core.domain.danmakuTimestampMs
 import com.aritxonly.bdfun.core.model.video.DanmakuItem
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.window.WindowDialog
+import com.aritxonly.teakui.material.TeakSlotButton
+import com.aritxonly.teakui.TeakDialogActions
+import com.aritxonly.teakui.modal.TeakWindowDialog
 
 @Composable
 internal fun DanmakuSelectionActions(playback: PlaybackController, cid: Long) {
@@ -69,17 +70,18 @@ private fun DanmakuModerationConfirmation(
     val (item, action) = confirmation ?: return
     val scope = rememberCoroutineScope()
     var busy by remember(item, action) { mutableStateOf(false) }
-    WindowDialog(show = true, title = if (action == DanmakuMenuAction.Recall) "撤回这条弹幕？" else "屏蔽这位作者的弹幕？",
+    TeakWindowDialog(show = true, title = if (action == DanmakuMenuAction.Recall) "撤回这条弹幕？" else "屏蔽这位作者的弹幕？",
         onDismissRequest = { if (!busy) onDismiss() }) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onDismiss, enabled = !busy, modifier = Modifier.weight(1f)) { Text("取消") }
-            Button(enabled = !busy, modifier = Modifier.weight(1f), onClick = {
+        TeakDialogActions(horizontalSpacing = 8.dp, dismiss = { slot ->
+            TeakSlotButton(onClick = onDismiss, enabled = !busy, modifier = slot) { Text("取消") }
+        }, confirm = { slot ->
+            TeakSlotButton(enabled = !busy, modifier = slot, onClick = {
                 busy = true
                 scope.launch {
                     try { confirm(item, action); onDismiss() }
                     finally { busy = false }
                 }
             }) { Text("确认") }
-        }
+        })
     }
 }

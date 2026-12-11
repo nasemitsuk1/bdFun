@@ -1274,7 +1274,7 @@
           "kind": "引用"
         },
         {
-          "path": "TeakUI/src/main/kotlin/com/aritxonly/teak/common/chrome/TeakGlassBackButton.kt",
+          "path": "AdaptiveTeakUI/components/src/main/kotlin/com/aritxonly/teakui/chrome/TeakGlassBackButton.kt",
           "line": 82,
           "snippet": "imageVector = MiuixIcons.ChevronBackward,",
           "kind": "引用"
@@ -1347,7 +1347,7 @@
           "kind": "引用"
         },
         {
-          "path": "TeakUI/src/main/kotlin/com/aritxonly/teak/common/modal/TeakActionSheet.kt",
+          "path": "AdaptiveTeakUI/components/src/main/kotlin/com/aritxonly/teakui/modal/TeakActionSheet.kt",
           "line": 30,
           "snippet": "Icon(MiuixIcons.Close, contentDescription = \"关闭\")",
           "kind": "引用"
@@ -5380,7 +5380,7 @@
           "kind": "引用"
         },
         {
-          "path": "TeakUI/src/main/kotlin/com/aritxonly/teak/common/player/PlayerGlyphs.kt",
+          "path": "AdaptiveTeakUI/components/src/main/kotlin/com/aritxonly/teakui/player/PlayerGlyphs.kt",
           "line": 48,
           "snippet": "fun PauseGlyph(tint: Color = Color.White) {",
           "kind": "定义"
@@ -5898,7 +5898,7 @@
           {
             "path": "feature/video/src/main/kotlin/com/aritxonly/bdfun/feature/video/presentation/metadata/VideoDescription.kt",
             "line": 89,
-            "snippet": "com.aritxonly.teak.common.icons.LucideIcons.ChevronDown,",
+            "snippet": "com.aritxonly.teakui.icons.LucideIcons.ChevronDown,",
             "kind": "引用",
             "localOnly": true
           }
@@ -5913,7 +5913,7 @@
         {
           "path": "feature/video/src/main/kotlin/com/aritxonly/bdfun/feature/video/presentation/metadata/VideoDescription.kt",
           "line": 89,
-          "snippet": "com.aritxonly.teak.common.icons.LucideIcons.ChevronDown,",
+          "snippet": "com.aritxonly.teakui.icons.LucideIcons.ChevronDown,",
           "kind": "引用",
           "localOnly": true
         }

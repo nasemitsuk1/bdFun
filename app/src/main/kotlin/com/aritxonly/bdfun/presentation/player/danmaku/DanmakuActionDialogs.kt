@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.interaction.teakDismissKeyboardOnBlank
+import com.aritxonly.teakui.interaction.teakDismissKeyboardOnBlank
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
@@ -17,11 +17,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Button
+import com.aritxonly.teakui.material.TeakSlotButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.aritxonly.bdfun.core.domain.DanmakuReportReason
 import com.aritxonly.bdfun.core.model.video.DanmakuItem
-import top.yukonga.miuix.kmp.window.WindowDialog
+import com.aritxonly.teakui.TeakDialogActions
+import com.aritxonly.teakui.modal.TeakWindowDialog
 
 @Composable
 internal fun DanmakuReportDialog(
@@ -40,7 +41,7 @@ internal fun DanmakuReportDialog(
             screenHeightDp = configuration.screenHeightDp,
         )
     }
-    WindowDialog(
+    TeakWindowDialog(
         show = true,
         title = "举报弹幕",
         summary = null,
@@ -107,7 +108,7 @@ private fun DanmakuReportReasonList(
         DanmakuReportReason.entries.chunked(layout.columns).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { option ->
-                    Button(
+                    TeakSlotButton(
                         onClick = { onSelect(option) },
                         modifier = Modifier.weight(1f).heightIn(min = if (layout.compactButtons) 35.dp else 42.dp),
                         minHeight = if (layout.compactButtons) 35.dp else 42.dp,
@@ -153,22 +154,23 @@ private fun DanmakuReportDialogActions(
     onCancel: () -> Unit,
     onSubmit: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Button(
+    TeakDialogActions(horizontalSpacing = 6.dp, dismiss = { slot ->
+        TeakSlotButton(
             onClick = onCancel,
             enabled = cancelEnabled,
-            modifier = Modifier.weight(1f).heightIn(min = 42.dp),
+            modifier = slot.heightIn(min = 42.dp),
             minHeight = 42.dp,
             insideMargin = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
         ) { Text("取消") }
-        Button(
+    }, confirm = { slot ->
+        TeakSlotButton(
             enabled = submitEnabled,
-            modifier = Modifier.weight(1f).heightIn(min = 42.dp),
+            modifier = slot.heightIn(min = 42.dp),
             minHeight = 42.dp,
             insideMargin = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             onClick = onSubmit,
         ) { Text("提交举报") }
-    }
+    })
 }
 
 
@@ -177,16 +179,17 @@ internal fun DanmakuFollowSendDialog(text: String?, onDismiss: () -> Unit, send:
     val content = text ?: return
     val scope = rememberCoroutineScope()
     var busy by remember(content) { mutableStateOf(false) }
-    WindowDialog(show = true, title = "发送同款弹幕", summary = content, onDismissRequest = { if (!busy) onDismiss() }) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Button(onClick = onDismiss, enabled = !busy, modifier = Modifier.weight(1f)) { Text("取消") }
-            Button(enabled = !busy, modifier = Modifier.weight(1f), onClick = {
+    TeakWindowDialog(show = true, title = "发送同款弹幕", summary = content, onDismissRequest = { if (!busy) onDismiss() }) {
+        TeakDialogActions(horizontalSpacing = 6.dp, dismiss = { slot ->
+            TeakSlotButton(onClick = onDismiss, enabled = !busy, modifier = slot) { Text("取消") }
+        }, confirm = { slot ->
+            TeakSlotButton(enabled = !busy, modifier = slot, onClick = {
                 busy = true
                 scope.launch {
                     try { if (send(content)) onDismiss() }
                     finally { busy = false }
                 }
             }) { Text("发送") }
-        }
+        })
     }
 }

@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.teakContainerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -47,12 +48,12 @@ internal fun MessageResumeEffect(scope: kotlinx.coroutines.CoroutineScope, onRes
 
 @Composable
 internal fun MessageRowSurface(first: Boolean, last: Boolean, content: @Composable () -> Unit) {
-    if (com.aritxonly.teak.common.theme.TeakUiStyle.isClassic) {
+    if (com.aritxonly.teakui.theme.TeakUiStyle.isClassic) {
         // 经典：整行平铺，不再画行分割线。
         Box(Modifier.fillMaxWidth().background(MiuixTheme.colorScheme.surfaceContainer)) { content() }
         return
     }
-    val shape = remember(first, last) { MessageGroupShape(first, last) }
+    val shape = teakContainerShape(22.dp, roundTop = first, roundBottom = last)
     Box(Modifier.fillMaxWidth().clip(shape).background(MiuixTheme.colorScheme.surfaceContainer)) { content() }
 }
 
@@ -101,21 +102,5 @@ internal fun SystemNotificationRow(item: MessageItem, onMore: () -> Unit) {
                 view.setLinkTextColor(colors.primary.toArgb())
             }, modifier = Modifier.fillMaxWidth())
         Text(item.source, color = colors.onBackgroundVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-    }
-}
-
-private class MessageGroupShape(val first: Boolean, val last: Boolean) : androidx.compose.ui.graphics.Shape {
-    override fun createOutline(size: androidx.compose.ui.geometry.Size,
-        layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
-        val extra = with(density) { 44.dp.toPx() }
-        val top = if (first) 0f else extra
-        val bottom = if (last) 0f else extra
-        val outline = com.aritxonly.teak.common.chrome.TeakContinuousCornerShape(22.dp)
-            .createOutline(size.copy(height = size.height + top + bottom), layoutDirection, density)
-        if (outline !is androidx.compose.ui.graphics.Outline.Generic) return outline
-        val path = androidx.compose.ui.graphics.Path().apply {
-            addPath(outline.path, androidx.compose.ui.geometry.Offset(0f, -top))
-        }
-        return androidx.compose.ui.graphics.Outline.Generic(path)
     }
 }

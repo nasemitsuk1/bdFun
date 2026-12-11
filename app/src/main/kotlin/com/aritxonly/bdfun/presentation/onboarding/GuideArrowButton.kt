@@ -1,5 +1,9 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.chrome.TeakPageMaterialFrom
+import com.aritxonly.teakui.LocalTeakThemeMode
+import com.aritxonly.teakui.ThemeMode
+import com.aritxonly.teakui.systemMaterial
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,34 +43,38 @@ internal fun GuideArrowButton(
         MiuixTheme.colorScheme.onSurface,
         0.35f,
     ).copy(alpha = 0.34f)
-    Box(
-        modifier = Modifier
-            .size(70.dp)
-            .clip(CircleShape)
-            .then(
-                if (shader) {
-                    Modifier.textureBlur(
-                        backdrop = backdrop,
-                        shape = CircleShape,
-                        blurRadius = 56f,
-                        colors = BlurColors(blendColors = guideBlendColors()),
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .background(scrim, CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.width(31.dp).height(22.dp)) {
-            val middle = size.height / 2f
-            val tip = size.width * 0.96f
-            val tail = size.width * 0.04f
-            val wing = size.height * 0.42f
-            drawLine(surface, Offset(tail, middle), Offset(tip, middle), 2.6.dp.toPx(), StrokeCap.Round)
-            drawLine(surface, Offset(tip - wing, middle - wing), Offset(tip, middle), 2.6.dp.toPx(), StrokeCap.Round)
-            drawLine(surface, Offset(tip - wing, middle + wing), Offset(tip, middle), 2.6.dp.toPx(), StrokeCap.Round)
+    TeakPageMaterialFrom(backdrop) {
+        Box(
+            modifier = Modifier
+                .size(70.dp)
+                .then(
+                    if (LocalTeakThemeMode.current == ThemeMode.Color) {
+                        Modifier.systemMaterial()
+                    } else if (shader) {
+                        Modifier.clip(CircleShape).textureBlur(
+                            backdrop = backdrop,
+                            shape = CircleShape,
+                            blurRadius = 56f,
+                            colors = BlurColors(blendColors = guideBlendColors()),
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .clip(CircleShape)
+                .background(scrim, CircleShape)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.width(31.dp).height(22.dp)) {
+                val middle = size.height / 2f
+                val tip = size.width * 0.96f
+                val tail = size.width * 0.04f
+                val wing = size.height * 0.42f
+                drawLine(surface, Offset(tail, middle), Offset(tip, middle), 2.6.dp.toPx(), StrokeCap.Round)
+                drawLine(surface, Offset(tip - wing, middle - wing), Offset(tip, middle), 2.6.dp.toPx(), StrokeCap.Round)
+                drawLine(surface, Offset(tip - wing, middle + wing), Offset(tip, middle), 2.6.dp.toPx(), StrokeCap.Round)
+            }
         }
     }
 }

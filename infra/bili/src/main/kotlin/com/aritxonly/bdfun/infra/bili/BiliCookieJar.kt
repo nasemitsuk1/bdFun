@@ -67,6 +67,17 @@ class BiliCookieJar(context: Context) : CookieJar {
         persist()
     }
 
+    internal fun replaceWebSession(values: Map<String, String>, verifiedMid: Long) {
+        val replacement = (values + ("DedeUserID" to verifiedMid.toString())).mapValues { (name, value) ->
+            Cookie.Builder().name(name).value(value).domain("bilibili.com").path("/").build()
+        }
+        val appAccess = cookies["access_key"]?.takeIf { mid == verifiedMid }
+        cookies.clear()
+        cookies.putAll(replacement)
+        if (appAccess != null) cookies[appAccess.name] = appAccess
+        persist()
+    }
+
     fun value(name: String): String = cookies[name]?.value.orEmpty()
 
     /** 拼成 Cookie 请求头；播放器直接拉流时也要带，否则部分 CDN 会 403。 */

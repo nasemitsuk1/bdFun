@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,15 +24,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.settings.TeakSettingsCard
-import top.yukonga.miuix.kmp.basic.Checkbox
+import com.aritxonly.teakui.icons.AppGlyph
+import com.aritxonly.teakui.settings.TeakSettingsCard
+import com.aritxonly.teakui.settings.TeakCheckbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.*
-import top.yukonga.miuix.kmp.icon.extended.*
-import top.yukonga.miuix.kmp.icon.extended.Info
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -68,7 +65,7 @@ private fun NoticeHeading() {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MiuixIcons.Regular.Info,
+            imageVector = teakIcons.Info,
             contentDescription = null,
             modifier = Modifier.size(64.dp),
             tint = colors.primary,
@@ -127,7 +124,7 @@ private fun NoticeTermsCard(termsViewed: Boolean, onOpenTerms: () -> Unit) {
                     color = if (termsViewed) colors.primary else colors.onSurfaceVariantSummary,
                 )
             }
-            AppGlyph(MiuixIcons.Basic.ArrowRight, size = 22.dp, tint = colors.onSurfaceVariantSummary)
+            AppGlyph(teakIcons.ArrowRight, size = 22.dp, tint = colors.onSurfaceVariantSummary)
         }
     }
 }
@@ -150,7 +147,7 @@ private fun NoticeConsentRow(accepted: Boolean, onAcceptedChange: (Boolean) -> U
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Checkbox(
+        TeakCheckbox(
             state = androidx.compose.ui.state.ToggleableState(accepted),
             onClick = null,
         )

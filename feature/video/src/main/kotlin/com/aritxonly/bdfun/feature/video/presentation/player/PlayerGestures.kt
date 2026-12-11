@@ -45,16 +45,17 @@ internal data class GestureSwipeCallbacks(
 )
 
 @Composable
-internal fun Modifier.playerGestures(currentCallbacks: GestureCallbacks, verticalGesturesEnabled: () -> Boolean): Modifier {
+internal fun Modifier.playerGestures(currentCallbacks: GestureCallbacks, verticalGesturesEnabled: () -> Boolean, fullscreen: Boolean): Modifier {
     val setting by rememberUpdatedState(verticalGesturesEnabled)
     val taps = remember { PlayerTapStateHolder() }
     val scope = rememberCoroutineScope()
     // 保持 pointerInput(Unit) 的识别过程，事件触发时读取当前回调。
     val callbacks by rememberUpdatedState(currentCallbacks)
+    val fullscreenNow by rememberUpdatedState(fullscreen)
     return pointerInput(Unit) {
         awaitEachGesture {
             detectPlayerGesture(awaitFirstDown(requireUnconsumed = false), scope, taps,
-                { setting() }) { callbacks }
+                { setting() }, { fullscreenNow }) { callbacks }
         }
     }
 }
@@ -64,6 +65,7 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.det
     scope: kotlinx.coroutines.CoroutineScope,
     taps: PlayerTapStateHolder,
     verticalGesturesEnabled: () -> Boolean,
+    fullscreen: () -> Boolean,
     callbacks: () -> GestureCallbacks,
 ) {
     if (down.isConsumed || callbacks().ignoreDown(down.position, size.height.toFloat())) {
@@ -72,7 +74,8 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.det
     }
     // 系统返回手势区域：24dp 内完全放行，避免抢系统侧滑。
     val systemEdge = 24.dp.toPx()
-    if (down.position.x < systemEdge || down.position.x > size.width - systemEdge) {
+    if (down.position.x < systemEdge || down.position.x > size.width - systemEdge ||
+        (fullscreen() && (down.position.y < systemEdge || down.position.y > size.height - systemEdge))) {
         drainPlayerTouches()
         return
     }

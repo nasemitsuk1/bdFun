@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.presentation.pgc
 
+import com.aritxonly.teakui.teakContainerShape
+import androidx.compose.ui.graphics.Shape
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -88,7 +90,8 @@ private const val MANUAL_PAUSE_MS = 8_000L
 private const val EXIT_TRAVEL_MS = 420
 private const val PER_SLOT_MS = 180
 
-private val CardShape = RoundedCornerShape(13.dp)
+private val CardShape: Shape
+    @Composable get() = teakContainerShape(13.dp)
 private val FanEasing = CubicBezierEasing(0.22f, 0.9f, 0.24f, 1f)
 
 /**

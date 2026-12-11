@@ -2,7 +2,7 @@ package com.aritxonly.bdfun
 
 import android.content.Context
 import android.view.ViewGroup
-import com.aritxonly.teak.common.chrome.TeakStatusBarTapBridge
+import com.aritxonly.teakui.chrome.TeakStatusBarTapBridge
 
 /**
  * 承接 HyperOS / MIUI 的系统级“点状态栏回顶”。

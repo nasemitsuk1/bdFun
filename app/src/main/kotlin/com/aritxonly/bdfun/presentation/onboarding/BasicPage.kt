@@ -14,11 +14,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.onboarding.application.*
-import com.aritxonly.teak.common.chrome.TeakLargeTitle
-import com.aritxonly.teak.common.chrome.TeakPageScrollState
-import com.aritxonly.teak.common.settings.TeakSettingsCard
-import com.aritxonly.teak.common.settings.TeakSettingsDropdownRow
-import com.aritxonly.teak.common.settings.TeakSettingsSwitchRow
+import com.aritxonly.teakui.chrome.TeakLargeTitle
+import com.aritxonly.teakui.chrome.TeakPageScrollState
+import com.aritxonly.teakui.settings.TeakSettingsCard
+import com.aritxonly.teakui.settings.TeakSettingsDropdownRow
+import com.aritxonly.teakui.settings.TeakSettingsSwitchRow
 
 @Composable
 internal fun BasicPage(settings: OnboardingBasicSettings, actions: OnboardingActions, onBack: () -> Unit, onStart: () -> Unit) {

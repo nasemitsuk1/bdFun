@@ -22,15 +22,10 @@ internal class PlaybackSettingsStateHolder(
     // 默认清晰度按网络类型分两档；旧 quality 键由迁移一次性写入，之后只读它做兼容。
     // 三份存储拆到 PlaybackQualitySettings，避免本文件超过 400 行的尺寸门槛。
     private val qualitySettings = PlaybackQualitySettings(prefs) { key, initial -> stateCell(key, initial) }
-
     private val lowPowerState = stateCell("lowPowerState", prefs.getBoolean("low_power", false))
-
     private val autoRotateState = stateCell("autoRotateState", prefs.getBoolean("auto_rotate", true))
-
     private val immersiveStatusState = stateCell("immersiveStatusState", prefs.getBoolean("immersive_status", false))
-
     private val decoderState = stateCell("decoderState", prefs.getInt("decoder_mode", 0))
-
     private val codecPreferenceState = stateCell("codecPreferenceState", prefs.getString("codec_preference", "auto") ?: "auto")
 
     // 默认用「原地址」：自动测速要下载多个节点的 1MB 样本，不能作为默认行为。
@@ -46,77 +41,65 @@ internal class PlaybackSettingsStateHolder(
     private val showDiscAfterVideoState =
         stateCell("showDiscAfterVideoState", prefs.getBoolean("show_disc_after_video", false))
     /** 退出视频后控件的形态：0 = 画中画，1 = 唱片。 */
-
     private val exitVideoControlState =
         stateCell("exitVideoControlState", prefs.getInt("exit_video_control", 1))
-
     private val discBreathEnabledState =
         stateCell("discBreathEnabledState", prefs.getBoolean("disc_breath_enabled", false))
-
     private val discBreathCoverColorState =
         stateCell("discBreathCoverColorState", prefs.getBoolean("disc_breath_cover_color", false))
 
     /** 进入视频是否自动播放（默认开）。 */
-
     private val autoPlayState = stateCell("autoPlayState", prefs.getBoolean("auto_play", true))
 
     /** 播放结束后是否自动连播（默认开，需记住用户关闭状态）。 */
-
     private val autoPlayNextState = stateCell("autoPlayNextState", prefs.getBoolean("auto_play_next", true))
 
     /** 全屏循环播放：0 不循环 / 1 单集循环 / 2 列表循环。 */
     private val loopModeState = stateCell("loopModeState", prefs.getInt("loop_mode", 0))
 
     /** 动态页视频滚到屏幕中心附近时是否自动静音预览播放。 */
-
     private val dynamicAutoPlayState = stateCell("dynamicAutoPlayState", prefs.getBoolean("dynamic_auto_play", true))
 
     /** 动态视频自动播放时是否静音（默认静音）。 */
-
     private val dynamicAutoPlayMutedState =
         stateCell("dynamicAutoPlayMutedState", prefs.getBoolean("dynamic_auto_play_muted", true))
 
     /** 动态视频自动播放清晰度，默认 720P（64）。 */
-
     private val dynamicAutoPlayQualityState =
         stateCell("dynamicAutoPlayQualityState", prefs.getInt("dynamic_auto_play_quality", 64))
-
     private val btLatencyEnabledState = stateCell("btLatencyEnabledState", prefs.getBoolean("bt_latency_enabled", false))
-
     private val loudnessEqState = stateCell("loudnessEqState", prefs.getBoolean("loudness_eq", false))
-
     private val resumePlaybackState = stateCell("resumePlaybackState", prefs.getBoolean("resume_playback", true))
-
     private val gestureBrightnessVolumeState =
         stateCell("gestureBrightnessVolumeState", prefs.getBoolean("gesture_brightness_volume", true))
-
     private val gestureCenterFullscreenState =
         stateCell("gestureCenterFullscreenState", prefs.getBoolean("gesture_center_fullscreen", false))
-
     private val gestureBoostSwipeState =
         stateCell("gestureBoostSwipeState", prefs.getBoolean("gesture_boost_swipe", false))
-
     private val boostDefaultSpeedState =
         stateCell("boostDefaultSpeedState", prefs.getFloat("boost_default_speed", 3f))
     /** 打开每个视频时的默认播放倍速。 */
-
     private val defaultPlaybackSpeedState =
         stateCell("defaultPlaybackSpeedState", prefs.getFloat("default_playback_speed", 1f))
-
     private val showFullscreenTimeState = stateCell("showFullscreenTimeState", prefs.getBoolean("show_fullscreen_time", true))
     private val showFullscreenRecommendationsState = stateCell(
         "showFullscreenRecommendationsState", prefs.getBoolean("show_fullscreen_recommendations", true))
     private val showFullscreenActionsState =
         stateCell("showFullscreenActionsState", prefs.getBoolean("show_fullscreen_actions", true))
-
     private val showCommentCountState =
         stateCell("showCommentCountState", prefs.getBoolean("show_comment_count", true))
     /** 进度条常显模式：0=关闭，1=仅半屏，2=仅全屏，3=永久。 */
-
     private val progressBarModeState = stateCell("progressBarModeState", prefs.getInt("progress_bar_mode", 0))
+    private val chapterProgressAlwaysVisibleState = stateCell(
+        "chapterProgressAlwaysVisibleState", prefs.getBoolean("chapter_progress_always_visible", true))
 
+    override var chapterProgressAlwaysVisible: Boolean
+        get() = chapterProgressAlwaysVisibleState.value
+        set(value) {
+            chapterProgressAlwaysVisibleState.value = value
+            prefs.edit().putBoolean("chapter_progress_always_visible", value).apply()
+        }
     private val sponsorSkipModeState = stateCell("sponsorSkipModeState", prefs.getInt("sponsor_skip_mode", 1))
-
     private val btLatencyMsState = stateCell("btLatencyMsState", prefs.getInt("bt_latency_ms", 100))
 
     /** 「我的」页底部「我的评论与弹幕」入口是否显示（默认显示）。 */

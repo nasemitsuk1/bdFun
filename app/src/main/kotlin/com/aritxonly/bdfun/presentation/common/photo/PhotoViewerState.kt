@@ -6,7 +6,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import android.view.View
+import androidx.compose.runtime.CompositionLocalContext
+import androidx.compose.runtime.currentCompositionLocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.geometry.Rect
+
+internal class PhotoViewerSource(val owner: View, val locals: CompositionLocalContext)
+
+@Composable
+internal fun rememberPhotoViewerSource(): PhotoViewerSource {
+    val owner = LocalView.current
+    val locals = currentCompositionLocalContext
+    return remember(owner, locals) { PhotoViewerSource(owner, locals) }
+}
 
 /**
  * 一次「打开大图」的请求。
@@ -16,6 +30,7 @@ import androidx.compose.ui.geometry.Rect
  */
 @Immutable
 internal data class PhotoViewerRequest(
+    val source: PhotoViewerSource,
     val images: List<String>,
     val index: Int,
     val origin: Rect? = null,
@@ -42,6 +57,7 @@ internal class PhotoViewerStateHolder {
         private set
 
     fun open(
+        source: PhotoViewerSource,
         images: List<String>,
         index: Int,
         origin: Rect? = null,
@@ -52,6 +68,7 @@ internal class PhotoViewerStateHolder {
     ) {
         if (images.isEmpty()) return
         request = PhotoViewerRequest(
+            source = source,
             images = images,
             index = index.coerceIn(0, images.lastIndex),
             origin = origin,

@@ -44,6 +44,26 @@ window.SETTINGS_CATALOG = [
             ]
           },
           {
+            "pref_name": "design_style",
+            "type": "dropdown",
+            "title": "设计风格",
+            "default": 0,
+            "options": [
+              {
+                "title": "跟随",
+                "value": 0
+              },
+              {
+                "title": "HyperOS",
+                "value": 1
+              },
+              {
+                "title": "ColorOS",
+                "value": 2
+              }
+            ]
+          },
+          {
             "pref_name": "interface_style",
             "type": "dropdown",
             "title": "界面风格",
@@ -772,6 +792,12 @@ window.SETTINGS_CATALOG = [
               }
             ],
             "visible_when": "home_card_style=1&&home_large_auto_play"
+          },
+          {
+            "pref_name": "show_recommendation_tags",
+            "type": "switch",
+            "title": "视频推荐理由显示",
+            "default": true
           },
           {
             "pref_name": "recommend_web",

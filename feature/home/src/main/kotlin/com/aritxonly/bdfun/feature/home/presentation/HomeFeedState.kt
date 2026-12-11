@@ -25,7 +25,7 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
 ) {
     val gridState = LazyGridState()
     /** 省略号形变菜单：每张卡片自己的锚点 + 当前打开的视频。宿主挂在主壳采样树外。 */
-    var menuState by mutableStateOf<com.aritxonly.teak.common.navigation.TeakMorphMenuState?>(null)
+    var menuState by mutableStateOf<com.aritxonly.teakui.navigation.TeakMorphMenuState?>(null)
     var menuVideo by mutableStateOf<VideoItem?>(null)
     var menuViaLongPress by mutableStateOf(false)
     /**
@@ -47,6 +47,8 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
      * 拆开后各读各的，只有真正变了的字段才触发重组。
      */
     private var videosState by mutableStateOf(controller.state.value.videos)
+    var refreshBoundary by mutableStateOf(controller.state.value.refreshBoundary)
+        private set
     private var loadingState by mutableStateOf(controller.state.value.loading)
     private var refreshingState by mutableStateOf(controller.state.value.refreshing)
     private var loadingMoreState by mutableStateOf(controller.state.value.loadingMore)
@@ -85,6 +87,7 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
                 if (scroll || (firstCardChanged && atTop)) gridState.requestScrollToItem(0)
                 previousState = next
                 videosState = next.videos
+                refreshBoundary = next.refreshBoundary
                 loadingState = next.loading
                 refreshingState = next.refreshing
                 loadingMoreState = next.loadingMore

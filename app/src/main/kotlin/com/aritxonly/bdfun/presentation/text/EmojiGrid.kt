@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.material.LocalTeakBackdrop
+import com.aritxonly.teakui.material.LocalTeakBackdrop
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.glass.glassPanel
 import androidx.compose.foundation.combinedClickable
@@ -102,7 +102,7 @@ private fun EmojiGridCell(item: EmojiCell, layout: EmojiGridLayout, onPick: (Str
         contentAlignment = Alignment.Center,
     ) {
         if (item.url == null) {
-            Text(text = item.pick, fontSize = 16.sp, maxLines = 1,
+            Text(text = item.pick, fontSize = 16.sp * EmoteDisplayScale, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         } else {
             AsyncImage(
@@ -123,7 +123,7 @@ private fun EmojiPreview(item: EmojiCell, onDismiss: () -> Unit) {
         Column(Modifier.background(top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer,
             RoundedCornerShape(24.dp)).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             AsyncImage(model = item.url, imageLoader = emoteImageLoader(), contentDescription = item.pick,
-                modifier = Modifier.size(180.dp), contentScale = ContentScale.Fit)
+                modifier = Modifier.size(180.dp * EmoteDisplayScale), contentScale = ContentScale.Fit)
             Text(item.pick, color = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurfaceContainer)
         }
     }

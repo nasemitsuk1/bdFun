@@ -78,6 +78,18 @@ class SettingsMigrationTest {
             assertFalse(prefs.contains("search_history_json"))
         } finally { scope.cancel() }
     }
+    @Test fun designStyleRejectsInvalidStoredAndWrittenValues() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            for (invalid in listOf(-1, 4)) {
+                val prefs = MemorySettingsPreferences(linkedMapOf("design_style" to invalid))
+                val state = SettingsStateHolder.create(prefs, TestHistoryCodec, scope)
+                assertEquals(0, state.designStyle)
+                state.designStyle = invalid
+                assertEquals(0, prefs.values["design_style"])
+            }
+        } finally { scope.cancel() }
+    }
     @Test fun hyperOs4StylePersistsAndLegacySearchToggleIsRemoved() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {

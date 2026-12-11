@@ -16,6 +16,10 @@ class PlayerGestureOptions(
 class PlayerFullscreenVisuals(
     val appearance: FullscreenAppearance, val slots: FullscreenChromeSlots,
     val danmakuOn: Boolean, val backgroundPlay: Boolean,
+    val chapterProgressAlwaysVisible: Boolean = true,
+    val onChapterProgressAlwaysVisibleChanged: (Boolean) -> Unit = {},
+    val chapterSheetMaxHeight: androidx.compose.ui.unit.Dp? = null,
+    val viewerVip: Boolean = false,
 )
 
 typealias StyledDanmakuSender = suspend (String, Int, Int, Int, com.aritxonly.bdfun.core.domain.DanmakuSendAppearance) -> Boolean

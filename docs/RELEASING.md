@@ -16,7 +16,7 @@ Agent 读取上一标签至 HEAD 的提交，生成列表并自审一轮。首�
 Secrets：KEYSTORE_BASE64、KEYSTORE_PASSWORD、KEY_ALIAS、KEY_PASSWORD；
 自动日志另需 DEEPSEEK_API_KEY，可用变量 DEEPSEEK_MODEL 覆盖默认 deepseek-chat。
 API Key 仅供 Actions 使用，不编译进 APK。四项签名配置缺一即停止，禁止 CI 退回 debug 签名。
-工具链沿用 JDK21 / SDK37 / Build Tools37.0.0 与固定 Miuix 快照。
+构建使用 JDK 21、SDK 37.2 和 Build Tools 37.0.0。手动构建、PR 校验和发布均准备相同的 Miuix、AdaptiveTeakUI 固定快照。
 构建运行 domain/infra-bili/app JVM 测试及 R8 release，校验签名并附 APK、SHA256SUMS 与 mapping。
 preview 自动标记 prerelease，正式版本发布为 stable。推送和 PR 不自动发布。
 

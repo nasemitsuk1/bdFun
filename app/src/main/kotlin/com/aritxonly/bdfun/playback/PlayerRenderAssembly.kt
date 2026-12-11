@@ -61,6 +61,7 @@ internal fun rememberPlayerRenderPorts(
             hotDanmakuTextScale = if (presentation.fullscreen) settings.danmakuScaleFullscreen else settings.danmakuScaleInline,
             danmakuOpacity = settings.danmakuOpacity,
             playIcon = TeakIcon.PlayerPlay,
+            chapterProgressAlwaysVisible = settings.chapterProgressAlwaysVisible,
         ),
         surface = rememberPlayerSurfaceSlots(),
         feedback = playerFeedbackSlots(playback, media.bvid, presentation.fullscreenInfo.currentCid) {
@@ -69,7 +70,11 @@ internal fun rememberPlayerRenderPorts(
         cover = { cover, modifier -> InlinePlayerCover(cover, modifier) },
         inlineAppearance = ::inlinePlayerAppearance,
         fullscreenVisuals = {
-            PlayerFullscreenVisuals(fullscreenChrome.appearance, fullscreenChrome.slots, settings.danmakuOn, settings.backgroundPlay)
+            PlayerFullscreenVisuals(fullscreenChrome.appearance, fullscreenChrome.slots, settings.danmakuOn, settings.backgroundPlay,
+                chapterProgressAlwaysVisible = settings.chapterProgressAlwaysVisible,
+                onChapterProgressAlwaysVisibleChanged = { settings.chapterProgressAlwaysVisible = it },
+                chapterSheetMaxHeight = castMaxHeight,
+                viewerVip = viewer?.vip == true)
         },
         danmakuComposer = PlayerDanmakuComposePorts(
             { page.styledDanmakuSender },

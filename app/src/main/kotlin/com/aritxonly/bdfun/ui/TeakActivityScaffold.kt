@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.BdFunContainerRadius
+import com.aritxonly.bdfun.feature.settings.presentation.designThemeMode
 import com.aritxonly.bdfun.navigateToVideo
 import com.aritxonly.bdfun.PageBottomShade
 import androidx.compose.foundation.background
@@ -19,16 +21,20 @@ import com.aritxonly.bdfun.appMaterialColors
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.hyperDarkColors
 import com.aritxonly.bdfun.hyperLightColors
-import com.aritxonly.teak.common.chrome.TeakPageChrome
-import com.aritxonly.teak.common.chrome.TeakPageScaffold
-import com.aritxonly.teak.common.chrome.TeakPageScrollState
-import com.aritxonly.teak.common.navigation.TeakFloatingTabBarDefaults
-import com.aritxonly.teak.common.theme.TeakTheme
+import com.aritxonly.teakui.chrome.TeakPageChrome
+import com.aritxonly.teakui.chrome.TeakRootPage
+import com.aritxonly.teakui.chrome.TeakRootBar
+import com.aritxonly.teakui.chrome.TeakRootBarSlots
+import com.aritxonly.teakui.chrome.TeakRootTransition
+import com.aritxonly.teakui.chrome.TeakRootOverlays
+import com.aritxonly.teakui.chrome.TeakPageScrollState
+import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
+import com.aritxonly.teakui.TeakUITheme
 
 /**
  * 独立 Activity 的统一外壳：主题 + 玻璃页面 chrome（顶栏 / 返回键 / backdrop）。
  *
- * 页面 chrome 本体已抽到 `TeakUI` 的 [TeakPageScaffold]，
+ * 页面 chrome 本体已抽到 `TeakUI` 的 [TeakRootPage]，
  * 这里只负责把 App 的主题、色板和字号注入进去。
  *
  * [backRevealed] 传 null 表示跟随页面滚动；视频页传 false（纯箭头）。
@@ -66,46 +72,39 @@ internal fun TeakActivityScaffold(
     val menuOverlay = slots.menuOverlay
     PageChromeScope {
     TeakBareTheme(settings) { _, materialColors ->
-        TeakPageScaffold(
-            title = title,
-            limitContentWidth = limitContentWidth,
-            showTopBar = showTopBar,
-            onBack = onBack,
-            backRevealed = backRevealed,
-            showBackButton = showBackButton,
-            pageState = pageState ?: com.aritxonly.teak.common.chrome.rememberTeakPageScrollState(),
+        TeakRootPage(
+            bar = TeakRootBar(
+                title = title, onBack = onBack, show = showTopBar, showBack = showBackButton,
+                backRevealed = backRevealed, titleAlwaysVisible = titleAlwaysVisible,
+                blurFraction = barBlurFraction, materialProgress = options.topBarMaterialProgress,
+                glyphColor = topBarGlyphColor, slots = TeakRootBarSlots(
+                    leading = topBarLeading, center = topBarCenter, actions = topBarActions,
+                ),
+            ),
+            transition = TeakRootTransition(
+                progress = contentUnderlayProgress, alpha = contentUnderlayAlpha, blur = contentUnderlayBlur,
+                topBarAlpha = topBarAlpha, searchTitle = searchTitle,
+                searchTitleProgress = options.underlay.searchTitleProgress,
+            ),
+            overlays = TeakRootOverlays(
+                content = {
+                    if (slots.bottomShade) PageBottomShade(settings)
+                    if (showScrollTop) ScrollTopButton(settings)
+                    overlay()
+                    BackgroundDiscOverlay(settings, showBackgroundDisc, discLift, discEndPadding, showScrollTop)
+                },
+                menu = {
+                    menuOverlay()
+                    if (!options.customMorphMenuHost) com.aritxonly.teakui.navigation.LocalTeakMorphMenu.current?.let {
+                        com.aritxonly.teakui.navigation.TeakMorphMenuOverlay(it)
+                    }
+                },
+                top = topOverlay,
+            ),
+            pageState = pageState ?: com.aritxonly.teakui.chrome.rememberTeakPageScrollState(),
             backgroundColor = materialColors.background,
-            contentModifier = Modifier
-                .background(materialColors.background)
-                .smartRefresh(settings.smartRefresh),
-            topBarLeading = topBarLeading,
-            topBarCenter = topBarCenter,
-            topBarActions = topBarActions,
-            barBlurFraction = barBlurFraction,
-            topBarMaterialProgress = options.topBarMaterialProgress,
-            topBarGlyphColor = topBarGlyphColor,
-            overlay = {
-                if (slots.bottomShade) PageBottomShade(settings)
-                if (showScrollTop) ScrollTopButton(settings)
-                overlay()
-                BackgroundDiscOverlay(settings, showBackgroundDisc, discLift, discEndPadding, showScrollTop)
-            },
-            menuOverlay = {
-                menuOverlay()
-                // 全局形变菜单宿主放在页面骨架里：能拿到当前页 Backdrop（玻璃材质），
-                // 又在录制层之外，不会让页面采样到自己。
-                if (!options.customMorphMenuHost) com.aritxonly.teak.common.navigation.LocalTeakMorphMenu.current?.let {
-                    com.aritxonly.teak.common.navigation.TeakMorphMenuOverlay(it)
-                }
-            },
-            topOverlay = topOverlay,
-            underlayProgress = contentUnderlayProgress,
-            underlayAlpha = contentUnderlayAlpha,
-            underlayBlurProgress = contentUnderlayBlur,
-            topBarAlpha = topBarAlpha,
-            searchTitle = searchTitle,
-            searchTitleProgress = options.underlay.searchTitleProgress,
-            titleAlwaysVisible = titleAlwaysVisible,
+            contentModifier = Modifier.background(materialColors.background).smartRefresh(settings.smartRefresh),
+            limitContentWidth = limitContentWidth,
             content = content,
         )
     }
@@ -124,7 +123,7 @@ private fun androidx.compose.foundation.layout.BoxScope.BackgroundDiscOverlay(
     discEndPadding: androidx.compose.ui.unit.Dp?,
     showScrollTop: Boolean,
 ) {
-    if (com.aritxonly.teak.common.chrome.isWideFoldTopBar() || !showBackgroundDisc ||
+    if (com.aritxonly.teakui.chrome.isWideFoldTopBar() || !showBackgroundDisc ||
         !settings.showDiscAfterVideo || !BackgroundPlayback.active
     ) return
     val context = LocalContext.current
@@ -169,9 +168,11 @@ fun TeakBareTheme(
     val darkColors = remember(settings.colorStyle) { hyperDarkColors() }
     val materialColors = appMaterialColors(dark)
     androidx.compose.runtime.SideEffect {
-        com.aritxonly.teak.common.theme.TeakUiStyle.style = settings.interfaceStyle
+        com.aritxonly.teakui.theme.TeakUiStyle.style = settings.interfaceStyle
     }
-    TeakTheme(
+    TeakUITheme(
+        mode = settings.designThemeMode,
+        cornerRadius = BdFunContainerRadius,
         dark = dark,
         lightColors = lightColors,
         darkColors = darkColors,
@@ -186,6 +187,6 @@ fun TeakBareTheme(
         androidx.compose.runtime.CompositionLocalProvider(
             com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings provides settings,
             LocalRichTextDependencies provides com.aritxonly.bdfun.AppGraph.richTextDependencies,
-        ) { content(dark, materialColors) }
+        ) { content(dark, androidx.compose.material3.MaterialTheme.colorScheme) }
     }
 }

@@ -333,13 +333,13 @@ class VideoActivity : OneTakeExitActivity() {
         setContent {
             com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {
             val morphMenu = androidx.compose.runtime.remember {
-                com.aritxonly.teak.common.navigation.TeakMorphMenuController()
+                com.aritxonly.teakui.navigation.TeakMorphMenuController()
             }
             // 相关推荐复用搜索结果的视频行，也走同一套省略号/长按形变菜单。
             // 处理器必须在 LocalTeakMorphMenu 提供之后创建，否则读不到宿主、省略号不会出现。
             androidx.compose.runtime.CompositionLocalProvider(LocalVideoPageState provides pageState,
                 com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings provides settings,
-                com.aritxonly.teak.common.navigation.LocalTeakMorphMenu provides morphMenu,
+                com.aritxonly.teakui.navigation.LocalTeakMorphMenu provides morphMenu,
                 com.aritxonly.bdfun.ui.LocalRichTextDependencies provides AppGraph.richTextDependencies) {
             val videoMorph = com.aritxonly.bdfun.ui.rememberVideoCardMorphMenuHandler(
                 com.aritxonly.bdfun.ui.rememberRelatedVideoMorphItems(),

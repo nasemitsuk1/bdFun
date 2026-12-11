@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.bdfun.navigateToSpace
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -27,16 +28,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.VideoItem
-import com.aritxonly.teak.common.icons.AppGlyph
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Undo
+import com.aritxonly.teakui.icons.AppGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun LargeVideoContent(
     video: VideoItem,
     onMoreClick: (() -> Unit)? = null,
-    moreMorphState: com.aritxonly.teak.common.navigation.TeakMorphMenuState? = null,
+    moreMorphState: com.aritxonly.teakui.navigation.TeakMorphMenuState? = null,
     onMoreMorphTrigger: (() -> Unit)? = null,
     undoOnly: Boolean = false,
     onUndo: (() -> Unit)? = null,
@@ -70,12 +69,7 @@ internal fun LargeVideoContent(
                 )
                 Spacer(Modifier.height(5.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    UpBadge()
-                    if (video.isFollowed) {
-                        Spacer(Modifier.width(4.dp))
-                        FollowedBadge()
-                    }
-                    Spacer(Modifier.width(5.dp))
+                    VideoOwnerBadges(video)
                     Text(
                         text = video.ownerName,
                         color = colors.onBackgroundVariant,
@@ -124,7 +118,7 @@ private fun androidx.compose.foundation.layout.BoxScope.LargeVideoUndoLayer(
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppGlyph(MiuixIcons.Regular.Undo, tint = colors.primary, size = 16.dp)
+            AppGlyph(teakIcons.Undo, tint = colors.primary, size = 16.dp)
             Spacer(Modifier.width(4.dp))
             Text(
                 text = "撤销",

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
@@ -34,6 +33,7 @@ internal fun FeedAuthorSidebar(
     /** UP 模式下由 pager 接管选页；为 null 时沿用直接改筛选的旧行为。 */
     onSelectUp: ((Long) -> Unit)? = null,
     onExitUp: (() -> Unit)? = null,
+    upAuthors: List<com.aritxonly.bdfun.core.model.feed.FeedAuthor>? = null,
 ) {
     val colors = MiuixTheme.colorScheme
     val scope = rememberCoroutineScope()
@@ -64,8 +64,9 @@ internal fun FeedAuthorSidebar(
                 }
             }
         }
-        items(state.authors, key = { "author-${it.mid}" }) { author ->
-            FeedAuthorRow(author.name, author.face, state.filterMid == author.mid, author.hasUpdate) {
+        items(upAuthors ?: state.authors, key = { "author-${it.mid}" }) { author ->
+            val selected = state.filterMid == author.mid
+            FeedAuthorRow(author.name, author.face, selected, author.hasUpdate && !selected) {
                 if (onSelectUp != null) onSelectUp(author.mid) else scope.launch { state.filterTo(author.mid) }
             }
         }

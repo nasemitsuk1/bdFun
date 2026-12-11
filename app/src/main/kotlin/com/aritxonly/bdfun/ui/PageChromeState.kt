@@ -3,7 +3,7 @@ package com.aritxonly.bdfun.ui
 import androidx.compose.runtime.*
 import com.aritxonly.bdfun.core.application.PageChromeState
 import com.aritxonly.bdfun.core.application.PageChromeStateHolder
-import com.aritxonly.teak.common.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
 import kotlinx.coroutines.*
 
 internal val LocalPageChromeState = staticCompositionLocalOf<PageChromePresentationState> {

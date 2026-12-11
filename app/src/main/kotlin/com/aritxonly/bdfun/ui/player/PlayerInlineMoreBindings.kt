@@ -16,7 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.application.PlaybackController
 import com.aritxonly.bdfun.data.Quality
-import com.aritxonly.teak.common.modal.TeakActionSheet
+import com.aritxonly.teakui.modal.TeakActionSheet
 
 @Composable
 internal fun PlayerInlineMore(

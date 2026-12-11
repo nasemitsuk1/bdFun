@@ -43,9 +43,9 @@ import com.aritxonly.bdfun.data.LogCollector
 import com.aritxonly.bdfun.data.SettingsStore
 import com.aritxonly.bdfun.ui.TeakActivityScaffold
 import com.aritxonly.bdfun.ui.showToast
-import com.aritxonly.teak.common.settings.TeakSettingsActionRow
-import com.aritxonly.teak.common.settings.TeakSettingsCard
-import com.aritxonly.teak.common.settings.TeakSettingsPage
+import com.aritxonly.teakui.settings.TeakSettingsActionRow
+import com.aritxonly.teakui.settings.TeakSettingsCard
+import com.aritxonly.teakui.settings.TeakSettingsPage
 import com.kyant.shapes.Capsule
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

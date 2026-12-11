@@ -8,6 +8,7 @@ data class InlineChromeState(
     val scrubbing: Boolean,
     val seekLook: Float,
     val immersiveStatusBar: Boolean,
+    val chapters: List<com.aritxonly.bdfun.core.model.video.VideoChapter> = emptyList(),
 )
 
 data class InlineChromeActions(
@@ -19,6 +20,8 @@ data class InlineChromeActions(
     val scrub: FullscreenScrubActions,
     val onFullscreen: () -> Unit,
     val onListen: () -> Unit,
+    val onPictureInPicture: () -> Unit,
     val onCast: () -> Unit,
     val onMore: () -> Unit,
+    val onOpenChapters: () -> Unit = {},
 )

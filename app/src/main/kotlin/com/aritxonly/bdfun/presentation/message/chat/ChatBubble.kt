@@ -58,7 +58,7 @@ internal fun ChatBubble(
             if (message.imageUrl.isNotBlank()) {
                 AsyncImage(
                     model = rememberImageRequest(message.imageUrl),
-                    contentDescription = null,
+                    contentDescription = "查看私信图片",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .widthIn(max = 220.dp).clickable { onImage(message.imageUrl) }

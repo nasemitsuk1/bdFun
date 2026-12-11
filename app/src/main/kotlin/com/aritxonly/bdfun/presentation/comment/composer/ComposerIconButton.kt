@@ -1,8 +1,7 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teak.common.icons.AppGlyph
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Image
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.icons.AppGlyph
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -20,7 +19,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.BrandPink
-import com.aritxonly.teak.common.icons.LucideIcons
 import com.kyant.shapes.Capsule
 
 enum class ComposerIcon { Send, Image, Emoji, Mention }
@@ -49,11 +47,11 @@ fun ComposerIconButton(
         contentAlignment = Alignment.Center,
     ) {
         when (kind) {
-            ComposerIcon.Send -> AppGlyph(TeakIcon.Send, color, size = 19.dp)
-            ComposerIcon.Image -> AppGlyph(MiuixIcons.Regular.Image, color, size = 21.dp)
+            ComposerIcon.Send -> AppGlyph(teakIcons.drawables.Send, color, size = 19.dp)
+            ComposerIcon.Image -> AppGlyph(teakIcons.Image, color, size = 21.dp)
             // 楼中楼输入栏的表情入口：和主评论区用同一个笑脸图标。
-            ComposerIcon.Emoji -> AppGlyph(LucideIcons.FaceGrinning, color, size = 19.dp)
-            ComposerIcon.Mention -> AppGlyph(LucideIcons.AtSign, color, size = 19.dp)
+            ComposerIcon.Emoji -> AppGlyph(teakIcons.drawables.FaceGrinning, color, size = 19.dp)
+            ComposerIcon.Mention -> AppGlyph(teakIcons.drawables.AtSign, color, size = 19.dp)
         }
     }
 }

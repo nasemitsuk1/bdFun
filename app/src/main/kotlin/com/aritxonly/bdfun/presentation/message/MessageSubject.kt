@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -11,10 +12,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.core.model.message.MessageItem
-import com.aritxonly.teak.common.chrome.TeakContinuousCornerShape
-import com.aritxonly.teak.common.icons.AppGlyph
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Play
+import com.aritxonly.teakui.chrome.TeakContinuousCornerShape
+import com.aritxonly.teakui.icons.AppGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 封面只占卡片头部右上角，回复与原评论仍可使用下方完整宽度。 */
@@ -49,7 +48,7 @@ internal fun MessageCardHeader(item: MessageItem, aggregate: Boolean = false) {
                     )
                 } else {
                     AppGlyph(
-                        icon = MiuixIcons.Regular.Play,
+                        icon = teakIcons.Play,
                         tint = colors.onBackgroundVariant.copy(alpha = 0.4f),
                         size = 20.dp,
                         contentDescription = "暂无封面",

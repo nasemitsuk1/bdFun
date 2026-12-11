@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.aritxonly.bdfun.core.model.video.VideoItem
+import top.yukonga.miuix.kmp.utils.LocalOverScrollState
+import top.yukonga.miuix.kmp.utils.OverScrollState
 
 @Composable
 fun HomeScreen(
@@ -24,6 +26,7 @@ fun HomeScreen(
 ) {
     val scope = rememberCoroutineScope()
     val ui = remember { HomePresentationStateHolder() }
+    val overScrollState = remember { OverScrollState() }
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val largeCards = cardStyle == 1
     HomeInstanceEffect(host)
@@ -32,12 +35,13 @@ fun HomeScreen(
     HomeLargeCardAutoPlayEffect(state, ui, enabled = largeCards && autoPlay.enabled && interactive)
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (ui.pressPoint != androidx.compose.ui.geometry.Offset.Zero) {
-            com.aritxonly.teak.common.navigation.TeakMorphPointAnchor(ui.pointMenuState, ui.pressPoint)
+            com.aritxonly.teakui.navigation.TeakMorphPointAnchor(ui.pointMenuState, ui.pressPoint)
         }
         androidx.compose.runtime.CompositionLocalProvider(
             LocalHomeBlurredBvids provides state.blurredBvids,
             LocalHomeUndoAction provides state::undoDismiss,
             LocalHomeUndoMessages provides state.undoMessages,
+            LocalOverScrollState provides overScrollState,
         ) {
             com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
                 isRefreshing = state.refreshing,

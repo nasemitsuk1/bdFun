@@ -8,6 +8,13 @@ import org.junit.Test
 
 /** 迁移前字段形状回归；不是登录、直播在线状态或账号写操作验收。 */
 class RemainingResponseMapperTest {
+    @Test fun sponsorSegmentsRespectCidAndAction() {
+        val text = """[{"cid":"564881041","category":"sponsor","actionType":"skip","segment":[18.913,32.876],"UUID":"abc"},{"cid":"564881042","actionType":"skip","segment":[1,2]},{"cid":"564881041","actionType":"mute","segment":[3,4]}]"""
+        val segments = mapSponsorSegments(text, 564881041L)
+        assertEquals(1, segments.size)
+        assertEquals(18913L, segments.single().startMs)
+        assertEquals("abc", segments.single().uuid)
+    }
     private fun live(playurl: JSONObject) = JSONObject().put("data", JSONObject()
         .put("playurl_info", JSONObject().put("playurl", playurl)))
     private fun stream(format: String, codec: String, host: String, path: String) = JSONObject()
@@ -40,21 +47,50 @@ class RemainingResponseMapperTest {
         assertEquals("server-error", mapQrPollFailure(JSONObject().put("message", "server-error")).message)
     }
 
-    @Test fun appCardsKeepLegacyAidRangeFiltersAndParseObjectOrEncodedArgs() {
+    @Test fun appCardsKeepLongVideoIdsAndRejectAdsAndUnplayableCards() {
         val args = JSONObject().put("aid", 7).put("up_name", "UP").put("up_id", 3690989657000489L)
         val card = JSONObject().put("card_goto", "av").put("args", args).put("bvid", "BV1orW46aEba")
             .put("title", "title").put("cover_left_text_1", "1.2万").put("cover_right_text", "01:23")
         val encoded = JSONObject(card.toString()).put("args", args.toString())
-        val tooLarge = JSONObject(card.toString()).put("args", JSONObject().put("aid", 2147483648L))
+        val newVideo = JSONObject(card.toString())
+            .put("args", JSONObject().put("aid", 113111111111111L))
+            .apply { remove("bvid") }
         val ad = JSONObject(card.toString()).put("card_goto", "ad_av")
-        val data = JSONObject().put("items", JSONArray().put(card).put(encoded).put(tooLarge).put(ad))
+        val unplayable = JSONObject(card.toString()).put("can_play", 0)
+        val data = JSONObject().put("items", JSONArray().put(card).put(encoded).put(newVideo).put(ad).put(unplayable))
         val mapped = mapAppRecommendations(data) { "decoded:$it" }
-        assertEquals(4, mapped.rawCount)
-        assertEquals(2, mapped.items.size)
+        assertEquals(5, mapped.rawCount)
+        assertEquals(3, mapped.items.size)
+        assertEquals(113111111111111L, mapped.items.last().aid)
+        assertEquals("BV1vTpWeWEMb", mapped.items.last().bvid)
         assertTrue(mapped.items.all { it.title == "decoded:title" && it.appRecommendation })
         assertEquals(12000L, mapped.items.first().play)
         assertEquals(83, mapped.items.first().duration)
         assertEquals(3690989657000489L, mapped.items.first().ownerMid)
+    }
+
+    @Test fun appReasonsKeepServerTextAndUseFollowReasonAsFollowStatus() {
+        val data = JSONObject("""{"items":[
+            {"card_goto":"av","param":"1","rcmd_reason":"3.6万点赞"},
+            {"card_goto":"av","param":"2","rcmd_reason":"继续观看"},
+            {"card_goto":"av","param":"3","rcmd_reason":"已关注"},
+            {"card_goto":"av","param":"4","rcmd_reason":"新关注"},
+            {"card_goto":"av","param":"5","rcmd_reason":"竖屏"},
+            {"card_goto":"bangumi","param":"777","rcmd_reason":"已追番"}
+        ]}""")
+        val videos = mapAppRecommendations(data) { it }.items
+        assertEquals(listOf("3.6万点赞", "继续观看", "", "", "", "已追番"), videos.map { it.reason })
+        assertEquals(listOf(3L, 4L), videos.filter { it.isFollowed }.map { it.aid })
+        assertEquals(777L, videos.last().recommendationEpisodeId)
+        assertEquals("ep777", videos.last().bvid)
+    }
+
+    @Test fun webRecommendationUsesStructuredReasonAndNumericFollowFlag() {
+        val card = JSONObject("""{"id":1,"bvid":"BV1orW46aEba","is_followed":1,
+            "rcmd_reason":{"content":"继续观看"}}""")
+        val video = mapFeedVideo(checkNotNull(readFeedVideo(card))) { it }
+        assertEquals("继续观看", video.reason)
+        assertTrue(video.isFollowed)
     }
 
     @Test fun appDislikeReasonsKeepV2FirstAndPlayerDurationOverridesCoverText() {

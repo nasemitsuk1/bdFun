@@ -44,7 +44,28 @@ class VideoInteractionStateHolderTest {
             pages = emptyList(),
         ),
     )
+    @Test fun seasonSubscriptionOnlyChangesAfterSuccessfulWrite() = runBlocking {
+        val repo = Fake()
+        val holder = VideoInteractionStateHolder(repo)
+        holder.bind(detail.copy(info = detail.info.copy(ugcSeasonId = 9)))
+        holder.loadSeasonFavorite()
+        assertEquals(false, holder.state.value.seasonFav)
+        assertNull(holder.toggleSeasonFavorite())
+        assertEquals(true, holder.state.value.seasonFav)
+        repo.seasonFail = true
+        assertNotNull(holder.toggleSeasonFavorite())
+        assertEquals(true, holder.state.value.seasonFav)
+    }
+
     private class Fake : VideoActionsRepository {
+        var seasonValue = false
+        var seasonFail = false
+        override suspend fun seasonFavorite(bvid: String): Outcome<Boolean> = Outcome.Success(seasonValue)
+        override suspend fun setSeasonFavorite(seasonId: Long, enabled: Boolean): Outcome<Unit> {
+            if (seasonFail) return Outcome.Failure(AppError.Network("offline"))
+            seasonValue = enabled
+            return Outcome.Success(Unit)
+        }
         var likeAction: suspend () -> Outcome<Unit> = { Outcome.Success(Unit) }
         var favoriteAction: suspend () -> Outcome<Boolean> = { Outcome.Success(true) }
         var foldersAction: suspend () -> Outcome<List<FavoriteFolder>> = { Outcome.Success(listOf(FavoriteFolder(1, "默认", 0, ""))) }

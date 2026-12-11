@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.bdfun.core.application.isBiliVideoTextToken
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -19,8 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.application.*
-import com.aritxonly.teak.common.icons.AppGlyph
-import com.aritxonly.teak.common.icons.LucideIcons
+import com.aritxonly.teakui.icons.AppGlyph
 
 internal fun AnnotatedString.Builder.appendRichLink(runtime: RichTextRenderContext, inline: MutableMap<String, InlineTextContent>, hit: RichTextHit) {
     val url = hit.linkUrl.orEmpty()
@@ -75,7 +75,7 @@ private fun AnnotatedString.Builder.appendVideoPlayGlyph(
                     .clickable(interactionSource = null, indication = null, onClick = open),
                 contentAlignment = Alignment.Center,
             ) {
-                AppGlyph(LucideIcons.CirclePlay, tint = tint, size = glyphSize)
+                AppGlyph(teakIcons.drawables.CirclePlay, tint = tint, size = glyphSize)
             }
         }
     }

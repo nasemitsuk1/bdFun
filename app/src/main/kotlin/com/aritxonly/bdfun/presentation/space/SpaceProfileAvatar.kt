@@ -130,7 +130,7 @@ internal fun SpaceAvatarStats(
                 .offset(y = (-4).dp),
         ) {
             // 粉丝 / 关注 / 获赞：和其他圆角卡片同款白色底；经典样式直接平铺在资料区里。
-            val classic = com.aritxonly.teak.common.theme.TeakUiStyle.isClassic
+            val classic = com.aritxonly.teakui.theme.TeakUiStyle.isClassic
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

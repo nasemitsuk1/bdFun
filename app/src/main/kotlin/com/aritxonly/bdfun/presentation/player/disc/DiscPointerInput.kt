@@ -13,7 +13,7 @@ import com.aritxonly.bdfun.feature.video.application.discReleaseAction
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-internal fun Modifier.discPointerInput(runtime: DiscRuntime): Modifier = pointerInput(Unit) {
+internal fun Modifier.discPointerInput(runtime: DiscRuntime, interactiveMaterial: Boolean): Modifier = pointerInput(interactiveMaterial) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         if (runtime.ui.exiting) {
@@ -27,7 +27,7 @@ internal fun Modifier.discPointerInput(runtime: DiscRuntime): Modifier = pointer
         val generation = ++runtime.ui.pressGen
         val session = DiscPointerSession(down.position)
         startDiscLongPressTimer(runtime, session, generation)
-        awaitDiscMovement(runtime, session, down.id)
+        awaitDiscMovement(runtime, session, down.id, interactiveMaterial)
         releaseDiscGesture(runtime, session.total)
     }
 }
@@ -42,7 +42,7 @@ private suspend fun AwaitPointerEventScope.consumeDiscExitPointers() {
 
 private fun startDiscLongPressTimer(runtime: DiscRuntime, session: DiscPointerSession, generation: Int) {
     runtime.scope.launch {
-        delay(380)
+        delay(DiscLongPressMillis)
         if (runtime.ui.pressGen == generation && !session.dragging && !runtime.ui.longPressActive) {
             runtime.ui.longPressActive = true
             // 长按唱片切换暂停/继续；抬手不再额外触发动作。
@@ -51,7 +51,7 @@ private fun startDiscLongPressTimer(runtime: DiscRuntime, session: DiscPointerSe
     }
 }
 
-private suspend fun AwaitPointerEventScope.awaitDiscMovement(runtime: DiscRuntime, session: DiscPointerSession, id: PointerId) {
+private suspend fun AwaitPointerEventScope.awaitDiscMovement(runtime: DiscRuntime, session: DiscPointerSession, id: PointerId, interactiveMaterial: Boolean) {
     while (true) {
         val event = awaitPointerEvent()
         val change = event.changes.firstOrNull { it.id == id } ?: break
@@ -69,7 +69,7 @@ private suspend fun AwaitPointerEventScope.awaitDiscMovement(runtime: DiscRuntim
                 session.armed = drag.armed
                 if (drag.armed) runtime.ui.dragTarget = Offset(drag.x, drag.y)
             }
-            change.consume()
+            if (!interactiveMaterial || session.dragging) change.consume()
         } else break
     }
 }

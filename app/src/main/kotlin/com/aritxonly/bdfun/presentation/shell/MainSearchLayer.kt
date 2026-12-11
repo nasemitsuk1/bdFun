@@ -2,10 +2,11 @@ package com.aritxonly.bdfun
 
 import com.aritxonly.bdfun.navigateToVideo
 import com.aritxonly.bdfun.navigateToSpace
-import com.aritxonly.teak.common.chrome.LocalTeakPageScrollState
+import com.aritxonly.teakui.chrome.LocalTeakPageScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import com.aritxonly.teakui.chrome.TeakPageSourceBox
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,7 +14,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.aritxonly.teak.common.material.LocalTeakBackdrop
+import com.aritxonly.teakui.material.LocalTeakBackdrop
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.ui.SearchLandingEntry
 import com.aritxonly.bdfun.ui.SearchOverlay
@@ -46,15 +47,15 @@ internal fun MainSearchLayer(settings: SettingsBindings, shell: MainShellState, 
     if (input.active || searchReveal > 0.01f) {
         // 搜索页复刻首页结构：内容先录进 searchBackdrop，
         // 顶栏的渐变模糊和筛选菜单都采样同一块。
-        Box(
+        TeakPageSourceBox(
             modifier = Modifier
                 .fillMaxSize()
                 .layerBackdrop(searchBackdrop),
         ) {
             CompositionLocalProvider(
-                LocalTeakBackdrop provides searchBackdrop,
+                LocalTeakBackdrop provides null,
                 LocalTeakPageScrollState provides searchChrome,
-                com.aritxonly.teak.common.chrome.LocalTopBarScrollProgress provides searchChrome.materialProgress,
+                com.aritxonly.teakui.chrome.LocalTopBarScrollProgress provides searchChrome.materialProgress,
                 com.aritxonly.bdfun.ui.LocalSearchEditTransition provides
                     if (bottomSearch) shell.bottom.searchEditTransition else shell.ui.searchEditTransition,
             ) {
