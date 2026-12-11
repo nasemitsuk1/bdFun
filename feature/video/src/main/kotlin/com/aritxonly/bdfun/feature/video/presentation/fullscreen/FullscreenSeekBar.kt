@@ -32,7 +32,7 @@ fun FullscreenSeekBar(
     positionMs: Long,
     durationMs: Long,
     bufferedMs: Long = 0L,
-    onInteract: () -> Unit,
+    onInteract: () -> Unit = {},
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
     externalPressed: Boolean = false,
@@ -66,7 +66,7 @@ fun FullscreenSeekBar(
 
 private fun Modifier.fullscreenSeekGestures(
     durationMs: Long, latestRatio: State<Float>, ui: FullscreenSeekBarUiStateHolder,
-    onInteract: () -> Unit, onSeek: (Long) -> Unit,
+    onInteract: () -> Unit = {}, onSeek: (Long) -> Unit,
     onScrubStart: () -> Unit, onScrubEnd: () -> Unit,
     onLookChanged: (Float) -> Unit, onScrubPreview: (Long) -> Unit,
 ): Modifier {
