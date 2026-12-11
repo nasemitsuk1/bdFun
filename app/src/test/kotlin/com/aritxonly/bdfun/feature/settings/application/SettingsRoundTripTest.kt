@@ -105,6 +105,8 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
             SettingCase("termsAckedVersion", "", "saved-value", { it.termsAckedVersion }, { s, v -> s.termsAckedVersion = v }),
             SettingCase("lastSeenVersion", "", "saved-value", { it.lastSeenVersion }, { s, v -> s.lastSeenVersion = v }),
             SettingCase("splashWallpaper", "", "saved-value", { it.splashWallpaper }, { s, v -> s.splashWallpaper = v }),
+            SettingCase("customFontPath", "", "/tmp/custom.ttf", { it.customFontPath }, { s, v -> s.customFontPath = v }),
+            SettingCase("customFontName", "", "HarmonyOS Sans", { it.customFontName }, { s, v -> s.customFontName = v }),
             SettingCase("loudnessEq", false, true, { it.loudnessEq }, { s, v -> s.loudnessEq = v }),
             SettingCase("resumePlayback", true, false, { it.resumePlayback }, { s, v -> s.resumePlayback = v }),
             SettingCase("gestureBrightnessVolume", true, false, { it.gestureBrightnessVolume }, { s, v -> s.gestureBrightnessVolume = v }),

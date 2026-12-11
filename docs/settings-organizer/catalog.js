@@ -109,6 +109,13 @@ window.SETTINGS_CATALOG = [
             "subtitle": "解决未开启安卓导航条时底栏位置过低的问题"
           },
           {
+            "pref_name": "custom_font",
+            "type": "action",
+            "title": "全局字体",
+            "storage": "none",
+            "default": ""
+          },
+          {
             "pref_name": "font_scale",
             "type": "font_scale",
             "title": "全局字号",
@@ -834,6 +841,14 @@ window.SETTINGS_CATALOG = [
               }
             ],
             "visible_when": "dynamic_auto_play"
+          },
+          {
+            "pref_name": "custom_push",
+            "type": "action",
+            "title": "FCM 自建推送",
+            "subtitle": "配置端到端加密的远程通知与测试",
+            "storage": "none",
+            "default": ""
           }
         ]
       },

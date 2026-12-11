@@ -71,7 +71,7 @@ internal fun SettingsBrowserPane(session: SettingsBrowserSession, values: Map<St
                 else navigation.onAbout(destination)
             }, navigation.onDeveloper, navigation.onNotify)
             val localRuntime = SettingsPageRuntime(runtime.settings, runtime.cdn, runtime.cdnState, embedded, runtime.scope,
-                runtime.onPickWallpaper, runtime.mineLayout, runtime.extensions)
+                runtime.onPickWallpaper, runtime.mineLayout, runtime.onPickFont, runtime.onClearFont, runtime.extensions)
             SettingsPaneScaffold(runtime, pane, title, back, detail != null,
                 fullWidth = session.selected?.layout == "about",
                 search = if (!session.wide && detail == null && !categories && !searching && session.selected != null) ({ session.browser.search(session.selected.route) }) else null,

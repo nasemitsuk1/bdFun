@@ -108,6 +108,13 @@
             "subtitle": "解决未开启安卓导航条时底栏位置过低的问题"
           },
           {
+            "pref_name": "custom_font",
+            "type": "action",
+            "title": "全局字体",
+            "storage": "none",
+            "default": ""
+          },
+          {
             "pref_name": "font_scale",
             "type": "font_scale",
             "title": "全局字号",

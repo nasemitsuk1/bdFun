@@ -35,6 +35,10 @@ interface AppearanceSettings {
     var vibrationEnabled: Boolean
     var commentFontScale: Float
     var splashWallpaper: String
+    /** 自定义全局字体在私有目录中的绝对路径；空串表示跟随系统默认字体。 */
+    var customFontPath: String
+    /** 自定义全局字体的展示名称（去掉后缀的文件名）。 */
+    var customFontName: String
     var fontScale: Float
     fun isScrollTopPageEnabled(page: String): Boolean
     fun setScrollTopPageEnabled(page: String, enabled: Boolean)

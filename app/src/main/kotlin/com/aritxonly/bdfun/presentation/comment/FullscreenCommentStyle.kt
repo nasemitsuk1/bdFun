@@ -30,8 +30,8 @@ internal val FullscreenCommentPanelFill = Color.White.copy(alpha = 0.055f)
 // 不能用 miuixDarkColorScheme() 的无参默认值——那会把粉色/Hyper 蓝一起换成默认蓝。
 @Composable
 internal fun FullscreenCommentTheme(content: @Composable () -> Unit) {
-    MiuixTheme(colors = com.aritxonly.bdfun.hyperDarkColors()) {
-        MaterialTheme(colorScheme = com.aritxonly.bdfun.appMaterialColors(dark = true)) {
+    MiuixTheme(colors = com.aritxonly.bdfun.hyperDarkColors(), textStyles = MiuixTheme.textStyles) {
+        MaterialTheme(colorScheme = com.aritxonly.bdfun.appMaterialColors(dark = true), typography = MaterialTheme.typography) {
             CompositionLocalProvider(
                 LocalTeakContentColors provides TeakContentColors(Color.Black, Color(0xFF161616)),
                 LocalFullscreenCommentPanel provides true,

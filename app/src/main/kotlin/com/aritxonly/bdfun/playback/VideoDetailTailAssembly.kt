@@ -43,7 +43,7 @@ internal fun rememberVideoDetailTailSlots(): VideoDetailTailSlots = remember {
 
 internal val playerEndedRecommendationSlots = PlayerEndedRecommendationSlots(
     relatedRow = { item, onClick ->
-        MiuixTheme(colors = hyperDarkColors()) {
+        MiuixTheme(colors = hyperDarkColors(), textStyles = MiuixTheme.textStyles) {
             // 整行都用作播放入口，包含署名和原菜单位置。
             CompositionLocalProvider(LocalVideoCardMorphMenu provides null) {
                 RelatedRow(item = item, onClick = onClick, horizontalPadding = 0.dp, fromPlaybackEnd = true)
@@ -62,7 +62,7 @@ internal fun PlayerVideoCard(
     surface: androidx.compose.ui.graphics.Color,
     onClick: () -> Unit,
 ) {
-    MiuixTheme(colors = hyperDarkColors().copy(surfaceContainer = surface)) {
+    MiuixTheme(colors = hyperDarkColors().copy(surfaceContainer = surface), textStyles = MiuixTheme.textStyles) {
         CompositionLocalProvider(LocalVideoCardMorphMenu provides null) {
             VideoGridCard(video = item, modifier = modifier, onClick = onClick)
         }

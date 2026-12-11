@@ -179,6 +179,7 @@ fun TeakBareTheme(
         blurEnabled = settings.blurEnabled,
         refractionEnabled = settings.refractionEnabled,
         fontScale = settings.fontScale,
+        fontFamily = com.aritxonly.bdfun.rememberCustomFontFamily(settings.customFontPath),
         hapticsEnabled = settings.vibrationEnabled,
             predictiveBackEnabled = settings.predictiveBackEnabled,
     ) {

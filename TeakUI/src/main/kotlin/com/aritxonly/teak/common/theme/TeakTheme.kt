@@ -4,7 +4,9 @@ import android.os.Build
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -12,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import com.aritxonly.teak.common.material.LocalTeakMaterialSpec
 import com.aritxonly.teak.common.material.TeakMaterialFineTuning
@@ -19,7 +22,9 @@ import com.aritxonly.teak.common.material.TeakMaterialSpec
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.TextStyles
 import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.defaultTextStyles
 
 /**
  * 全局界面风格。
@@ -58,6 +63,7 @@ fun TeakTheme(
     blurEnabled: Boolean = true,
     refractionEnabled: Boolean = true,
     fontScale: Float = 1f,
+    fontFamily: FontFamily? = null,
     hapticsEnabled: Boolean = true,
     predictiveBackEnabled: Boolean = false,
     content: @Composable () -> Unit,
@@ -107,6 +113,12 @@ fun TeakTheme(
             ),
         )
     }
+    val miuixTextStyles = remember(fontFamily) {
+        fontFamily?.let(::miuixTextStylesWithFont) ?: defaultTextStyles()
+    }
+    val materialTypography = remember(fontFamily) {
+        fontFamily?.let(::materialTypographyWithFont) ?: Typography()
+    }
     // 文字字重完全交给系统默认：不写死 350 / Light，用户系统里调粗调细会跟着变。
     val systemHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val haptics = if (hapticsEnabled) systemHaptics else SilentHapticFeedback
@@ -118,12 +130,60 @@ fun TeakTheme(
         LocalHapticsEnabled provides hapticsEnabled,
         androidx.compose.ui.platform.LocalHapticFeedback provides haptics,
     ) {
-        MiuixTheme(controller = controller) {
-            MaterialTheme(colorScheme = materialColors) {
-                CompositionLocalProvider(LocalTeakMaterialSpec provides materialSpec) {
+        MiuixTheme(controller = controller, textStyles = miuixTextStyles) {
+            MaterialTheme(colorScheme = materialColors, typography = materialTypography) {
+                val baseTextStyle = LocalTextStyle.current
+                val resolvedTextStyle = remember(baseTextStyle, fontFamily) {
+                    if (fontFamily != null) baseTextStyle.copy(fontFamily = fontFamily) else baseTextStyle
+                }
+                CompositionLocalProvider(
+                    LocalTeakMaterialSpec provides materialSpec,
+                    LocalTextStyle provides resolvedTextStyle,
+                ) {
                     com.aritxonly.teak.common.modal.TeakModalHost { content() }
                 }
             }
         }
     }
+}
+
+private fun miuixTextStylesWithFont(fontFamily: FontFamily): TextStyles {
+    val base = defaultTextStyles()
+    return defaultTextStyles(
+        main = base.main.copy(fontFamily = fontFamily),
+        paragraph = base.paragraph.copy(fontFamily = fontFamily),
+        body1 = base.body1.copy(fontFamily = fontFamily),
+        body2 = base.body2.copy(fontFamily = fontFamily),
+        button = base.button.copy(fontFamily = fontFamily),
+        footnote1 = base.footnote1.copy(fontFamily = fontFamily),
+        footnote2 = base.footnote2.copy(fontFamily = fontFamily),
+        headline1 = base.headline1.copy(fontFamily = fontFamily),
+        headline2 = base.headline2.copy(fontFamily = fontFamily),
+        subtitle = base.subtitle.copy(fontFamily = fontFamily),
+        title1 = base.title1.copy(fontFamily = fontFamily),
+        title2 = base.title2.copy(fontFamily = fontFamily),
+        title3 = base.title3.copy(fontFamily = fontFamily),
+        title4 = base.title4.copy(fontFamily = fontFamily),
+    )
+}
+
+private fun materialTypographyWithFont(fontFamily: FontFamily): Typography {
+    val base = Typography()
+    return base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = fontFamily),
+        displayMedium = base.displayMedium.copy(fontFamily = fontFamily),
+        displaySmall = base.displaySmall.copy(fontFamily = fontFamily),
+        headlineLarge = base.headlineLarge.copy(fontFamily = fontFamily),
+        headlineMedium = base.headlineMedium.copy(fontFamily = fontFamily),
+        headlineSmall = base.headlineSmall.copy(fontFamily = fontFamily),
+        titleLarge = base.titleLarge.copy(fontFamily = fontFamily),
+        titleMedium = base.titleMedium.copy(fontFamily = fontFamily),
+        titleSmall = base.titleSmall.copy(fontFamily = fontFamily),
+        bodyLarge = base.bodyLarge.copy(fontFamily = fontFamily),
+        bodyMedium = base.bodyMedium.copy(fontFamily = fontFamily),
+        bodySmall = base.bodySmall.copy(fontFamily = fontFamily),
+        labelLarge = base.labelLarge.copy(fontFamily = fontFamily),
+        labelMedium = base.labelMedium.copy(fontFamily = fontFamily),
+        labelSmall = base.labelSmall.copy(fontFamily = fontFamily),
+    )
 }

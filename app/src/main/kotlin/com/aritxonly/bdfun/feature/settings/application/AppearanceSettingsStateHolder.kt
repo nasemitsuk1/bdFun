@@ -150,6 +150,8 @@ internal class AppearanceSettingsStateHolder(
     /** 硬解模式：0 自动 / 1 硬件解码 / 2 软件解码 / 3 硬件解码（禁止回退）。 */
 
     private val splashWallpaperState = stateCell("splashWallpaperState", prefs.getString("splash_wallpaper", "").orEmpty())
+    private val customFontPathState = stateCell("customFontPathState", prefs.getString("custom_font_path", "").orEmpty())
+    private val customFontNameState = stateCell("customFontNameState", prefs.getString("custom_font_name", "").orEmpty())
 
     private val fontScaleState = stateCell("fontScaleState", prefs.getFloat("font_scale", 1f))
 
@@ -323,6 +325,20 @@ internal class AppearanceSettingsStateHolder(
         set(value) {
             splashWallpaperState.value = value
             prefs.edit().putString("splash_wallpaper", value).apply()
+        }
+
+    override var customFontPath: String
+        get() = customFontPathState.value
+        set(value) {
+            customFontPathState.value = value
+            prefs.edit().putString("custom_font_path", value).apply()
+        }
+
+    override var customFontName: String
+        get() = customFontNameState.value
+        set(value) {
+            customFontNameState.value = value
+            prefs.edit().putString("custom_font_name", value).apply()
         }
 
     override var fontScale: Float
