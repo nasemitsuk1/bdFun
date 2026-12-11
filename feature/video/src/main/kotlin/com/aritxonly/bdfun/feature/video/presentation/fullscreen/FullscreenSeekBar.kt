@@ -41,6 +41,7 @@ fun FullscreenSeekBar(
     onScrubEnd: () -> Unit = {},
     onLookChanged: (Float) -> Unit = {},
     onScrubPreview: (Long) -> Unit = {},
+    chapters: List<VideoChapter> = emptyList(),
 ) {
 
     val ui = remember { FullscreenSeekBarUiStateHolder() }
