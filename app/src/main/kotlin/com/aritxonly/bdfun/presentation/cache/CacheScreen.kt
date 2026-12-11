@@ -105,7 +105,7 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
             )
             if (page == 0) {
                 val summary = entries.takeIf { it.isNotEmpty() }?.let {
-                    "�?${it.size} �?· ${formatCacheSize(it.sumOf { e -> e.totalBytes })}"
+                    "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { e -> e.totalBytes })}"
                 }
                 Box(Modifier.fillMaxSize()) {
                     LazyColumn(
@@ -122,7 +122,7 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
             } else {
                 val visible = local.visible
                 val summary = visible.takeIf { it.isNotEmpty() }?.let {
-                    "�?${it.size} �?· ${formatCacheSize(it.sumOf { f -> f.sizeBytes })}"
+                    "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { f -> f.sizeBytes })}"
                 }
                 LazyColumn(
                     state = localList,
@@ -151,7 +151,7 @@ private fun CacheSummaryLine(text: String) {
 private fun CacheModeTabs(pager: androidx.compose.foundation.pager.PagerState, onSelect: (Int) -> Unit) {
     val chips = remember {
         listOf(
-            com.aritxonly.teakui.navigation.TeakChip(0, "B 站缓�?),
+            com.aritxonly.teakui.navigation.TeakChip(0, "B 站缓存"),
             com.aritxonly.teakui.navigation.TeakChip(1, "本地下载"),
         )
     }
@@ -190,7 +190,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cachedVideoItems(
             onDelete = {
                 particle.expectRemoval(listOf(entry.id))
                 scope.launch { queue.delete(entry.id) }
-                context.showToast("已删除缓�?)
+                context.showToast("已删除缓存")
             },
         )
     }
@@ -212,7 +212,7 @@ private fun CacheEmptyState() {
                 fontWeight = FontWeight.Normal,
             )
             Text(
-                text = "在播放器「更多」中选择「缓存」即可下�?,
+                text = "在播放器「更多」中选择「缓存」即可下载",
                 modifier = Modifier.padding(top = 6.dp),
                 color = colors.onBackgroundVariant,
                 fontSize = 12.sp,
@@ -254,7 +254,7 @@ internal fun CacheBatchOverlay(batch: CacheBatchState) {
         TeakBatchActionBar(
             visible = batch.visible && batch.supported, selectedCount = batch.selected.size,
             actions = listOf(
-                TeakBatchAction("all", "全�?),
+                TeakBatchAction("all", "全选"),
                 TeakBatchAction("delete", "删除", enabled = batch.selected.isNotEmpty(), danger = true),
                 TeakBatchAction("cancel", "取消"),
             ),

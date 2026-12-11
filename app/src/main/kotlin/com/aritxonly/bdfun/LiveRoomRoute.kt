@@ -20,7 +20,7 @@ internal fun LiveRoomTheme(settings: SettingsBindings, content: @Composable () -
         TeakUITheme(mode = settings.designThemeMode, cornerRadius = BdFunContainerRadius, dark = true, lightColors = hyperLightColors(), darkColors = hyperDarkColors(),
             materialColors = appMaterialColors(dark = true),
             blurEnabled = settings.blurEnabled, refractionEnabled = settings.refractionEnabled, fontScale = settings.fontScale,
-            fontFamily = rememberCustomFontFamily(settings.customFontPath),
+            // fontFamily = rememberCustomFontFamily(settings.customFontPath),
             hapticsEnabled = settings.vibrationEnabled,
             predictiveBackEnabled = settings.predictiveBackEnabled,
         ) { content() }

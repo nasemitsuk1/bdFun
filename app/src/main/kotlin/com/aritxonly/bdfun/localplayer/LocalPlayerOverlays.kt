@@ -86,7 +86,7 @@ internal fun BoxScope.LocalPlayerTopBar(
             modifier = Modifier.weight(1f),
         )
         LocalBarAction(if (ui.fillZoom) "铺满" else "适应") { ui.fillZoom = !ui.fillZoom; ui.interactTick++ }
-        LocalBarAction(if (speed == 1.0f) "倍�? else "${speed}x", ui::cycleSpeed)
+        LocalBarAction(if (speed == 1.0f) "倍速" else "${speed}x", ui::cycleSpeed)
         if (hasPlaylist) LocalBarAction("列表", onOpenPlaylist)
     }
 }

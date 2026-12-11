@@ -28,7 +28,7 @@ fun BdFunApp(settings: SettingsStore, overlay: @Composable () -> Unit = {}) {
             blurEnabled = settings.blurEnabled,
             refractionEnabled = settings.refractionEnabled,
             fontScale = settings.fontScale,
-            fontFamily = rememberCustomFontFamily(settings.customFontPath),
+            // fontFamily = rememberCustomFontFamily(settings.customFontPath),
             hapticsEnabled = settings.vibrationEnabled,
             predictiveBackEnabled = settings.predictiveBackEnabled,
         ) {

@@ -163,8 +163,8 @@ private fun LocalFilterRow(state: LocalDownloadUiState) {
             Spacer(Modifier.weight(1f))
         }
         TeakCapsuleChip(
-            text = "${state.sort.label} �?,
-            // 用中性底色避免和左侧选中目录抢主色焦点；如需高亮可改�?true
+            text = "${state.sort.label} ⇅",
+            // 用中性底色避免和左侧选中目录抢主色焦点；如需高亮可改为 true
             selected = false,
             onClick = state.onToggleSort,
             horizontalPadding = 12.dp,
