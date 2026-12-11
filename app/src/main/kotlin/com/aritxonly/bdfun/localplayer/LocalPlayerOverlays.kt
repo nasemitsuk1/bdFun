@@ -146,13 +146,11 @@ private fun LocalBarAction(label: String, onClick: () -> Unit) {
 internal fun BoxScope.LocalCenterHudTip(
     previewMs: Long,
     durationMs: Long,
-    boosting: Boolean,
     brightnessTip: Float?,
     volumeTip: Float?,
 ) {
     val label = when {
         previewMs >= 0L -> "${formatPlayTime(previewMs)} / ${formatPlayTime(durationMs)}"
-        boosting -> "2.0x 倍速播放中"
         brightnessTip != null -> "亮度 ${(brightnessTip * 100f).roundToInt().coerceIn(0, 100)}%"
         volumeTip != null -> "音量 ${(volumeTip * 100f).roundToInt().coerceIn(0, 100)}%"
         else -> null

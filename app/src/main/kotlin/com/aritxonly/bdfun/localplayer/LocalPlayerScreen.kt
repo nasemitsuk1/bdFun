@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.media.AudioManager
 import androidx.activity.compose.BackHandler
+import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,10 +29,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
+import com.aritxonly.bdfun.AppGraph
 
 private val LocalSpeedOptions = listOf(1.0f, 1.25f, 1.5f, 2.0f)
 
@@ -95,7 +98,7 @@ internal class LocalPlayerUiState(
     private fun startLongPress(): Boolean {
         if (!player.isPlaying) return false
         boosting = true
-        player.setPlaybackSpeed(2.0f)
+        player.setPlaybackSpeed(AppGraph.settings.boostDefaultSpeed)
         buzzLocalLongPress(activity)
         controlsVisible = false
         return true
@@ -167,6 +170,7 @@ internal class LocalPlayerUiState(
     )
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 internal fun LocalPlayerScreen(
     player: ExoPlayer,
@@ -196,7 +200,7 @@ internal fun LocalPlayerScreen(
             },
             modifier = Modifier.fillMaxSize(),
         )
-        LocalCenterHudTip(ui.previewMs, ui.durationMs, ui.boosting, ui.brightnessTip, ui.volumeTip)
+        LocalCenterHudTip(ui.previewMs, ui.durationMs, ui.brightnessTip, ui.volumeTip)
         LocalPlayerChrome(ui, title, playlist, onBack) { ui.showDrawer = true }
         if (ui.showDrawer) {
             LocalPlaylistDrawer(playlist, currentIndex, onDismiss = { ui.showDrawer = false }) { idx ->
