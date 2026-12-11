@@ -201,4 +201,17 @@ dependencies {
 
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+    val localProps = java.util.Properties().apply {
+        val localPropsFile = rootProject.file("local.properties")
+        if (localPropsFile.exists()) {
+            localPropsFile.inputStream().use(::load)
+        }
+    }
+    val skipFcm = (findProperty("skipFcm")?.toString()
+        ?: localProps.getProperty("skipFcm"))?.toBoolean() == true
+    if (skipFcm) {
+        tasks.matching { it.name == "processDebugGoogleServices" }.configureEach {
+            enabled = false
+        }
+    }
 }
