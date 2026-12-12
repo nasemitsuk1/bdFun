@@ -43,10 +43,10 @@ internal fun MineQuickActions(cardShape: androidx.compose.ui.graphics.Shape, nav
             androidx.compose.material3.Icon(teakIcons.Download, null, Modifier.size(26.dp), tint = MineBlue)
         }
         QuickAction("历史记录", Modifier.weight(1f), onClick = navigation.onOpenHistory) {
-            androidx.compose.material3.Icon(teakIcons.Recent, null, Modifier.size(26.dp), tint = MineBlue)
+            ResourceGlyph(res = TeakIcon.MineHistory, tint = MineBlue, size = 26.dp)
         }
         QuickAction("我的收藏", Modifier.weight(1f), onClick = navigation.onOpenLibrary) {
-            ResourceGlyph(res = TeakIcon.Star, tint = MineBlue, size = 26.dp)
+            ResourceGlyph(res = TeakIcon.MineStar, tint = MineBlue, size = 26.dp)
         }
         QuickAction("稍后再看", Modifier.weight(1f), onClick = navigation.onOpenWatchLater) {
             androidx.compose.material3.Icon(teakIcons.SearchDevice, null, Modifier.size(26.dp), tint = MineBlue)

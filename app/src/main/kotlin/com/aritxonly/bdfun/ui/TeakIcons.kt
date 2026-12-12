@@ -9,6 +9,9 @@ import com.aritxonly.bdfun.R
 internal object TeakIcon {
     val Star = R.drawable.act_star
     val Share = R.drawable.act_share
+    val Coin = R.drawable.act_coin_filled
+    val MineHistory = R.drawable.ic_mine_history_outline
+    val MineStar = R.drawable.ic_mine_star_outline
 
     val CommentBubble = R.drawable.comment_bubble
 

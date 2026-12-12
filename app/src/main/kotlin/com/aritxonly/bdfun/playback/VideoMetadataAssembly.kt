@@ -23,7 +23,7 @@ internal fun rememberVideoMetadataAssembly(): VideoMetadataAssembly {
         VideoActionIcons(
             like = glyphs.like(true),
             dislike = glyphs.dislike(true),
-            coin = glyphs.CoinsFilled,
+            coin = TeakIcon.Coin,
             favorite = glyphs.StarFilled,
             share = TeakIcon.Share,
         )
