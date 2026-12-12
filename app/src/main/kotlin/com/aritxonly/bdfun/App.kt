@@ -28,20 +28,23 @@ fun BdFunApp(settings: SettingsStore, overlay: @Composable () -> Unit = {}) {
             blurEnabled = settings.blurEnabled,
             refractionEnabled = settings.refractionEnabled,
             fontScale = settings.fontScale,
-            // fontFamily = rememberCustomFontFamily(settings.customFontPath),
             hapticsEnabled = settings.vibrationEnabled,
             predictiveBackEnabled = settings.predictiveBackEnabled,
         ) {
-            val background = androidx.compose.material3.MaterialTheme.colorScheme.background
-            val shell = rememberMainShellState(background)
-            CompositionLocalProvider(LocalTeakBackdrop provides shell.backdrops.main,
-                com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings provides settings,
-                com.aritxonly.bdfun.ui.LocalRichTextDependencies provides AppGraph.richTextDependencies) {
-                MainShellEffects(shell)
-                MainScaffold(settings, shell, theme.dark, background)
-                // 全局形变菜单宿主：在 LocalTeakBackdrop（主壳玻璃底片）作用域内，
-                // 但和 MainScaffold 平级，不会被主壳自己的录制层包含。
-                overlay()
+            ApplyCustomFont(settings.customFontPath) {
+                val background = androidx.compose.material3.MaterialTheme.colorScheme.background
+                val shell = rememberMainShellState(background)
+                CompositionLocalProvider(
+                    LocalTeakBackdrop provides shell.backdrops.main,
+                    com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings provides settings,
+                    com.aritxonly.bdfun.ui.LocalRichTextDependencies provides AppGraph.richTextDependencies
+                ) {
+                    MainShellEffects(shell)
+                    MainScaffold(settings, shell, theme.dark, background)
+                    // 全局形变菜单宿主：在 LocalTeakBackdrop（主壳玻璃底片）作用域内，
+                    // 但和 MainScaffold 平级，不会被主壳自己的录制层包含。
+                    overlay()
+                }
             }
         }
     }

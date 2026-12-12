@@ -11,6 +11,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import java.io.File
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.runtime.CompositionLocalProvider
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.TextStyles
+import top.yukonga.miuix.kmp.theme.defaultTextStyles
 
 private const val CUSTOM_FONT_DIR = "custom_fonts"
 private const val MAX_FONT_BYTES = 64L * 1024L * 1024L
@@ -87,6 +94,69 @@ internal fun loadCustomFontFamily(path: String): FontFamily? {
 @Composable
 internal fun rememberCustomFontFamily(path: String): FontFamily? =
     remember(path) { loadCustomFontFamily(path) }
+
+@Composable
+internal fun ApplyCustomFont(customFontPath: String, content: @Composable () -> Unit) {
+    val fontFamily = rememberCustomFontFamily(customFontPath)
+    if (fontFamily == null) {
+        content()
+        return
+    }
+    val baseMiuixStyles = MiuixTheme.textStyles
+    val baseMaterialTypography = MaterialTheme.typography
+    val miuixTextStyles = remember(baseMiuixStyles, fontFamily) {
+        miuixTextStylesWithFont(baseMiuixStyles, fontFamily)
+    }
+    val materialTypography = remember(baseMaterialTypography, fontFamily) {
+        materialTypographyWithFont(baseMaterialTypography, fontFamily)
+    }
+    MiuixTheme(colors = MiuixTheme.colorScheme, textStyles = miuixTextStyles) {
+        MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = materialTypography) {
+            val baseTextStyle = LocalTextStyle.current
+            val resolvedTextStyle = remember(baseTextStyle, fontFamily) {
+                baseTextStyle.copy(fontFamily = fontFamily)
+            }
+            CompositionLocalProvider(LocalTextStyle provides resolvedTextStyle, content = content)
+        }
+    }
+}
+
+private fun miuixTextStylesWithFont(base: TextStyles, fontFamily: FontFamily): TextStyles =
+    defaultTextStyles(
+        main = base.main.copy(fontFamily = fontFamily),
+        paragraph = base.paragraph.copy(fontFamily = fontFamily),
+        body1 = base.body1.copy(fontFamily = fontFamily),
+        body2 = base.body2.copy(fontFamily = fontFamily),
+        button = base.button.copy(fontFamily = fontFamily),
+        footnote1 = base.footnote1.copy(fontFamily = fontFamily),
+        footnote2 = base.footnote2.copy(fontFamily = fontFamily),
+        headline1 = base.headline1.copy(fontFamily = fontFamily),
+        headline2 = base.headline2.copy(fontFamily = fontFamily),
+        subtitle = base.subtitle.copy(fontFamily = fontFamily),
+        title1 = base.title1.copy(fontFamily = fontFamily),
+        title2 = base.title2.copy(fontFamily = fontFamily),
+        title3 = base.title3.copy(fontFamily = fontFamily),
+        title4 = base.title4.copy(fontFamily = fontFamily),
+    )
+
+private fun materialTypographyWithFont(base: Typography, fontFamily: FontFamily): Typography =
+    base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = fontFamily),
+        displayMedium = base.displayMedium.copy(fontFamily = fontFamily),
+        displaySmall = base.displaySmall.copy(fontFamily = fontFamily),
+        headlineLarge = base.headlineLarge.copy(fontFamily = fontFamily),
+        headlineMedium = base.headlineMedium.copy(fontFamily = fontFamily),
+        headlineSmall = base.headlineSmall.copy(fontFamily = fontFamily),
+        titleLarge = base.titleLarge.copy(fontFamily = fontFamily),
+        titleMedium = base.titleMedium.copy(fontFamily = fontFamily),
+        titleSmall = base.titleSmall.copy(fontFamily = fontFamily),
+        bodyLarge = base.bodyLarge.copy(fontFamily = fontFamily),
+        bodyMedium = base.bodyMedium.copy(fontFamily = fontFamily),
+        bodySmall = base.bodySmall.copy(fontFamily = fontFamily),
+        labelLarge = base.labelLarge.copy(fontFamily = fontFamily),
+        labelMedium = base.labelMedium.copy(fontFamily = fontFamily),
+        labelSmall = base.labelSmall.copy(fontFamily = fontFamily),
+    )
 
 private fun resolveDocumentName(context: Context, uri: Uri): String {
     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
