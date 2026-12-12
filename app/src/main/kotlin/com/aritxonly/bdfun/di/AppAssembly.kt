@@ -14,7 +14,12 @@ import com.aritxonly.bdfun.infra.storage.rollout.JsonRemoteSettingsCodec
 internal fun createAppContainer(context: Context): AppContainer {
     val app = context.applicationContext
     val remoteSettings = createRemoteSettings(app)
-    return AppContainer(BiliApi(app), SettingsStore(app, remoteSettings.exposure), app, remoteSettings)
+    val localExposure = kotlinx.coroutines.flow.MutableStateFlow(
+        com.aritxonly.bdfun.core.domain.rollout.SettingsExposure(
+            mapOf("design_style" to com.aritxonly.bdfun.core.domain.rollout.SettingExposure(visible = true)),
+        ),
+    )
+    return AppContainer(BiliApi(app), SettingsStore(app, localExposure), app, remoteSettings)
 }
 
 private fun createRemoteSettings(context: Context): RemoteSettingsController {

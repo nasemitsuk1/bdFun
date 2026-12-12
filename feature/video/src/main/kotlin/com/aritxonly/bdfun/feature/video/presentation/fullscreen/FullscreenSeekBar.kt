@@ -34,7 +34,6 @@ fun FullscreenSeekBar(
     positionMs: Long,
     durationMs: Long,
     bufferedMs: Long = 0L,
-    onInteract: () -> Unit = {},
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
     externalPressed: Boolean = false,
@@ -44,6 +43,7 @@ fun FullscreenSeekBar(
     onLookChanged: (Float) -> Unit = {},
     onScrubPreview: (Long) -> Unit = {},
     chapters: List<VideoChapter> = emptyList(),
+    onInteract: () -> Unit = {},
 ) {
 
     val ui = remember { FullscreenSeekBarUiStateHolder() }

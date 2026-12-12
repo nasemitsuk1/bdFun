@@ -108,3 +108,41 @@ internal fun VideoMetadataStatistics(content: VideoMetadataContent, slots: Video
         lineHeight = 18.sp,
     )
 }
+
+@Composable
+internal fun VideoStatisticsLine(
+    views: Long, danmaku: Long, pubdate: Long, tint: Color, modifier: Modifier = Modifier,
+    online: String? = null, maxLines: Int = Int.MAX_VALUE, metric: @Composable (Boolean) -> Unit,
+) {
+    val iconSize = with(androidx.compose.ui.platform.LocalDensity.current) { 13.dp.toSp() }
+    val placeholder = androidx.compose.ui.text.Placeholder(
+        iconSize, iconSize, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter,
+    )
+    val inlineContent = mapOf(
+        "play" to androidx.compose.foundation.text.InlineTextContent(placeholder) {
+            metric(true)
+        },
+        "danmaku" to androidx.compose.foundation.text.InlineTextContent(placeholder) {
+            metric(false)
+        },
+        "online" to androidx.compose.foundation.text.InlineTextContent(placeholder) {
+            AppGlyph(teakIcons.drawables.Users, tint, size = 13.dp)
+        },
+    )
+    val text = androidx.compose.ui.text.buildAnnotatedString {
+        appendInlineContent("play", "播放")
+        append("\u00a0" + formatCount(views))
+        append("   ")
+        appendInlineContent("danmaku", "弹幕")
+        append("\u00a0" + formatCount(danmaku))
+        pubdate.takeIf { it > 0 }?.let { append("   " + formatDateTime(it)) }
+        if (online != null) {
+            append("   ")
+            appendInlineContent("online", "在看")
+            append("\u00a0" + online)
+        }
+    }
+    Text(text = text, inlineContent = inlineContent, color = tint,
+        modifier = modifier, fontSize = 12.sp, lineHeight = 18.sp, maxLines = maxLines,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+}

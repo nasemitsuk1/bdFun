@@ -356,7 +356,7 @@ internal class AppContainer(
             danmakuSegmentFeed)
     }
     fun close() { closed = true; homeSlot.close(); dynamicFeedSlots.close(); videoReadCache.close(); settings.close(); presentationScope.cancel() }
-    fun refreshRemoteSettings() { presentationScope.launch { remoteSettings.refresh() } }
+    fun refreshRemoteSettings() = Unit
     /** 评论屏蔽设置每次拉取时现读，用户改完下一次刷新/翻页就生效。 */
     private fun commentAiBlockConfig() = com.aritxonly.bdfun.core.domain.CommentAiBlockConfig(
         enabled = settings.repository.message.commentAiBlockEnabled,
