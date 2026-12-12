@@ -67,6 +67,7 @@ internal fun GridVideoContent(
                     text = video.title,
                     color = colors.onBackground,
                     maxLines = 2,
+                    minLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     style = TextStyle(
                         fontSize = 13.5.sp,
