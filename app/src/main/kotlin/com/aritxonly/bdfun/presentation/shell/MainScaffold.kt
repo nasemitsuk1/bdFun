@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.graphicsLayer
 import com.aritxonly.teakui.search.teakSearchUnderlay
 import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
+import com.aritxonly.teakui.theme.TeakUiStyle
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 
@@ -38,6 +39,8 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
     val backdrop = shell.backdrops.main
     val wideNavigation = shell.backdrops.wideNavigation
     val floatingBottomSpacing = if (isWideFoldTopBar()) 0.dp else 4.dp
+    val bottomDockHeight = TeakFloatingTabBarDefaults.CurrentHeight +
+        if (!wideNavigation && !TeakUiStyle.current.layout.edgeNavigation) -6.dp else 0.dp
     TeakRootLayerPage(
         backdrop = backdrop,
         modifier = modifier
@@ -78,7 +81,7 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
                 ScrollTopButton(
                     settings,
                     bottomObstruction = if (ui.showSearch || shell.bottom.showBottomSearch) 0.dp else
-                    TeakFloatingTabBarDefaults.CurrentHeight + when {
+                    bottomDockHeight + when {
                         wideNavigation -> MainWideNavigationEdgePadding
                         settings.bottomBarRaise -> floatingBottomSpacing + TeakChromeDefaults.RaisedBottomBarExtra
                         else -> floatingBottomSpacing

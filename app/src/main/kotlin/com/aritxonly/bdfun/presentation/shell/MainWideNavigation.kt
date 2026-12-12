@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,11 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
@@ -63,9 +64,12 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainWideNavigation(
                 size = TeakFloatingTabBarDefaults.CurrentHeight,
                 modifier = Modifier.graphicsLayer { alpha = searchAlpha }.systemMaterial(interactive = true),
             ) {
-                androidx.compose.material3.Icon(teakIcons.Search, contentDescription = "搜索",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(TeakFloatingTabBarDefaults.DetachedIconSize))
+                Image(
+                    painter = painterResource(R.drawable.ic_nav_gemini_search),
+                    contentDescription = "搜索",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(TeakFloatingTabBarDefaults.DetachedIconSize),
+                )
             }
             if (visual.discWide) {
                 val liftAboveSearch = if (discAboveSearch) {

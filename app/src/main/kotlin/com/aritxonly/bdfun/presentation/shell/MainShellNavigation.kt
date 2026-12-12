@@ -59,6 +59,10 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainShellNavigation(set
                 ui.searchSubmitted = null
             }
         },
+        onOpenWatchLater = {
+            haptics.tap()
+            navigateToWatchLater(context)
+        },
         onBottomSearch = {
             if (!shell.bottom.showBottomSearch) {
                 haptics.searchTap()

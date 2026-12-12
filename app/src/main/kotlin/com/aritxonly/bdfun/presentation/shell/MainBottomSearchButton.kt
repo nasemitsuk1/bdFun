@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -14,8 +13,9 @@ import androidx.compose.ui.semantics.onClick as semanticsClick
 import com.aritxonly.teakui.LocalTeakThemeMode
 import com.aritxonly.teakui.ThemeMode
 import com.aritxonly.teakui.systemMaterial
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teakui.material.TeakGlassIconButton
 import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
@@ -23,8 +23,12 @@ import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
 @Composable
 internal fun MainBottomSearchButton(alpha: Float, onClick: () -> Unit) {
     val icon: @Composable () -> Unit = {
-        Icon(teakIcons.Search, contentDescription = "搜索", tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(TeakFloatingTabBarDefaults.DetachedIconSize))
+        Image(
+            painter = painterResource(R.drawable.ic_nav_gemini_search),
+            contentDescription = "搜索",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(TeakFloatingTabBarDefaults.DetachedIconSize),
+        )
     }
     val bounds = Modifier.graphicsLayer { this.alpha = alpha }
     if (LocalTeakThemeMode.current in setOf(ThemeMode.Color, ThemeMode.Origin)) {

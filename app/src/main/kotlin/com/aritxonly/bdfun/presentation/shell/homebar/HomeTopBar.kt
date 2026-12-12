@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
@@ -31,6 +32,7 @@ import com.aritxonly.teakui.material.TeakGlassRecipes
 import com.aritxonly.teakui.material.LocalTeakBackdrop
 import com.aritxonly.teakui.material.LocalTeakMaterialSpec
 import com.aritxonly.teakui.navigation.AdaptiveScrollableTabs
+import com.aritxonly.teakui.adapter.segment.LocalAdaptiveTabEdgePreview
 
 
 val HomeTopBarHeight: Dp = 64.dp
@@ -124,16 +126,18 @@ private fun HomeTopBarWideTabsRow(
         Box(Modifier.align(Alignment.CenterStart)) {
             HomeTopBarLeft(content, search, actions)
         }
-        TeakSegmentedBar(
-            options = tabs.options,
-            scrollable = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp < 600,
-            maxVisibleItems = 3,
-            selected = tabs.selected.coerceIn(0, tabs.options.lastIndex),
-            itemWidth = 64.dp,
-            onSelect = tabs.onSelect,
-            position = tabs.position,
-            modifier = Modifier.align(Alignment.Center),
-        )
+        CompositionLocalProvider(LocalAdaptiveTabEdgePreview provides false) {
+            TeakSegmentedBar(
+                options = tabs.options,
+                scrollable = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp < 600,
+                maxVisibleItems = 3,
+                selected = tabs.selected.coerceIn(0, tabs.options.lastIndex),
+                itemWidth = 64.dp,
+                onSelect = tabs.onSelect,
+                position = tabs.position,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
         Box(Modifier.align(Alignment.CenterEnd)) {
             HomeTopBarRight(content, search, actions, material)
         }
@@ -162,15 +166,17 @@ private fun HomeTopBarMainRow(
                 modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
-                TeakSegmentedBar(
-                    options = tabs.options,
-                    scrollable = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp < 600,
-                    maxVisibleItems = 3,
-                    selected = tabs.selected.coerceIn(0, tabs.options.lastIndex),
-                    itemWidth = 64.dp,
-                    onSelect = tabs.onSelect,
-                    position = tabs.position,
-                )
+                CompositionLocalProvider(LocalAdaptiveTabEdgePreview provides false) {
+                    TeakSegmentedBar(
+                        options = tabs.options,
+                        scrollable = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp < 600,
+                        maxVisibleItems = 3,
+                        selected = tabs.selected.coerceIn(0, tabs.options.lastIndex),
+                        itemWidth = 64.dp,
+                        onSelect = tabs.onSelect,
+                        position = tabs.position,
+                    )
+                }
             }
         } else if (wide) {
             // 横屏搜索页：搜索框相对整行居中，不再贴左/靠右。
@@ -252,15 +258,17 @@ private fun HomeTopBarLandscapeRow(
         if (tabs != null) {
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                TeakSegmentedBar(
-                    options = tabs.options,
-                    selected = tabs.selected.coerceIn(0, tabs.options.lastIndex),
-                    onSelect = tabs.onSelect,
-                    itemWidth = 64.dp,
-                    position = tabs.position,
-                    scrollable = true,
-                    maxVisibleItems = 3,
-                )
+                CompositionLocalProvider(LocalAdaptiveTabEdgePreview provides false) {
+                    TeakSegmentedBar(
+                        options = tabs.options,
+                        selected = tabs.selected.coerceIn(0, tabs.options.lastIndex),
+                        onSelect = tabs.onSelect,
+                        itemWidth = 64.dp,
+                        position = tabs.position,
+                        scrollable = true,
+                        maxVisibleItems = 3,
+                    )
+                }
             }
         }
         Spacer(Modifier.width(10.dp))

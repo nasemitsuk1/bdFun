@@ -1,0 +1,242 @@
+diff --git a/adapter/src/main/kotlin/com/aritxonly/teakui/adapter/segment/AdaptiveTabGeometry.kt b/adapter/src/main/kotlin/com/aritxonly/teakui/adapter/segment/AdaptiveTabGeometry.kt
+index e37cf01..2611fdd 100644
+--- a/adapter/src/main/kotlin/com/aritxonly/teakui/adapter/segment/AdaptiveTabGeometry.kt
++++ b/adapter/src/main/kotlin/com/aritxonly/teakui/adapter/segment/AdaptiveTabGeometry.kt
+@@ -1,11 +1,23 @@
+ package com.aritxonly.teakui.adapter.segment
+ 
++import androidx.compose.runtime.staticCompositionLocalOf
++
++/** 是否显示滚动标签两端的相邻文字预览。 */
++val LocalAdaptiveTabEdgePreview = staticCompositionLocalOf { true }
++
+ /** 主选项合计占据视口 94%，外围提示不挤占主槽位。 */
+-internal fun adaptiveTabItemWidth(viewport: Float, limit: Int, frameInset: Float = 0f): Float =
++internal fun adaptiveTabItemWidth(
++    viewport: Float, limit: Int, frameInset: Float = 0f, edgePreview: Boolean = true,
++): Float = if (edgePreview) {
+     minOf(viewport, (viewport + frameInset * 2f) * .94f) / limit
++} else {
++    viewport / limit
++}
+ 
+ /** 露字占用现有宽度，不添加首尾占位；边界自然贴合原胶囊。 */
+-internal data class AdaptiveTabGeometry(val count: Int, val viewport: Float, val item: Float) {
++internal data class AdaptiveTabGeometry(
++    val count: Int, val viewport: Float, val item: Float, val edgePreview: Boolean = true,
++) {
+     val maxScroll: Float get() = (count * item - viewport).coerceAtLeast(0f)
+     fun scroll(position: Float): Float {
+         val center = (position.coerceIn(0f, (count - 1).coerceAtLeast(0).toFloat()) + .5f) * item
+@@ -14,6 +26,7 @@ internal data class AdaptiveTabGeometry(val count: Int, val viewport: Float, val
+     fun indicator(position: Float): Float = position * item - scroll(position)
+     /** 外围文字压近相邻主选项，首尾与中间使用相同规则。 */
+     fun edgeInset(index: Int, position: Float): Float {
++        if (!edgePreview) return 0f
+         val center = (index + .5f) * item - scroll(position)
+         val sign = if (center < viewport / 2f) 1f else -1f
+         return sign * edgeFade(index, position) * item * .40f
+diff --git a/adapter/src/main/kotlin/com/aritxonly/teakui/adapter/segment/ChannelSegment.kt b/adapter/src/main/kotlin/com/aritxonly/teakui/adapter/segment/ChannelSegment.kt
+index f96c1f3..21b3407 100644
+--- a/adapter/src/main/kotlin/com/aritxonly/teakui/adapter/segment/ChannelSegment.kt
++++ b/adapter/src/main/kotlin/com/aritxonly/teakui/adapter/segment/ChannelSegment.kt
+@@ -60,7 +60,10 @@ fun ChannelSegmentContent(
+         val density = LocalDensity.current
+         val widthPx = with(density) { maxWidth.toPx() }
+         val frameInset = if (style.underline) 0f else with(density) { 4.dp.toPx() }
+-        val geometry = AdaptiveTabGeometry(options.size, widthPx, adaptiveTabItemWidth(widthPx, limit, frameInset))
++        val edgePreview = LocalAdaptiveTabEdgePreview.current
++        val geometry = AdaptiveTabGeometry(
++            options.size, widthPx, adaptiveTabItemWidth(widthPx, limit, frameInset, edgePreview), edgePreview,
++        )
+         val scope = rememberCoroutineScope()
+         val interactions = remember { MutableInteractionSource() }
+         val pressed = interactions.collectIsPressedAsState()
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/navigation/AdaptiveTabGeometry.kt b/components/src/main/kotlin/com/aritxonly/teakui/navigation/AdaptiveTabGeometry.kt
+index ebb7b68..6429d7b 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/navigation/AdaptiveTabGeometry.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/navigation/AdaptiveTabGeometry.kt
+@@ -5,11 +5,18 @@ internal fun normalizedTabLimit(value: Int): Int = value.coerceAtLeast(1).let {
+ }
+ 
+ /** 主选项合计占据视口 94%，外围提示不挤占主槽位。 */
+-internal fun adaptiveTabItemWidth(viewport: Float, limit: Int, frameInset: Float = 0f): Float =
++internal fun adaptiveTabItemWidth(
++    viewport: Float, limit: Int, frameInset: Float = 0f, edgePreview: Boolean = true,
++): Float = if (edgePreview) {
+     minOf(viewport, (viewport + frameInset * 2f) * .94f) / normalizedTabLimit(limit)
++} else {
++    viewport / normalizedTabLimit(limit)
++}
+ 
+ /** 露字占用现有宽度，不添加首尾占位；边界自然贴合原胶囊。 */
+-internal data class AdaptiveTabGeometry(val count: Int, val viewport: Float, val item: Float) {
++internal data class AdaptiveTabGeometry(
++    val count: Int, val viewport: Float, val item: Float, val edgePreview: Boolean = true,
++) {
+     val maxScroll: Float get() = (count * item - viewport).coerceAtLeast(0f)
+     fun scroll(position: Float): Float =
+         ((position.coerceIn(0f, (count - 1).coerceAtLeast(0).toFloat()) + .5f) * item - viewport / 2)
+@@ -17,6 +24,7 @@ internal data class AdaptiveTabGeometry(val count: Int, val viewport: Float, val
+     fun indicator(position: Float): Float = position * item - scroll(position)
+     /** 外围文字压近相邻主选项，首尾与中间使用相同规则。 */
+     fun edgeInset(index: Int, position: Float): Float {
++        if (!edgePreview) return 0f
+         val center = (index + .5f) * item - scroll(position)
+         val sign = if (center < viewport / 2f) 1f else -1f
+         return sign * edgeFade(index, position) * item * .40f
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/navigation/ScrollableSegment.kt b/components/src/main/kotlin/com/aritxonly/teakui/navigation/ScrollableSegment.kt
+index 3563bf9..cb3e0db 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/navigation/ScrollableSegment.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/navigation/ScrollableSegment.kt
+@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
++import com.aritxonly.teakui.adapter.segment.LocalAdaptiveTabEdgePreview
+ import com.aritxonly.teakui.chrome.TeakMotion
+ import com.aritxonly.teakui.material.*
+ import com.aritxonly.teakui.theme.TeakUiStyle
+@@ -76,7 +77,10 @@ private fun ScrollableSegmentContent(
+         val density = LocalDensity.current
+         val widthPx = with(density) { maxWidth.toPx() }
+         val frameInset = if (TeakUiStyle.isClassic) 0f else with(density) { 4.dp.toPx() }
+-        val geometry = AdaptiveTabGeometry(options.size, widthPx, adaptiveTabItemWidth(widthPx, limit, frameInset))
++        val edgePreview = LocalAdaptiveTabEdgePreview.current
++        val geometry = AdaptiveTabGeometry(
++            options.size, widthPx, adaptiveTabItemWidth(widthPx, limit, frameInset, edgePreview), edgePreview,
++        )
+         val scope = rememberCoroutineScope()
+         val interactions = remember { MutableInteractionSource() }
+         val pressed = interactions.collectIsPressedAsState()
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBar.kt b/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBar.kt
+index 388736c..9bed584 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBar.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBar.kt
+@@ -370,6 +370,7 @@ private fun FloatingTabItemContent(
+         targetValue = targetColor,
+         label = "floating_tab_content_color",
+     )
++    val showLabel = LocalTeakDockLabelsVisible.current
+     val animatedIconScale by animateFloatAsState(
+         targetValue = floatingTabSelectedIconScale(selectedPressProgress),
+         animationSpec = spring(
+@@ -452,8 +453,10 @@ private fun FloatingTabItemContent(
+             verticalAlignment = Alignment.CenterVertically,
+         ) {
+             icon()
+-            Spacer(modifier = Modifier.width(5.dp))
+-            label()
++            if (showLabel) {
++                Spacer(modifier = Modifier.width(5.dp))
++                label()
++            }
+         }
+ 
+         TeakFloatingTabLayout.Stacked -> Column(
+@@ -462,7 +465,7 @@ private fun FloatingTabItemContent(
+             verticalArrangement = Arrangement.Center,
+         ) {
+             icon()
+-            label()
++            if (showLabel) label()
+         }
+     }
+ }
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBarDefaults.kt b/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBarDefaults.kt
+index 0d4d105..d61806d 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBarDefaults.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBarDefaults.kt
+@@ -2,6 +2,7 @@ package com.aritxonly.teakui.navigation
+ 
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.compositionLocalOf
++import androidx.compose.runtime.staticCompositionLocalOf
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.lerp
+ import com.aritxonly.teakui.LocalTeakThemeMode
+@@ -12,10 +13,18 @@ import com.kyant.shapes.Capsule
+ /** 仅由页面壳提供滚动收起进度，组件不持有页面滚动状态。 */
+ val LocalTeakDockScrollFraction = compositionLocalOf { 0f }
+ 
++/** 宿主可隐藏底栏文字，但保留 tab 的无障碍标签。 */
++val LocalTeakDockLabelsVisible = staticCompositionLocalOf { true }
++
++/** 页面主导航可单独调整槽位高度；默认不改变现有公共组件尺寸。 */
++val LocalTeakDockHeightAdjustment = staticCompositionLocalOf { 0.dp }
++
+ object TeakFloatingTabBarDefaults {
+     val Height = 52.dp
+     val CollapsedHeight = 40.dp
+-    val CurrentHeight @Composable get() = lerp(Height, CollapsedHeight, LocalTeakDockScrollFraction.current.coerceIn(0f, 1f))
++    val CurrentHeight @Composable get() =
++        lerp(Height, CollapsedHeight, LocalTeakDockScrollFraction.current.coerceIn(0f, 1f)) +
++            LocalTeakDockHeightAdjustment.current
+     val HorizontalContentPadding = 6.dp
+     val VerticalContentPadding = 3.dp
+     val IndicatorHorizontalOverflow = 3.dp
+@@ -26,8 +35,8 @@ object TeakFloatingTabBarDefaults {
+     fun maximumDockWidth(itemCount: Int): androidx.compose.ui.unit.Dp =
+         if (LocalTeakThemeMode.current == ThemeMode.Origin) minOf(340.dp, 80.dp * itemCount)
+         else minOf(MaximumWidth, MaximumItemWidth * itemCount)
+-    val TabIconSize = 26.dp
+-    val DetachedIconSize @Composable get() = if (isWideFoldTopBar()) 25.dp else 28.dp
++    val TabIconSize = 24.dp
++    val DetachedIconSize @Composable get() = TabIconSize
+     val DetachedSpacing @Composable get() = if (isWideFoldTopBar()) 12.dp else 8.dp
+     val DockHorizontalPadding = 8.dp
+     val ContainerShape = Capsule()
+diff --git a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/OriginAdapter.kt b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/OriginAdapter.kt
+index d275091..e8fad2a 100644
+--- a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/OriginAdapter.kt
++++ b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/OriginAdapter.kt
+@@ -220,7 +220,7 @@ private fun OriginDockAccessory(action: TeakAction) {
+         else -> colors.onSurface
+     }
+     val fill = customFill ?: colors.primary.copy(alpha = .78f).takeIf { accent }
+-    val dockHeight = LocalAdaptiveDockHeight.current.coerceAtLeast(52.dp)
++    val dockHeight = LocalAdaptiveDockHeight.current
+     Box(
+         Modifier.size(dockHeight)
+             .then(originGlass(interactive = true, neutral = !accent, tint = fill))
+diff --git a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/OriginDock.kt b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/OriginDock.kt
+index c7f390e..3b51dc4 100644
+--- a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/OriginDock.kt
++++ b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/OriginDock.kt
+@@ -13,6 +13,7 @@ import com.aritxonly.teakui.AdaptiveDockItem
+ import com.aritxonly.teakui.LocalAdaptiveDockHeight
+ import com.aritxonly.teakui.material.LocalTeakMaterialSpec
+ import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
++import com.aritxonly.teakui.navigation.LocalTeakDockLabelsVisible
+ import com.aritxonly.teakui.origin.liquid.LiquidBottomTab
+ import com.aritxonly.teakui.origin.liquid.LiquidBottomTabs
+ import top.yukonga.miuix.kmp.theme.MiuixTheme
+@@ -52,7 +53,7 @@ internal fun OriginDock(items: List<AdaptiveDockItem>, selected: String, select:
+             isLightTheme = light,
+             containerColor = originGlassTint(colors, light),
+             refractionEnabled = spec.textureBlurEnabled && spec.fineTuning.refractionEnabled,
+-            height = LocalAdaptiveDockHeight.current.coerceAtLeast(52.dp),
++            height = LocalAdaptiveDockHeight.current,
+             modifier = Modifier.weight(1f, fill = false).widthIn(max = railMaxWidth).fillMaxWidth().selectableGroup(),
+         ) {
+             items.forEachIndexed { i, item ->
+@@ -60,14 +61,16 @@ internal fun OriginDock(items: List<AdaptiveDockItem>, selected: String, select:
+                     val glyphColor = androidx.compose.ui.graphics.lerp(colors.background, colors.onBackground, .72f)
+                         .copy(alpha = if (item.enabled) 1f else .38f)
+                     Box {
+-                        Icon(if (i == index) item.selectedIcon else item.icon, null,
++                        Icon(if (i == index) item.selectedIcon else item.icon, item.label,
+                             Modifier.size(24.dp * item.iconScale), tint = glyphColor)
+                         item.badge?.let { label ->
+                             Badge(Modifier.align(Alignment.TopEnd)) { if (label.isNotEmpty()) Text(label) }
+                         }
+                     }
+-                    Text(item.label, color = glyphColor, fontSize = 10.sp, lineHeight = 12.sp,
+-                        fontWeight = FontWeight.SemiBold, maxLines = 1)
++                    if (LocalTeakDockLabelsVisible.current) {
++                        Text(item.label, color = glyphColor, fontSize = 10.sp, lineHeight = 12.sp,
++                            fontWeight = FontWeight.SemiBold, maxLines = 1)
++                    }
+                 }
+             }
+         }

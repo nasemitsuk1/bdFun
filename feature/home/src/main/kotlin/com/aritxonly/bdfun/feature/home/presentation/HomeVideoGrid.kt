@@ -43,7 +43,7 @@ internal fun HomeVideoGrid(
     val contentPadding = remember(host, statusBarTop, sectionGap) {
         PaddingValues(
             start = 12.dp,
-            top = host.topBarHeight + statusBarTop + 6.dp + sectionGap,
+            top = host.topBarHeight + statusBarTop + 6.dp + sectionGap - 8.dp,
             end = 12.dp,
             // 让最后一排卡片能滚出悬浮底栏
             bottom = 104.dp,
