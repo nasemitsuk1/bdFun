@@ -237,7 +237,7 @@ private fun HomeSectionContent(
 private fun MainMineTab(session: UserProfile?, settings: SettingsBindings, mineList: androidx.compose.foundation.lazy.LazyListState) {
     val context = androidx.compose.ui.platform.LocalContext.current
     MineScreen(
-        com.aritxonly.bdfun.ui.MineScreenRequest(session, settings.sentHistoryEntry, AppGraph.session.identity.revision,
+        com.aritxonly.bdfun.ui.MineScreenRequest(session, false, AppGraph.session.identity.revision,
             !AppGraph.session.resolved || AppGraph.session.refreshing, AppGraph.api.isLoggedIn),
         com.aritxonly.bdfun.ui.MineNavigation(
             { navigateToLogin(context) }, { navigateToSettings(context) },

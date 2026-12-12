@@ -921,12 +921,6 @@
             "title": "展开稍后再看",
             "storage": "mine_layout",
             "default": false
-          },
-          {
-            "pref_name": "sent_history_entry",
-            "type": "switch",
-            "title": "显示「我的评论与弹幕」入口",
-            "default": true
           }
         ]
       }
