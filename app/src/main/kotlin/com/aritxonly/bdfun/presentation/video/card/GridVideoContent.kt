@@ -63,6 +63,9 @@ internal fun GridVideoContent(
                     // 透明占位不参与无障碍语义，读屏只会读到上面的“撤销”。
                     .then(if (undoOnly) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
+                val titleHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
+                    maxOf(TitleBlockHeight, 36.sp.toDp())
+                }
                 Text(
                     text = video.title,
                     color = colors.onBackground,
@@ -73,8 +76,13 @@ internal fun GridVideoContent(
                         fontSize = 13.5.sp,
                         lineHeight = 18.sp,
                         fontWeight = FontWeight.Normal,
+                        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                        lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                            alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                            trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
+                        ),
                     ),
-                    modifier = Modifier.heightIn(min = TitleBlockHeight),
+                    modifier = Modifier.height(titleHeight),
                 )
 
                 if (showOwner) {
@@ -122,8 +130,13 @@ private fun GridVideoOwnerRow(
 ) {
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
+    val ownerRowHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
+        maxOf(20.dp, 18.sp.toDp())
+    }
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(ownerRowHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 外层占满剩余宽度，保证省略号始终贴最右；只有内层徽标+名字可点。
