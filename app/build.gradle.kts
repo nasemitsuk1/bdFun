@@ -197,6 +197,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     implementation(libs.play.services.base)
+    implementation("androidx.fragment:fragment:1.8.5")
 }
 
 if (file("google-services.json").exists()) {
