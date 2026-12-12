@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.presentation.common.PageClickSpec
 import com.aritxonly.bdfun.core.model.user.SpaceSeason
 import com.aritxonly.bdfun.ui.showToast
 import kotlinx.coroutines.launch
@@ -31,7 +32,7 @@ internal class SpaceContentActions(runtime: SpaceScreenRuntime, private val cont
         ui.selectedCollection = collection
         ui.submissionMode = 2
         ui.selectedTab = 2
-        scope.launch { pagerState.animateScrollToPage(2) }
+        scope.launch { pagerState.animateScrollToPage(2, animationSpec = PageClickSpec) }
         scope.launch { controller.loadCollection(collection) }
     }
 

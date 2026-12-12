@@ -20,8 +20,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -45,7 +43,7 @@ abstract class PlaybackForegroundService : Service() {
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var ticker: Job? = null
+    private var sessionObserver: Job? = null
     private var foreground = false
     private var boundToBackground = false
     private var lastContent: NotificationContent? = null
@@ -104,11 +102,11 @@ abstract class PlaybackForegroundService : Service() {
         } else if (page == null) {
             refreshBackgroundNotification()
         }
-        if (ticker == null) {
-            ticker = scope.launch {
-                while (isActive) {
-                    delay(1000L)
-                    refreshBackgroundNotification()
+        if (sessionObserver == null) {
+            sessionObserver = scope.launch {
+                // 后台播放器已定期发布进度，通知复用快照，避免再次读取解码器和生成状态。
+                playback.state.collect { session ->
+                    if (session.detached) refreshBackgroundNotification(session.playback)
                 }
             }
         }
@@ -123,11 +121,11 @@ abstract class PlaybackForegroundService : Service() {
         }
     }
 
-    private fun refreshBackgroundNotification() {
+    private fun refreshBackgroundNotification(published: PlaybackSnapshot? = null) {
         if (!foreground || PlaybackNotificationArbiter.pageSession != null || !playback.state.value.detached) return
         val previous = lastContent
         val wasBackground = boundToBackground
-        val snapshot = playback.playbackSnapshot
+        val snapshot = published ?: playback.playbackSnapshot
         val content = notificationContent(snapshot)
         bindBackgroundControls()
         updateNotificationSession(content, snapshot)
@@ -150,8 +148,8 @@ abstract class PlaybackForegroundService : Service() {
     }
 
     private fun removeForeground() {
-        ticker?.cancel()
-        ticker = null
+        sessionObserver?.cancel()
+        sessionObserver = null
         if (!foreground) return
         foreground = false
         val page = PlaybackNotificationArbiter.pageSession

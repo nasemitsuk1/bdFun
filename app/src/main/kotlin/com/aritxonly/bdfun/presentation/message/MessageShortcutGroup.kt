@@ -18,6 +18,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/** 系统通知没有显式回调时沿用消息导航，只有主动接了回调的入口才需要先清本地角标。 */
+private fun openSystem(navigation: MessageNavigation?, context: android.content.Context) {
+    navigation?.feed?.invoke(MessageFeedKind.System, 0) ?: navigateToMessageFeed(context, "system")
+}
+
 @Composable
 internal fun MessageShortcutGroup(unread: Map<String, Int>, events: MessageScreenEvents) {
     val colors = MiuixTheme.colorScheme
@@ -50,7 +55,7 @@ internal fun MessageShortcutGroup(unread: Map<String, Int>, events: MessageScree
         ) { ResourceGlyph(res = teakIcons.drawables.like(true), tint = MessagePink, size = ShortcutLikeGlyphSize) }
         MessageShortcut(label = "系统通知", modifier = Modifier.weight(1f),
             unread = unread["sys_msg"] ?: 0,
-            onClick = { navigation?.feed?.invoke(MessageFeedKind.System, 0) ?: navigateToMessageFeed(context, "system") }) {
+            onClick = { events.onOpenSystem?.invoke() ?: openSystem(navigation, context) }) {
             androidx.compose.material3.Icon(teakIcons.Promotions, null, Modifier.size(ShortcutGlyphSize), tint = colors.primary)
         }
     }

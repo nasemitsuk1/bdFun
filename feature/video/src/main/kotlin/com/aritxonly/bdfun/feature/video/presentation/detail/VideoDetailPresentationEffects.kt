@@ -39,9 +39,9 @@ fun ReconcileVideoPager(pager: androidx.compose.foundation.pager.PagerState) {
     // 松手后强制吸附到最近的一页，避免停在 0.3 / 0.7 这种位置。
     LaunchedEffect(pager) {
         snapshotFlow {
-            pager.isScrollInProgress to pager.currentPageOffsetFraction
-        }.collect { (scrolling, offset) ->
-            if (!scrolling && kotlin.math.abs(offset) > 0.02f) {
+            if (pager.isScrollInProgress || pager.pageCount == 0) 0f else pager.currentPageOffsetFraction
+        }.collect { offset ->
+            if (kotlin.math.abs(offset) > 0.02f) {
                 val target = (pager.currentPage + offset)
                     .roundToInt()
                     .coerceIn(0, pager.pageCount - 1)

@@ -5,10 +5,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 
 @Composable
-internal fun FeedPaginationEffects(state: FeedState, loggedIn: Boolean) {
+internal fun FeedPaginationEffects(state: FeedState, loggedIn: Boolean, active: Boolean) {
+    val visible = androidx.compose.runtime.rememberUpdatedState(active)
     LaunchedEffect(state.type, state.filterMid) { state.listState.scrollToItem(0) }
-    LaunchedEffect(state, state.type, state.filterMid) {
+    LaunchedEffect(state, state.type, state.filterMid, loggedIn) {
         snapshotFlow {
+            if (!visible.value || !loggedIn) return@snapshotFlow null
             val info = state.listState.layoutInfo
             val count = info.totalItemsCount
             val last = info.visibleItemsInfo.maxOfOrNull { it.index } ?: -1

@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.presentation.common.PageClickSpec
+import com.aritxonly.bdfun.ui.ReconcileVideoPager as ReconcilePager
 import com.aritxonly.bdfun.navigateToWatchLater
 import com.aritxonly.bdfun.navigateToVideo
 import com.aritxonly.bdfun.navigateToSpace
@@ -10,11 +12,8 @@ import com.aritxonly.bdfun.navigateToLibrary
 import com.aritxonly.bdfun.navigateToHistory
 import com.aritxonly.bdfun.navigateToFeed
 import com.aritxonly.bdfun.navigateToCache
-import com.aritxonly.teakui.navigation.TeakPageSwitchSpec
 import androidx.compose.foundation.layout.fillMaxSize
-import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -31,7 +30,6 @@ import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.ui.FeedScreen
 import com.aritxonly.bdfun.ui.MineScreen
 import com.aritxonly.bdfun.ui.homeTopBarHeight
-import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
 
 @androidx.compose.runtime.Stable
 internal data class DynamicTabPagerBindings(
@@ -67,17 +65,20 @@ internal fun MainTabPager(
         )
     }
     val topBarHeight = homeTopBarHeight(settings.interfaceStyle)
-    var warmAdjacentPages by remember(pager) { mutableStateOf(false) }
+    var retainedPages by remember(pager) { androidx.compose.runtime.mutableIntStateOf(0) }
     LaunchedEffect(pager) {
-        // 先让当前页出首帧，再预留相邻页，避免切换第一帧同时新建两棵页面树。
+        // 先让当前页出首帧，再保留三个底栏页面，避免切换第一帧同时新建两棵页面树。
         withFrameNanos { }
         withFrameNanos { }
-        warmAdjacentPages = true
+        retainedPages = 1
+        withFrameNanos { }
+        withFrameNanos { }
+        retainedPages = pager.pageCount - 1
     }
     HorizontalPager(
         state = pager,
         modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = if (warmAdjacentPages) 1 else 0,
+        beyondViewportPageCount = retainedPages,
         // 主 tab（首页/动态/我的）只由底栏点击切换；左右滑动留给首页内部的
         // 推荐/直播/番剧分段，避免一次横划同时牵动两套分页。
         userScrollEnabled = false,
@@ -138,9 +139,9 @@ private fun HomeSectionPager(
     context: android.content.Context,
     homeAutoPlay: com.aritxonly.bdfun.feature.home.presentation.HomeLargeCardAutoPlay,
 ) {
-    val channels = com.aritxonly.bdfun.core.domain.HomeChannelPolicy.ordered(
-    settings.homeChannels, settings.homeChannelOrder,
-)
+    val channels = remember(settings.homeChannels, settings.homeChannelOrder) {
+        com.aritxonly.bdfun.core.domain.HomeChannelPolicy.ordered(settings.homeChannels, settings.homeChannelOrder)
+    }
     val latestSection by androidx.compose.runtime.rememberUpdatedState(homeSection)
     val latestOnSectionChange by androidx.compose.runtime.rememberUpdatedState(onSectionChange)
     val latestOnPositionChange by androidx.compose.runtime.rememberUpdatedState(onSectionPositionChange)
@@ -159,7 +160,7 @@ private fun HomeSectionPager(
                 // 顶栏点选和横滑松手共用同一条曲线。
                 sectionPager.animateScrollToPage(
                     target,
-                    animationSpec = TeakPageSwitchSpec(),
+                    animationSpec = PageClickSpec,
                 )
             } finally {
                 programmatic = false
@@ -179,18 +180,17 @@ private fun HomeSectionPager(
             (sectionPager.currentPage + sectionPager.currentPageOffsetFraction).coerceIn(0f, channels.lastIndex.toFloat())
         }.collect { latestOnPositionChange(it) }
     }
-    val sectionFling = PagerDefaults.flingBehavior(sectionPager, snapAnimationSpec = TeakPageSwitchSpec())
+    WarmHomeNeighbors(sectionPager, channels, homeFeed, interactive)
+    ReconcilePager(sectionPager)
     HorizontalPager(
         state = sectionPager,
-        flingBehavior = sectionFling,
-        modifier = Modifier.fillMaxSize().pagerGestureOverride(sectionPager, sectionFling),
-        userScrollEnabled = false,
-        pageNestedScrollConnection = PagerGestureNestedScrollConnection,
+        modifier = Modifier.fillMaxSize(),
         beyondViewportPageCount = 0,
         overscrollEffect = null,
     ) { page ->
         val section = channels[page].ordinal
-        HomeSectionContent(section, homeFeed, session, settings, topBarHeight, interactive, context, homeAutoPlay)
+        val active = interactive && sectionPager.settledPage == page && !sectionPager.isScrollInProgress
+        HomeSectionContent(section, homeFeed, session, settings, topBarHeight, active, context, homeAutoPlay)
     }
 }
 
@@ -203,11 +203,13 @@ private fun HomeSectionContent(
     homeAutoPlay: com.aritxonly.bdfun.feature.home.presentation.HomeLargeCardAutoPlay,
 ) {
     when (section) {
-        1 -> com.aritxonly.bdfun.presentation.live.LivePage(
-            state = AppGraph.livePageState,
-            loggedIn = session != null,
-            topBarHeight = topBarHeight,
-        )
+        1 -> com.aritxonly.bdfun.ui.LivePulseHost(interactive) {
+            com.aritxonly.bdfun.presentation.live.LivePage(
+                state = AppGraph.livePageState,
+                loggedIn = session != null,
+                topBarHeight = topBarHeight,
+            )
+        }
         2 -> com.aritxonly.bdfun.presentation.popular.PopularPage(
             state = AppGraph.popularPageState,
             topBarHeight = topBarHeight,

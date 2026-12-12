@@ -12,6 +12,7 @@ import com.aritxonly.bdfun.core.application.PlaybackController
 import com.aritxonly.bdfun.feature.video.application.PlaybackTrackingStateHolder
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun BindPlayerProgressTracking(
@@ -27,12 +28,13 @@ fun BindPlayerProgressTracking(
     var lastProgressSaveAt by ui.lastProgressSaveAt
     val mediaSession by ui.mediaSession
     val historyScope = rememberCoroutineScope()
-    LaunchedEffect(playing, ready) {
-        while (ready) {
+    LaunchedEffect(playback, playing, ready, bvid, mediaSession) {
+        while (ready && playback.state.value.ready) {
             val tick = playback.refresh()
             val positionMs = tick.positionMs
             val durationMs = tick.durationMs
             page.danmakuProgressMs = positionMs
+            if (!tick.playing) ui.frameMs.longValue = positionMs
             // 常显进度条：每秒采一次，画的时候才读，播放器本体不跟着重组。
             ui.progressPositionMs.longValue = positionMs
             ui.progressDurationMs.longValue = durationMs
@@ -44,11 +46,20 @@ fun BindPlayerProgressTracking(
                     progress.save(key[0], key.getOrNull(1)?.toLongOrNull() ?: 0L, positionMs, durationMs)
                 }
             }
-            // 独立协程保持原 300ms 轮询节奏，节流与 busy 由纯状态容器处理。
+            // 历史记录上报的节流与 busy 由状态容器处理。
             historyScope.launch { trackingController.reportIfDue(page.aid, page.cid, tick, now) }
             mediaSession?.onPlayerState(tick)
             // 进度与通知每秒一次即可：播放/暂停/缓冲这些离散状态由播放器回调即时发布。
-            delay(1_000L)
+            if (playing || tick.playWhenReady && !tick.ended) {
+                delay(1_000L)
+            } else {
+                // 暂停后 seek、时长更新和恢复播放均由播放器主动发布。
+                playback.state.first {
+                    it.positionMs != positionMs || it.durationMs != durationMs ||
+                        it.playing != tick.playing || it.playWhenReady != tick.playWhenReady ||
+                        it.ended != tick.ended || !it.ready
+                }
+            }
         }
     }
 

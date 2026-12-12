@@ -47,8 +47,9 @@ internal fun rememberMainBottomNavigationVisual(
     // 经典布局宽屏走贴边底栏，不参与这套。
     val discWide = wideNavigation && !TeakUiStyle.current.layout.edgeNavigation &&
         (settings.interfaceStyle == 0 || settings.interfaceStyle == 2)
-    val discVisible = !searchVisible && settings.showDiscAfterVideo && BackgroundPlayback.active &&
-        (!wideNavigation || discWide)
+    // 播放控件选「画中画」时由系统小窗接管，底栏不再多停一张唱片。
+    val discVisible = !searchVisible && settings.showDiscAfterVideo && settings.exitVideoControl == 1 &&
+        BackgroundPlayback.active && (!wideNavigation || discWide)
     val discSlot = rememberSpringFloat(
         target = if (discVisible) 1f else 0f,
         stiffness = 300f,

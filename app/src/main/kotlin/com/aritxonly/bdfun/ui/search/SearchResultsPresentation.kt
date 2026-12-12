@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.presentation.common.PageClickSpec
 import com.aritxonly.teakui.chrome.TrackTeakPageScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -28,7 +29,7 @@ internal data class SearchResultsPresentation(
 internal fun rememberSearchResultsPresentation(tab: Int, onTabChange: (Int) -> Unit): SearchResultsPresentation {
     val pagerState = rememberPagerState(pageCount = { 4 })
     LaunchedEffect(tab) {
-        if (pagerState.currentPage != tab) pagerState.animateScrollToPage(tab)
+        if (pagerState.currentPage != tab) pagerState.animateScrollToPage(tab, animationSpec = PageClickSpec)
     }
     // 只认稳定落页，避免从「视频」快速点到「用户」时，把动画中间页写回 tab 造成两页各露一半。
     // 不能在 effect 启动时拿当前 settledPage 和 tab 比较：点 Tab 的瞬间两者必然不同，

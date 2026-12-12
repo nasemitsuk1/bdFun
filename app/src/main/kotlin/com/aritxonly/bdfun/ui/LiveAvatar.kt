@@ -33,6 +33,11 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.kyant.shapes.Capsule
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalWindowInfo
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -52,7 +57,11 @@ internal fun LiveAvatar(
     onLongClick: (() -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme
-    val pulse = rememberLivePulse()
+    val clock = LocalLivePulse.current
+    DisposableEffect(clock) {
+        clock?.attach()
+        onDispose { clock?.detach() }
+    }
     val clickModifier = if (onLongClick != null) {
         Modifier.combinedClickable(
             interactionSource = null,
@@ -81,7 +90,7 @@ internal fun LiveAvatar(
                 modifier = Modifier
                     .size(46.dp)
                     .graphicsLayer {
-                        val progress = pulse.floatValue
+                        val progress = clock?.pulse?.floatValue ?: 1f
                         val scale = 1f + 0.55f * progress
                         scaleX = scale
                         scaleY = scale
@@ -149,17 +158,30 @@ internal fun androidx.compose.foundation.layout.BoxScope.LiveBadge() {
     }
 }
 
-/** 0 → 1 循环推进，一个周期 1.8s；`delay` 驱动，不依赖 frame clock。 */
+private class LivePulseClock {
+    val pulse = mutableFloatStateOf(0f)
+    var subscribers by mutableIntStateOf(0)
+        private set
+
+    fun attach() { subscribers++ }
+    fun detach() { subscribers-- }
+}
+
+private val LocalLivePulse = compositionLocalOf<LivePulseClock?> { null }
+
+/** 同一页共享时钟。没有直播头像、窗口失焦或切页时不调度动画。 */
 @Composable
-private fun rememberLivePulse(): androidx.compose.runtime.FloatState {
-    val pulse = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
-        val periodMs = 1800f
-        val startNanos = System.nanoTime()
-        while (true) {
-            pulse.floatValue = ((System.nanoTime() - startNanos) / 1_000_000f % periodMs) / periodMs
-            delay(16)
+internal fun LivePulseHost(active: Boolean, content: @Composable () -> Unit) {
+    val clock = remember { LivePulseClock() }
+    val visible = active && LocalWindowInfo.current.isWindowFocused
+    CompositionLocalProvider(LocalLivePulse provides if (visible) clock else null, content = content)
+    if (visible && clock.subscribers > 0) {
+        LaunchedEffect(clock) {
+            val start = System.nanoTime()
+            while (true) {
+                clock.pulse.floatValue = ((System.nanoTime() - start) / 1_000_000f % 1800f) / 1800f
+                delay(33)
+            }
         }
     }
-    return pulse
 }

@@ -69,11 +69,24 @@ internal class CommentPageRuntime(
     }
     fun openReplySheet(target: CommentItem, focusRpid: Long = 0L) {
         if (!actions.isActive) return
+        showReplySheet(target, focusRpid)
+        scope.launch { replies.reset(request.query(target.rpid, sortHot = false)) }
+    }
+    suspend fun openMessageThread(root: Long, focus: Long): Boolean {
+        if (ui.replySheetVisible || !actions.isActive) return false
+        val query = request.query(root, sortHot = false)
+        replies.reset(query)
+        val loaded = replies.state.value
+        if (!actions.isActive || ui.replySheetVisible || loaded.query != query) return false
+        val comment = loaded.threadRoot ?: return false
+        showReplySheet(comment, focus)
+        return true
+    }
+    private fun showReplySheet(target: CommentItem, focusRpid: Long) {
         threadController?.clearLocal()
         ui.replySheetTarget = target
         ui.replySheetFocusRpid = focusRpid
         ui.replySheetVisible = true
-        scope.launch { replies.reset(request.query(target.rpid, sortHot = false)) }
     }
     fun loadReplySheetPage(target: CommentItem, next: Int, sortHot: Boolean) {
         scope.launch {

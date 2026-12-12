@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.presentation.common.PageClickSpec
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.rememberPagerState
@@ -37,7 +38,7 @@ internal class LibraryRuntime(
         scope.launch {
             pager.animateScrollToPage(
                 target,
-                animationSpec = com.aritxonly.teakui.navigation.TeakPageSwitchSpec(),
+                animationSpec = PageClickSpec,
             )
         }
     }

@@ -29,6 +29,15 @@ class CommentMapperTest {
         .getResourceAsStream("json/comments-anonymous.json")!!.bufferedReader()
         .use { JSONObject(it.readText()).getJSONObject("data") }
 
+    @Test fun threadResponseCarriesTheRootSeparatelyFromReplies() {
+        val data = realData()
+        val root = data.getJSONArray("replies").getJSONObject(0)
+        data.put("root", root)
+        assertEquals(root.getLong("rpid"), mapCommentPage(data, 1, 0, includeTop = false).threadRoot?.rpid)
+        assertEquals(null, mapCommentPage(data, 1, 0).threadRoot)
+        assertEquals(null, mapCommentPage(data, 2, 0, includeTop = false).threadRoot)
+    }
+
     @Test fun realPageKeepsLargeIdentityPicturesAndPreviewReplies() {
         val page = mapCommentPage(realData(), 1, 3546607112948052L)
         val first = page.items.first()

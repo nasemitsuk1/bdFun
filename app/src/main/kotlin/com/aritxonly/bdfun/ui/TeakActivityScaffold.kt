@@ -70,6 +70,10 @@ internal fun TeakActivityScaffold(
     val overlay = slots.overlay
     val topOverlay = slots.topOverlay
     val menuOverlay = slots.menuOverlay
+    // 唱片抬到页面底部控件上方时，占用的就是「回到顶部」那一格。
+    val discLifted = showBackgroundDisc && discLift > 0.dp && settings.showDiscAfterVideo &&
+        settings.exitVideoControl == 1 && BackgroundPlayback.active &&
+        !com.aritxonly.teakui.chrome.isWideFoldTopBar()
     PageChromeScope {
     TeakBareTheme(settings) { _, materialColors ->
         TeakRootPage(
@@ -89,9 +93,14 @@ internal fun TeakActivityScaffold(
             overlays = TeakRootOverlays(
                 content = {
                     if (slots.bottomShade) PageBottomShade(settings)
-                    if (showScrollTop) ScrollTopButton(settings)
+                    // 唱片抬到页面底部控件上方时会和「回到顶部」抢同一块位置；
+                    // 统一把按钮顶到唱片之上，而不是把唱片翻到左下角。
+                    if (showScrollTop) ScrollTopButton(
+                        settings,
+                        bottomObstruction = if (discLifted) discLift + DiscSize else 0.dp,
+                    )
                     overlay()
-                    BackgroundDiscOverlay(settings, showBackgroundDisc, discLift, discEndPadding, showScrollTop)
+                    BackgroundDiscOverlay(settings, showBackgroundDisc, discLift, discEndPadding)
                 },
                 menu = {
                     menuOverlay()
@@ -121,24 +130,20 @@ private fun androidx.compose.foundation.layout.BoxScope.BackgroundDiscOverlay(
     showBackgroundDisc: Boolean,
     discLift: androidx.compose.ui.unit.Dp,
     discEndPadding: androidx.compose.ui.unit.Dp?,
-    showScrollTop: Boolean,
 ) {
+    // 播放控件选「画中画」时由系统小窗接管，不再多停一张唱片。
     if (com.aritxonly.teakui.chrome.isWideFoldTopBar() || !showBackgroundDisc ||
-        !settings.showDiscAfterVideo || !BackgroundPlayback.active
+        !settings.showDiscAfterVideo || settings.exitVideoControl != 1 || !BackgroundPlayback.active
     ) return
     val context = LocalContext.current
     val discPlacement = rememberDiscPlacement(settings, stackedInSearch = false)
     val endPadding = discEndPadding ?: discPlacement.endPadding
-    // 页面上有底部控件、唱片必须抬升时，若「回到顶部」也占了右侧，就把唱片镜像到左侧。
-    val mirrorToStart = discLift > 0.dp && showScrollTop &&
-        settings.scrollTopEnabled && settings.scrollTopSide == 1
     BackgroundPlayDisc(
         settings = settings, dependencies = com.aritxonly.bdfun.AppGraph.discDependencies,
         modifier = Modifier
-            .align(if (mirrorToStart) Alignment.BottomStart else Alignment.BottomEnd)
+            .align(Alignment.BottomEnd)
             .navigationBarsPadding()
-            .padding(start = if (mirrorToStart) endPadding else 0.dp,
-                end = if (mirrorToStart) 0.dp else endPadding)
+            .padding(end = endPadding)
             .graphicsLayer {
                 // 外壳自带 8dp 透明留白，下移后视觉底边和首页一致。
                 translationY = discPlacement.bottomOffset.toPx() - discLift.toPx()

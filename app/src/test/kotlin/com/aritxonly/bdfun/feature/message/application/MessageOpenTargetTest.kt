@@ -28,6 +28,18 @@ class MessageOpenTargetTest {
         assertEquals("", normalizeMessageLink(base.copy(navigation = MessageNavigation(nativeUri = "https://evil.example/video/BV1bY4y1v7Mb"))).bvid)
     }
 
+    @Test fun bothNotificationListsKeepTheSecondaryVideoComment() {
+        for (link in listOf(
+            "bilibili://video/22222/?comment_root_id=33333&comment_secondary_id=44444",
+            "bilibili://comment/detail/1/22222/33333/?anchor=44444",
+        )) {
+            val resolved = normalizeMessageLink(item.copy(navigation = MessageNavigation(nativeUri = link)))
+            for (kind in listOf(MessageFeedKind.Reply, MessageFeedKind.Like)) {
+                assertEquals(MessageOpenTarget.Video(33333, 44444), messageOpenTarget(resolved, kind))
+            }
+        }
+    }
+
     @Test fun foldedVideoCommentLinkProvidesAidAndReplyAnchors() {
         val link = "bilibili://comment/msg_fold/1/22222/33333/11111/?anchor=44444&enterUri=bilibili://video/22222"
         val resolved = normalizeMessageLink(item.copy(navigation = MessageNavigation(nativeUri = link)))

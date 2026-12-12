@@ -10,6 +10,7 @@ internal enum class HomeVideoAction { WatchLater, HideVideo, HideCreator, HideCa
 internal data class HomeActionsUiState(
     val video: VideoItem? = null,
     val category: String = "",
+    val publishedAt: Long = 0L,
     val categoryLoading: Boolean = false,
     val busy: Boolean = false,
 ) {
@@ -37,12 +38,19 @@ internal class HomeActionsStateHolder(
     suspend fun select(video: VideoItem?) {
         if (closed) return
         val ticket = ++selection
-        mutable.update { it.copy(video = video, category = video?.categoryName.orEmpty(), categoryLoading = false) }
-        if (video == null || video.categoryName.isNotBlank()) return
-        mutable.update { it.copy(categoryLoading = true) }
+        val category = video?.categoryName.orEmpty()
+        val publishedAt = video?.pubdate ?: 0L
+        mutable.update { it.copy(video = video, category = category, publishedAt = publishedAt, categoryLoading = false) }
+        if (video == null || video.bvid.isBlank() || (category.isNotBlank() && publishedAt > 0)) return
+        mutable.update { it.copy(categoryLoading = category.isBlank()) }
         try {
             when (val result = videos.videoDetail(video.bvid)) {
-                is Outcome.Success -> if (ticket == selection) mutable.update { it.copy(category = result.value.tname) }
+                is Outcome.Success -> if (ticket == selection) mutable.update {
+                    it.copy(
+                        category = category.ifBlank { result.value.tname },
+                        publishedAt = publishedAt.takeIf { date -> date > 0 } ?: result.value.pubdate,
+                    )
+                }
                 is Outcome.Failure -> Unit
             }
         } finally {

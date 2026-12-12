@@ -1,13 +1,12 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.presentation.common.PageClickSpec
+import com.aritxonly.bdfun.ui.ReconcileVideoPager as ReconcilePager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
-import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -67,15 +66,13 @@ fun FeedScreen(
     val currentKey = tabs.getOrNull(pager.currentPage)?.key ?: tabs.first().key
     val upFocus = AppGraph.dynamicFeedStateFor(currentKey).filterMid != null
     FeedPagerSync(pager, tabs, initialTab, tabClickTick, loggedIn, onTabChange, onTabPositionChange)
-    val pagerFling = PagerDefaults.flingBehavior(state = pager, snapAnimationSpec = com.aritxonly.teakui.navigation.TeakPageSwitchSpec())
+    ReconcilePager(pager)
     HorizontalPager(
         state = pager,
-        flingBehavior = pagerFling,
-        modifier = Modifier.fillMaxSize().pagerGestureOverride(pager, pagerFling, enabled = !upFocus),
-        pageNestedScrollConnection = PagerGestureNestedScrollConnection,
+        modifier = Modifier.fillMaxSize(),
         beyondViewportPageCount = 0,
         // UP 模式下横向滑动归头像栏（切上一个/下一个 UP），不再切顶部分类。
-        userScrollEnabled = false,
+        userScrollEnabled = !upFocus,
         overscrollEffect = null,
     ) { page ->
         val tab = tabs.getOrNull(page) ?: return@HorizontalPager
@@ -124,7 +121,7 @@ private fun FeedPagerSync(
             try {
                 pager.animateScrollToPage(
                     target,
-                    animationSpec = com.aritxonly.teakui.navigation.TeakPageSwitchSpec(),
+                    animationSpec = PageClickSpec,
                 )
             } finally {
                 programmatic = false
@@ -172,7 +169,7 @@ private fun FeedTabPage(
     val showRefresh = remember(state) { mutableStateOf(false) }
     FeedRefreshEffect(state, loggedIn, refreshTick, showRefresh)
     val statusTop = rememberStatusBarTop()
-    FeedPaginationEffects(state, loggedIn)
+    FeedPaginationEffects(state, loggedIn, active)
     // 省略号/长按共用一份页面级菜单锚点；宿主挂在主壳采样树外的 MainFeedChrome。
     val menuUi = remember(state) { FeedCardMenuUi() }
     val actions = rememberFeedActions(
@@ -191,7 +188,9 @@ private fun FeedTabPage(
             )
         } else if (loggedIn) {
             // 底层列表 + UP 页两层的转场（退让 / 上移 / 淡入）都在 FeedUpTransition.kt。
-            FeedUpLayers(state, statusTop, actions, media, up, loggedIn, showRefresh)
+            LivePulseHost(active) {
+                FeedUpLayers(state, statusTop, actions, media, up, loggedIn, showRefresh)
+            }
             FeedIndicators(state, statusTop)
         }
         FeedReportHost(state, scope, context)

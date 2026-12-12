@@ -25,7 +25,7 @@ internal fun MainDockScrollScope(
     val enabled = window.height > window.width && isWideFoldTopBar() && !TeakUiStyle.isClassic &&
         !shell.ui.showSearch && !shell.bottom.showBottomSearch
     val distance = with(LocalDensity.current) { 6.dp.toPx() }
-    val state = remember(shell.navigation.pager.currentPage, enabled, distance, settings.interfaceStyle) {
+    val state = remember(if (enabled) shell.navigation.pager.currentPage else null, enabled, distance, settings.interfaceStyle) {
         MainDockScrollStateHolder(distance)
     }
     val fraction by animateFloatAsState(

@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 
+import com.aritxonly.bdfun.presentation.common.PageClickSpec
 import com.aritxonly.bdfun.ui.LocalVideoPageState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -80,7 +81,7 @@ internal fun VideoActivityBody(
             ),
             events = com.aritxonly.bdfun.ui.VideoScreenEvents(
                 onOpenComments = {
-                    if (paneLayout.isSplit) scope.launch { pager.animateScrollToPage(1) }
+                    if (paneLayout.isSplit) scope.launch { pager.animateScrollToPage(1, animationSpec = PageClickSpec) }
                     else comments = it
                 },
                 onBack = navigation.onBack,

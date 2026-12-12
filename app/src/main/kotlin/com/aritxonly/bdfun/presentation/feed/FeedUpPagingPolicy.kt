@@ -11,19 +11,3 @@ internal fun mergeFeedUpAuthors(
     val existing = previous.mapTo(HashSet()) { it.mid }
     return previous.map { latest[it.mid] ?: it } + incoming.distinctBy { it.mid }.filterNot { it.mid in existing }
 }
-
-internal fun feedUpSwipeTarget(
-    origin: Int,
-    pageCount: Int,
-    displacement: Float,
-    velocity: Float,
-    pageSize: Float,
-    minimumFlingVelocity: Float,
-): Int {
-    val direction = when {
-        displacement > 0f && (displacement >= pageSize * 0.25f || velocity >= minimumFlingVelocity) -> 1
-        displacement < 0f && (-displacement >= pageSize * 0.25f || velocity <= -minimumFlingVelocity) -> -1
-        else -> 0
-    }
-    return (origin + direction).coerceIn(0, pageCount - 1)
-}

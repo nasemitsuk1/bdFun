@@ -5,4 +5,5 @@ data class CommentPage(
     val page: Int,
     val isEnd: Boolean,
     val total: Int,
+    val threadRoot: CommentItem? = null,
 )

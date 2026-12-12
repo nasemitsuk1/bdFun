@@ -8,6 +8,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LiveRoomStateHolderTest {
+    @Test fun replacementAtCapacityKeepsOtherMessagesAndPreviousSnapshot() {
+        val original = (1L..300L).map { LiveChatMessage(it, LiveChatKind.DANMAKU) }
+        val replacement = original[50].copy(text = "新消息")
+        val next = appendLiveMessage(original, replacement)
+        assertEquals(original.filterNot { it.id == replacement.id } + replacement, next)
+        assertEquals("", original[50].text)
+        assertEquals(next.drop(1) + replacement.copy(id = 301), appendLiveMessage(next, replacement.copy(id = 301)))
+    }
+
     private class Source : LiveRepository {
         val calls = mutableListOf<String>()
         var url: Outcome<String?> = Outcome.Success("same-stream")

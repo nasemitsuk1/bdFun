@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 private class HomeExposureDwell(val startedAt: Long, var lastSeenAt: Long)
 
@@ -12,7 +13,7 @@ private class HomeExposureDwell(val startedAt: Long, var lastSeenAt: Long)
 internal fun HomeExposureEffect(state: HomeFeedState, interactive: Boolean) {
     val view = LocalView.current
     if (!interactive || !state.optimizationEnabled) return
-    LaunchedEffect(state, view) {
+    LaunchedEffect(state, view, state.exposureGeneration) {
         val pending = HashMap<String, HomeExposureDwell>()
         val exposed = HashSet<String>()
         var previousTicket = state.exposureTicket()
@@ -53,6 +54,10 @@ internal fun HomeExposureEffect(state: HomeFeedState, interactive: Boolean) {
             }
             // 只保留这一轮确实可见的候选，持续可见的卡片跨采样复用同一份记录。
             pending.entries.removeAll { it.value.lastSeenAt != time }
+            if (pending.isEmpty()) {
+                // 静止时等待布局变化，账号或模式切换由 exposureGeneration 重启观察。
+                snapshotFlow { state.gridState.layoutInfo }.first { it !== layout }
+            }
         }
     }
 }

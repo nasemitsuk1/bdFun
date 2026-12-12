@@ -15,13 +15,13 @@ import com.aritxonly.bdfun.core.model.live.LiveChatKind
 import com.aritxonly.bdfun.core.model.live.LiveChatMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
-private const val LIVE_DM_POLL_MS = 100L
+private const val LIVE_DM_BATCH_MS = 100L
 @Composable
 internal fun LiveDanmakuMessages(engine: com.android.purebilibili.danmaku.engine.DanmakuEngine, messages: List<LiveChatMessage>, playing: Boolean,
     textSizePx: Float, strokeWidthPx: Float, roomEmotes: Map<String, String>, ui: LiveDanmakuUiStateHolder) {
@@ -33,13 +33,16 @@ internal fun LiveDanmakuMessages(engine: com.android.purebilibili.danmaku.engine
     val latestTextSizePx by rememberUpdatedState(textSizePx)
     val latestStrokeWidthPx by rememberUpdatedState(strokeWidthPx)
     val latestRoomEmotes by rememberUpdatedState(roomEmotes)
+    val tokenStarts by rememberUpdatedState(remember(roomEmotes) { liveEmoteStarts(roomEmotes) })
     val scope = rememberCoroutineScope()
     val emoteLoadBudget = remember { Semaphore(4) }
 
     LaunchedEffect(engine) {
-        while (isActive) {
-            val pending = latestMessages.asSequence()
-                .filter { it.id > lastSeenId && it.kind == LiveChatKind.DANMAKU }
+        // 新消息才唤醒，连续消息按原来的 100ms 窗口合批。
+        snapshotFlow { latestMessages }.collect { batch ->
+            val cursor = lastSeenId
+            val pending = batch.asSequence()
+                .filter { it.id > cursor && it.kind == LiveChatKind.DANMAKU }
                 .filter { item ->
                     if (item.text.isBlank()) return@filter false
                     if (settings.danmakuBlockScroll) return@filter false
@@ -62,7 +65,7 @@ internal fun LiveDanmakuMessages(engine: com.android.purebilibili.danmaku.engine
                         val extraEmote = message.emoteUrl
                             ?.takeIf { it.isNotBlank() }
                             ?.let { message.text to it }
-                        if (roomEmotes.isNotEmpty() || message.emotes.isNotEmpty() || extraEmote != null) {
+                        if (message.emotes.isNotEmpty() || extraEmote != null || message.text.any { it in tokenStarts }) {
                             scope.launch {
                                 emoteLoadBudget.withPermit {
                                     val item = withContext(Dispatchers.IO) {
@@ -88,12 +91,20 @@ internal fun LiveDanmakuMessages(engine: com.android.purebilibili.danmaku.engine
                 }
             } else {
                 // 列表被截断或重载时，避免旧 id 一直卡住
-                val newest = latestMessages.lastOrNull()?.id ?: 0L
+                val newest = batch.lastOrNull()?.id ?: 0L
                 if (newest > lastSeenId) lastSeenId = newest
             }
-            delay(LIVE_DM_POLL_MS)
+            delay(LIVE_DM_BATCH_MS)
         }
     }
+}
+
+/** 普通文字不进 IO 队列。裸词和 [词] 都能命中，完整匹配仍交给原解析器。 */
+internal fun liveEmoteStarts(emotes: Map<String, String>): Set<Char> = buildSet {
+    for ((token, url) in emotes) {
+        if (token.isNotEmpty() && url.isNotBlank()) add(token.first())
+    }
+    if (isNotEmpty()) add('[')
 }
 
 private fun plainLiveDanmaku(text: String, textColor: Int): DanmakuItem = DanmakuItem().apply {

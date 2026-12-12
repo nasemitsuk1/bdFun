@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -147,8 +148,8 @@ open class AndroidBackgroundPlayback(
                         "id=${System.identityHashCode(exo)} position=${playback.positionMs} " +
                             "playing=${playback.playing} speed=${playback.speed}")
                 }
-                // 暂停时不用每半秒唤醒主线程；播放中也一秒一次足够刷唱片/画中画。
-                delay(if (playback.playing) 1_000L else 5_000L)
+                // 播放中每秒发布进度，暂停后依赖控制器的播放状态回调恢复。
+                if (playback.playing) delay(1_000L) else exo.state.first { it.playing }
             }
         }
         startKeepAlive(context)

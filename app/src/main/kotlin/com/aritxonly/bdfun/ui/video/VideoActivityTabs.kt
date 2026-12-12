@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.presentation.common.PageClickSpec
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.launch
 
@@ -12,7 +13,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoActivityTabs(
     val page = LocalVideoPageState.current
     val settings = page.settings
     VideoPageTabs(layout, { page.playerBottomPx }, pager,
-        onSelect = { scope.launch { pager.animateScrollToPage(it) } },
+        onSelect = { scope.launch { pager.animateScrollToPage(it, animationSpec = PageClickSpec) } },
         danmakuOn = settings.danmakuOn,
         onOpenInput = { ui.danmakuInputOpen.value = true },
         onToggleDanmaku = {

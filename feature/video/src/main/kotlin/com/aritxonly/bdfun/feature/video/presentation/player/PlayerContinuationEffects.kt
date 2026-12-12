@@ -95,7 +95,8 @@ private fun BindPlayerSleepTimer(playback: PlaybackController, ui: VideoPlayerUi
                 toast("定时关闭已生效")
                 break
             }
-            delay(1000L)
+            // 远离截止时间时无需逐秒唤醒，仍定期复核系统时钟变化。
+            delay(left.coerceAtMost(30_000L))
         }
     }
 

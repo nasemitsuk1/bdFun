@@ -16,5 +16,6 @@ internal fun MessageScreenRoute(context: Context) {
         onOpenReplies = { navigation?.feed?.invoke(com.aritxonly.bdfun.ui.MessageFeedKind.Reply, 0) ?: navigateToMessageFeed(context, "reply") },
         onOpenLikes = { navigation?.feed?.invoke(com.aritxonly.bdfun.ui.MessageFeedKind.Like, 0) ?: navigateToMessageFeed(context, "like") },
         onOpenFans = { navigation?.feed?.invoke(com.aritxonly.bdfun.ui.MessageFeedKind.Fans, 0) ?: navigateToMessageFeed(context, "fans") },
+        onOpenSystem = { navigation?.feed?.invoke(com.aritxonly.bdfun.ui.MessageFeedKind.System, 0) ?: navigateToMessageFeed(context, "system") },
     )
 }

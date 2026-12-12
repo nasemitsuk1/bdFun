@@ -13,6 +13,7 @@ internal data class CommentListState(
     val items: List<CommentItem> = emptyList(), val total: Int = 0, val page: Int = 0,
     val loading: Boolean = true, val loadingMore: Boolean = false, val end: Boolean = false,
     val error: AppError? = null, val query: CommentQuery,
+    val threadRoot: CommentItem? = null,
 )
 
 /** 一页评论被屏蔽干净时最多再往后补取几页，防止极端情况下无限翻页。 */
@@ -75,6 +76,7 @@ internal class CommentListStateHolder(
         val localAtRequest = localInsertRevision
         var target = page
         var skipped = 0
+        var threadRoot = mutableState.value.threadRoot.takeUnless { replace }
         while (true) {
             val result = repository.page(query, target)
             currentCoroutineContext().ensureActive()
@@ -84,6 +86,10 @@ internal class CommentListStateHolder(
                 return
             }
             val pageData = (result as Outcome.Success).value
+            if (target == 1 && query.root > 0) {
+                threadRoot = pageData.threadRoot?.takeIf { it.rpid == query.root }
+                    ?.let { policy.filter(listOf(it)).singleOrNull() }
+            }
             val filtered = policy.filter(pageData.items)
             // 整页都是 AI 评论时继续往后取，否则用户只会看到空评论区；上限避免极端情况下空转翻页。
             if (filtered.isEmpty() && pageData.items.isNotEmpty() && !pageData.isEnd && skipped < FILTERED_PAGE_SKIPS) {
@@ -99,7 +105,7 @@ internal class CommentListStateHolder(
                     it.items.count { item -> item.rpid !in serverIds }
                 } else 0
                 it.copy(items = items, total = pageData.total.takeIf { count -> count > 0 }?.plus(localAdded) ?: items.size,
-                    page = target, end = pageData.isEnd || filtered.isEmpty())
+                    page = target, end = pageData.isEnd || filtered.isEmpty(), threadRoot = threadRoot)
             }
             return
         }

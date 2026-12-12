@@ -54,7 +54,7 @@ fun HomeVideoMorphHost(state: HomeFeedState, onOpenWeb: (String) -> Unit, onMess
     val context = LocalContext.current
     val busy = observed.busy
     // 菜单打开时把视频交给业务控制器；否则 perform() 拿不到 target，所有项都会静默无响应。
-    LaunchedEffect(video?.bvid) {
+    LaunchedEffect(actions, video) {
         if (video != null) actions.select(video)
     }
     val clearMenu: () -> Unit = {
@@ -86,13 +86,16 @@ fun HomeVideoMorphHost(state: HomeFeedState, onOpenWeb: (String) -> Unit, onMess
         }
     }
     TeakMorphMenuHost(menuState, onDismiss = clearMenu, minWidth = 220.dp, maxWidth = 300.dp) { _ ->
-        HomeVideoMenuContent(video, busy, context, perform, closeThen, onOpenWeb, onMessage)
+        val date = observed.publishedAt.takeIf { observed.video?.bvid == video?.bvid && it > 0 }
+            ?: video?.pubdate ?: 0L
+        HomeVideoMenuContent(video, date, busy, context, perform, closeThen, onOpenWeb, onMessage)
     }
 }
 
 @Composable
 private fun HomeVideoMenuContent(
     video: VideoItem?,
+    publishedAt: Long,
     busy: Boolean,
     context: android.content.Context,
     perform: (HomeVideoAction) -> Unit,
@@ -116,7 +119,7 @@ private fun HomeVideoMenuContent(
     )
     // 作为正常菜单项出现，不是夹在中间的小字。
     TeakMenuItem(
-        text = "发布于 ${homePublishDate(video?.pubdate ?: 0L)}",
+        text = homePublishDate(publishedAt),
         enabled = true,
         onClick = { closeThen { } },
     )

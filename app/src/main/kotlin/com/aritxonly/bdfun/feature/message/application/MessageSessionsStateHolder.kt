@@ -72,11 +72,22 @@ internal class MessageSessionsStateHolder(private val repository: MessageSession
         }
     }
 
-    /** 点进“回复与@”后本地先清红点；不调服务端，刷新后仍可能以后端未读为准。 */
-    fun markRepliesRead() {
+    /** 点进快捷入口后本地先清对应角标；服务端已读由各页面上报，刷新后仍以后端为准。 */
+    fun markShortcutRead(vararg keys: String) {
         if (!ownerIsCurrent()) return
-        mutable.update {
-            it.copy(unread = it.unread + ("reply" to 0) + ("at" to 0))
+        mutable.update { it.copy(unread = it.unread + keys.associateWith { 0 }) }
+    }
+
+    fun markRepliesRead() = markShortcutRead("reply", "at")
+
+    /** 私信页确认已读后清掉这一条会话；服务端已由 acknowledge 上报，这里不重复请求。 */
+    fun markSessionRead(sessionId: String) {
+        if (!ownerIsCurrent()) return
+        mutable.update { current ->
+            current.copy(sessions = current.sessions.map {
+                if (it.id != sessionId || it.unread == 0 && !it.preferences.unreadDot) it
+                else it.copy(unread = 0, preferences = it.preferences.copy(unreadDot = false))
+            })
         }
     }
 

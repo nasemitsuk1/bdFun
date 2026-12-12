@@ -147,4 +147,42 @@ class MessageSessionsStateHolderTest {
         assertTrue(holder.state.value.sessions.isEmpty())
         assertFalse(holder.state.value.loading)
     }
+
+    @Test fun privateChatReceiptClearsOnlyThatSessionUnread() = runBlocking {
+        val source = Fake()
+        source.page = MessageSessionPage(listOf(
+            item("one"), item("two").copy(unread = 4, preferences = item("two").preferences.copy(unreadDot = true)),
+        ), null)
+        val holder = MessageSessionsStateHolder(source); holder.load()
+        holder.markSessionRead("two")
+        assertEquals(0, holder.state.value.sessions.single { it.id == "two" }.unread)
+        assertFalse(holder.state.value.sessions.single { it.id == "two" }.preferences.unreadDot)
+        assertEquals("one", holder.state.value.sessions.first().id)
+    }
+
+    @Test fun readReceiptAfterCloseIsIgnored() = runBlocking {
+        val source = Fake(); source.page = MessageSessionPage(listOf(item()), null)
+        val holder = MessageSessionsStateHolder(source); holder.load()
+        holder.close()
+        holder.markSessionRead("one")
+        assertTrue(holder.state.value.sessions.isEmpty())
+    }
+
+    @Test fun receiptsKeepIncreasingRevisionPerRead() {
+        MessageReadReceipts.reset()
+        MessageReadReceipts.markRead("one"); MessageReadReceipts.markRead("one"); MessageReadReceipts.markRead("")
+        val latest = MessageReadReceipts.latest.value!!
+        assertEquals("one", latest.sessionId)
+        assertEquals(2L, latest.revision)
+        MessageReadReceipts.reset()
+    }
+
+    @Test fun shortcutReadClearsCategoryCountsLocally() = runBlocking {
+        val source = Fake(); source.page = MessageSessionPage(listOf(item()), null)
+        val holder = MessageSessionsStateHolder(source); holder.load()
+        assertEquals(3, holder.state.value.unread["reply"])
+        holder.markRepliesRead()
+        assertEquals(0, holder.state.value.unread["reply"])
+        assertEquals(0, holder.state.value.unread["at"])
+    }
 }

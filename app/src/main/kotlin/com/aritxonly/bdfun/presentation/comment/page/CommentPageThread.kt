@@ -39,15 +39,13 @@ internal fun CommentThreadSheetFor(runtime: CommentPageRuntime, layout: CommentS
         CommentThreadSheet(
             input = CommentThreadInput(
                 visible = ui.replySheetVisible, comment = sheetTarget, replies = state.items,
-                loading = state.loading || state.loadingMore, end = state.end,
+                loading = state.loading || state.loadingMore,
+                end = state.end || (ui.replySheetFocusRpid > 0L && state.error != null),
                 commentOid = request.commentOid, commentType = request.commentType,
                 bvid = request.bvid, videoTitle = request.title, sortHot = state.query.sortHot,
             ),
             viewport = CommentThreadViewport(
-                focusRpid = ui.replySheetFocusRpid.takeIf { it > 0L }
-                    ?: if (ui.consumedFocusKey == "${request.focusRootRpid}:${request.focusTargetRpid}") {
-                        request.focusTargetRpid
-                    } else 0L,
+                focusRpid = ui.replySheetFocusRpid,
                 minTopPx = threadMinTopPx, playerBottomDp = layout.threadPlayerBottom, paneWidth = layout.threadPaneWidth,
             ),
             navigation = CommentThreadNavigation(

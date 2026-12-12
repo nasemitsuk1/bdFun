@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.presentation.common.PageClickSpec
+import com.aritxonly.bdfun.ui.ReconcileVideoPager as ReconcilePager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -48,7 +50,6 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
 
 private const val FeedUpWideBreakpoint = 736
 
@@ -262,7 +263,6 @@ private class FeedUpPagerHandle(
     val avatarMid: Long,
     val interactive: Boolean,
     val selectUp: (Long) -> Unit,
-    val settle: (Int) -> Unit,
 )
 
 @Composable
@@ -293,6 +293,12 @@ private fun rememberFeedUpPagerHandle(
     val scope = rememberCoroutineScope()
     var selectedMid by remember { mutableStateOf(entryMid) }
     var clickJob by remember { mutableStateOf<Job?>(null) }
+    ReconcilePager(pager)
+    LaunchedEffect(pager, interactive, order) {
+        if (interactive) androidx.compose.runtime.snapshotFlow { pager.settledPage }.collect { page ->
+            order.getOrNull(page)?.let { selectedMid = it }
+        }
+    }
     LaunchedEffect(selectedMid, interactive) {
         if (interactive && selectedMid != state.filterMid) {
             state.filterMid?.let { state.seedPreview(it, state.items) }
@@ -313,17 +319,14 @@ private fun rememberFeedUpPagerHandle(
                 scope.launch { state.selectUpPage(mid, refresh = true) }
             } else {
                 clickJob = scope.launch {
-                    pager.animateScrollToPage(index, animationSpec = com.aritxonly.teakui.navigation.TeakPageSwitchSpec())
-                    selectedMid = mid
+                    pager.animateScrollToPage(index, animationSpec = PageClickSpec)
                 }
             }
         }
     }
     // 头像环跟随拖动或点选的候选页；筛选仍在页面停稳后提交。
     val avatarMid = if (interactive && pager.isScrollInProgress) order.getOrNull(pager.targetPage) else null
-    return FeedUpPagerHandle(pager, order, avatarMid ?: selectedMid, interactive, selectUp) { page ->
-        if (interactive) order.getOrNull(page)?.let { selectedMid = it }
-    }
+    return FeedUpPagerHandle(pager, order, avatarMid ?: selectedMid, interactive, selectUp)
 }
 
 /** pager 本体：当前页用常驻列表状态，邻页用首屏预览 + 独立滚动状态。 */
@@ -344,9 +347,8 @@ private fun UpPager(
     HorizontalPager(
         state = navigation.pager,
         key = { navigation.order[it] },
-        modifier = modifier.fillMaxSize().feedUpSwipe(navigation.pager, navigation.interactive, navigation.settle),
-        userScrollEnabled = false,
-        pageNestedScrollConnection = PagerGestureNestedScrollConnection,
+        modifier = modifier.fillMaxSize(),
+        userScrollEnabled = navigation.interactive,
         beyondViewportPageCount = 1,
         overscrollEffect = null,
     ) { page ->

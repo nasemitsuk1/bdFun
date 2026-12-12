@@ -23,6 +23,7 @@ internal fun rememberDynamicBadge(identity: SessionIdentity, selected: Boolean):
     val mid = identity.mid
     var count by remember(identity) { mutableIntStateOf(0) }
     var baseline by remember(identity) { mutableStateOf(mid?.let(store::read)) }
+    var lastBaseline by remember(identity) { androidx.compose.runtime.mutableLongStateOf(-60_000L) }
     val lifecycle = LocalLifecycleOwner.current
     LaunchedEffect(identity, selected, lifecycle) {
         if (mid == null) return@LaunchedEffect
@@ -33,9 +34,16 @@ internal fun rememberDynamicBadge(identity: SessionIdentity, selected: Boolean):
                 store.write(mid, "")
                 try {
                     val next = store.baseline()
-                    if (next.isNotBlank()) { baseline = next; store.write(mid, next) }
+                    if (next.isNotBlank()) {
+                        baseline = next
+                        store.write(mid, next)
+                        lastBaseline = android.os.SystemClock.elapsedRealtime()
+                    }
                 } catch (e: CancellationException) { throw e } catch (_: Exception) { }
             } else {
+                // 刚确认过已读基线时无需在离开动态的过渡帧再次访问网络。
+                val elapsed = android.os.SystemClock.elapsedRealtime() - lastBaseline
+                if (elapsed < 60_000L) delay(60_000L - elapsed)
                 while (true) {
                     try {
                         val value = when (val current = baseline) {

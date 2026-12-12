@@ -17,6 +17,37 @@ class RecommendationOptimizerTest {
     private suspend fun ready(optimizer: RecommendationOptimizer) {
         withTimeout(1000) { while (!optimizer.state.value.ready) yield() }
     }
+    @Test fun playbackEventsIgnoreMetadataAndPausedSeeks() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val storage = Storage()
+            val optimizer = RecommendationOptimizer(storage, scope, { "a" to 0L }, { 1000L }, Dispatchers.Unconfined)
+            ready(optimizer)
+            optimizer.setEnabled(true)
+            val player = FakePlaybackController()
+            val session = PlaybackSessionStateHolder(scope)
+            var time = 0L
+            observeRecommendationPlayback(optimizer, session, scope) { time }
+            optimizer.open(video)
+            session.attach(Any(), player)
+            session.updateMetadata(video, "", "", "")
+            player.publish(PlaybackSnapshot(playing = true, ready = true, durationMs = 60_000))
+            repeat(5) { step ->
+                time += 800
+                session.updateMetadata(video, "title$step", "", "")
+                time += 200
+                player.seekTo(time)
+            }
+            val learned = storage.archive.accounts.getValue("a").single().satisfaction
+            assertEquals(5.0 / 60, learned, 0.001)
+            player.pause()
+            time += 50_000
+            player.seekTo(55_000)
+            player.play()
+            assertEquals(learned, storage.archive.accounts.getValue("a").single().satisfaction, 0.0)
+        } finally { scope.cancel() }
+    }
+
     @Test fun defaultOffDoesNotLearnAndLeavesOrderUntouched() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {

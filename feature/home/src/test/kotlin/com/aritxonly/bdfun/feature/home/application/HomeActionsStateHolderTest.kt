@@ -33,6 +33,28 @@ class HomeActionsStateHolderTest {
             categoryName = "游戏",
         ),
     )
+    @Test fun missingDateUsesDetailWithoutReplacingTheCardCategory() = runBlocking {
+        var requests = 0
+        val repository = object : VideoRepository {
+            override suspend fun videoDetail(bvid: String): Outcome<VideoDetail> {
+                requests++
+                return Outcome.Success(VideoDetail(
+                    bvid, 42, "one", "", "", VideoDetailOwner("UP", "", 7, ""),
+                    VideoDetailCounts(0, 0, 0, 0, 0, 0, 0),
+                    VideoDetailInfo(1700000000L, 20, 1, "其它", emptyList()),
+                ))
+            }
+            override suspend fun related(bvid: String): Outcome<List<VideoItem>> = error("unused")
+        }
+        val holder = HomeActionsStateHolder(repository, Actions(), feed(video))
+        holder.select(video)
+        assertEquals(1700000000L, holder.state.value.publishedAt)
+        assertEquals("游戏", holder.state.value.category)
+        holder.select(video.copy(pubdate = 1600000000L))
+        assertEquals(1600000000L, holder.state.value.publishedAt)
+        assertEquals(1, requests)
+    }
+
     private class Actions : RecommendationActionsRepository {
         val reasons = mutableListOf<RecommendationReason>()
         val cancelled = mutableListOf<String>()

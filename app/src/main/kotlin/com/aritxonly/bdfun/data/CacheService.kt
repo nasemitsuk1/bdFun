@@ -14,26 +14,45 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.core.model.cache.CacheStatus
+import com.aritxonly.bdfun.core.model.cache.CachedVideo
 import com.aritxonly.bdfun.CacheActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+
+internal data class CacheNotice(val text: String, val percent: Int)
+
+internal fun cacheNotice(items: List<CachedVideo>): CacheNotice? {
+    var count = 0
+    var sum = 0.0
+    var title = ""
+    for (item in items) {
+        if (item.status != CacheStatus.Queued && item.status != CacheStatus.Downloading) continue
+        count++
+        sum += item.progress
+        title = item.title
+    }
+    if (count == 0) return null
+    val raw = if (count == 1) (sum.toFloat() * 100).toInt() else (sum / count * 100).toInt()
+    val percent = raw.coerceIn(0, 100)
+    val label = if (count == 1) title.take(18) else "$count 个视频"
+    return CacheNotice("$label · $percent%", percent)
+}
 
 /** 缓存下载的前台服务：只负责保活 + 通知进度，下载队列由进程容器持有。 */
 class CacheService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var ticker: Job? = null
 
     override fun onCreate() {
         super.onCreate()
         AppGraph.ensure(applicationContext)
         createChannel()
-        val notification = buildNotification()
+        val queue = AppGraph.videoCache
+        val initial = cacheNotice(queue.items) ?: CacheNotice("准备中", 0)
+        val notification = buildNotification(initial)
         runCatching {
             ServiceCompat.startForeground(
                 this,
@@ -42,17 +61,19 @@ class CacheService : Service() {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
             )
         }
-        ticker = scope.launch {
-            while (isActive) {
-                delay(1000)
-                if (!AppGraph.videoCache.hasActive()) {
+        scope.launch {
+            var shown = initial
+            val manager = getSystemService(NotificationManager::class.java)
+            // StateFlow 合并高频字节进度。队列静止时挂起，整数进度不变时不重建通知。
+            queue.state.collect { items ->
+                val next = cacheNotice(items)
+                if (next == null) {
                     stopSelf()
-                    break
+                } else if (next != shown && manager != null) {
+                    runCatching { manager.notify(NOTIFICATION_ID, buildNotification(next)) }
+                        .onSuccess { shown = next }
                 }
-                runCatching {
-                    getSystemService(NotificationManager::class.java)
-                        ?.notify(NOTIFICATION_ID, buildNotification())
-                }
+                delay(1000)
             }
         }
     }
@@ -65,7 +86,6 @@ class CacheService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        ticker?.cancel()
         scope.cancel()
         runCatching {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -73,22 +93,7 @@ class CacheService : Service() {
         super.onDestroy()
     }
 
-    private fun buildNotification(): android.app.Notification {
-        val active = AppGraph.videoCache.items.filter {
-            it.status == CacheStatus.Queued || it.status == CacheStatus.Downloading
-        }
-        val progress = when {
-            active.isEmpty() -> 0
-            active.size == 1 -> (active[0].progress * 100).toInt().coerceIn(0, 100)
-            else -> (active.sumOf { it.progress.toDouble() } / active.size * 100)
-                .toInt()
-                .coerceIn(0, 100)
-        }
-        val text = when {
-            active.isEmpty() -> "准备中"
-            active.size > 1 -> "${active.size} 个视频 · $progress%"
-            else -> "${active[0].title.take(18)} · $progress%"
-        }
+    private fun buildNotification(notice: CacheNotice): android.app.Notification {
         val intent = Intent(this, CacheActivity::class.java)
         val pending = PendingIntent.getActivity(
             this,
@@ -99,11 +104,11 @@ class CacheService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle("正在缓存视频")
-            .setContentText(text)
+            .setContentText(notice.text)
             .setContentIntent(pending)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setProgress(100, progress, false)
+            .setProgress(100, notice.percent, false)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }

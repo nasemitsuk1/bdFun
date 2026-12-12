@@ -127,8 +127,9 @@ internal fun BangumiBanner(
     // 手动操作后暂停自动轮播；每次点卡/划动都重新计时 8 秒。
     var pausedUntil by remember(fanIds) { mutableLongStateOf(0L) }
 
-    LaunchedEffect(fanIds, canCycle) {
-        if (!canCycle) return@LaunchedEffect
+    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(fanIds, canCycle, focused) {
+        if (!canCycle || !focused) return@LaunchedEffect
         while (isActive) {
             val remaining = pausedUntil - SystemClock.elapsedRealtime()
             delay(maxOf(CYCLE_MS, remaining))

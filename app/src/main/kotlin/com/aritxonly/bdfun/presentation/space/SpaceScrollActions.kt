@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.presentation.common.PageClickSpec
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -45,7 +46,7 @@ internal class SpaceScrollActions(content: SpaceScreenContent, scroll: SpaceScro
         scope.launch {
             retainPinnedHeader(index)
             ui.selectedTab = index
-            pagerState.animateScrollToPage(index)
+            pagerState.animateScrollToPage(index, animationSpec = PageClickSpec)
         }
     }
 

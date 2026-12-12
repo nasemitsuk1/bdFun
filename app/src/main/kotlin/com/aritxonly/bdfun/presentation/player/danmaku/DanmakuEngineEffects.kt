@@ -6,7 +6,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.android.purebilibili.danmaku.engine.DanmakuMaskFrame
 import com.android.purebilibili.danmaku.engine.DanmakuRenderConfig
@@ -85,7 +84,7 @@ internal fun BindDanmakuEngineEffects(renderView: DanmakuRenderView, window: Dan
  */
 @Composable
 private fun BindDanmakuFrameRateLog(renderView: DanmakuRenderView, playing: Boolean) {
-    val playingNow by rememberUpdatedState(playing)
+    if (!playing) return
     LaunchedEffect(renderView) {
         var lastFrames = renderView.renderedFrameCount
         var lastAt = SystemClock.elapsedRealtime()
@@ -94,15 +93,12 @@ private fun BindDanmakuFrameRateLog(renderView: DanmakuRenderView, playing: Bool
             val now = SystemClock.elapsedRealtime()
             val frames = renderView.renderedFrameCount - lastFrames
             val elapsed = (now - lastAt).coerceAtLeast(1L)
-            // 暂停时本来就没有新帧，采样窗里混进暂停会得到假的低帧率，直接跳过。
-            if (playingNow) {
-                val fps = frames * 1_000.0 / elapsed
-                val hz = renderView.display?.refreshRate ?: 0f
-                LogCollector.record(
-                    "DM_FPS",
-                    String.format(Locale.US, "fps=%.1f frames=%d hz=%.1f", fps, frames, hz),
-                )
-            }
+            val fps = frames * 1_000.0 / elapsed
+            val hz = renderView.display?.refreshRate ?: 0f
+            LogCollector.record(
+                "DM_FPS",
+                String.format(Locale.US, "fps=%.1f frames=%d hz=%.1f", fps, frames, hz),
+            )
             lastFrames += frames
             lastAt = now
         }

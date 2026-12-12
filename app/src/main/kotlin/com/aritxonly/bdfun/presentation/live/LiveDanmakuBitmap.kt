@@ -115,7 +115,7 @@ private suspend fun loadLiveEmoteBitmap(context: Context, url: String, targetHei
 private class CompiledLiveEmotes(
     val source: Map<String, String>,
     val extraSource: Map<String, String>,
-    val extraToken: String?,
+    val extraToken: Pair<String, String>?,
     val urls: Map<String, String>,
     val keys: Set<String>,
     val pattern: Regex,
@@ -130,7 +130,7 @@ private fun liveEmoteMatcher(
 ): CompiledLiveEmotes {
     compiledLiveEmotes?.let {
         if (it.source === emotes && it.extraSource === extraEmotes &&
-            it.extraToken == extraEmote?.first
+            it.extraToken == extraEmote
         ) return it
     }
     val urls = if (extraEmotes.isEmpty() && extraEmote == null) {
@@ -147,7 +147,7 @@ private fun liveEmoteMatcher(
         (keys.sortedByDescending { it.length }.map { Regex.escape(it) } + "\\[(.*?)\\]")
             .joinToString("|"),
     )
-    return CompiledLiveEmotes(emotes, extraEmotes, extraEmote?.first, urls, keys, pattern)
+    return CompiledLiveEmotes(emotes, extraEmotes, extraEmote, urls, keys, pattern)
         .also { compiledLiveEmotes = it }
 }
 
@@ -157,6 +157,9 @@ private fun splitLiveEmotes(
     extraEmotes: Map<String, String>,
     extraEmote: Pair<String, String>?,
 ): List<LiveDmSegment> {
+    // 整条弹幕就是一个表情时，直接按覆盖优先级取 URL，不创建合并表和正则。
+    val exactUrl = extraEmote?.takeIf { it.first == text }?.second ?: extraEmotes[text] ?: emotes[text]
+    if (!exactUrl.isNullOrBlank()) return listOf(LiveDmSegment.Emote(text, exactUrl))
     val compiled = liveEmoteMatcher(emotes, extraEmotes, extraEmote)
     val keys = compiled.keys
     val urls = compiled.urls

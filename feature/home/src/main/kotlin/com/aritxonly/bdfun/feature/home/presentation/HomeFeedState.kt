@@ -38,6 +38,8 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
     private val undoInFlight = mutableSetOf<String>()
     var optimizationEnabled by mutableStateOf(optimizer?.state?.value?.enabled == true)
         private set
+    internal var exposureGeneration by mutableLongStateOf(optimizer?.state?.value?.generation ?: 0L)
+        private set
     internal fun exposureTicket() = controller.exposureTicket()
     internal fun expose(video: VideoItem, ticket: com.aritxonly.bdfun.core.application.RecommendationTicket) = controller.expose(video, ticket)
     internal fun open(video: VideoItem) = controller.open(video)
@@ -73,6 +75,7 @@ class HomeFeedState internal constructor(private val controller: HomeFeedStateHo
             var previous = optimization.state.value.generation
             optimization.state.collect { mode ->
                 optimizationEnabled = mode.enabled
+                exposureGeneration = mode.generation
                 if (mode.generation != previous) {
                     previous = mode.generation
                     controller.modeChanged()

@@ -35,6 +35,9 @@ internal data class ActivityDiscOptions(val showBackgroundDisc: Boolean = true,
 
 /** 底部有搜索框或回复条时，唱片的统一抬升高度（避开 64dp 控件 + 间距）。 */
 internal val BackgroundDiscDockLift = 74.dp
+
+/** 后台唱片直径；外壳据此让「回到顶部」停在唱片上方。 */
+internal val DiscSize = com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults.Height
 @Immutable
 internal data class ActivityPageSlots(
     /** 页面底部有常驻控件（输入框、底栏、tab）时才打开内容渐隐；纯内容页不要。 */

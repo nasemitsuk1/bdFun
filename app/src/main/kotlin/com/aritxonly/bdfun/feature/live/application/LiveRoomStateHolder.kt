@@ -23,6 +23,15 @@ internal data class LiveRoomState(
     val messages: List<LiveChatMessage> = emptyList(), val danmakuConnected: Boolean = false,
 )
 
+/** 一次分配生成新窗口，不修改已发布的列表。重复 ID 以最新一条为准。 */
+internal fun appendLiveMessage(history: List<LiveChatMessage>, message: LiveChatMessage): List<LiveChatMessage> {
+    val next = ArrayList<LiveChatMessage>(minOf(300, history.size + 1))
+    for (old in history) if (old.id != message.id) next.add(old)
+    if (next.size >= 300) next.subList(0, next.size - 299).clear()
+    next.add(message)
+    return next
+}
+
 /** 保留main的请求顺序、同地址重载和300条窗口；离开页面后拒绝迟到结果。 */
 internal class LiveRoomStateHolder(
     private val requestedRoomId: Long, private val fallback: LiveRoomInfo, private val access: LiveReadAccess,
@@ -96,7 +105,7 @@ internal class LiveRoomStateHolder(
                     lastLocalEcho = null
                     return@collectMessages
                 }
-                mutable.update { it.copy(messages = (it.messages.filterNot { old -> old.id == message.id } + message).takeLast(300)) }
+                mutable.update { it.copy(messages = appendLiveMessage(it.messages, message)) }
             }
         }
     }

@@ -49,6 +49,8 @@ internal data class MessageScreenEvents(
     val onOpenReplies: () -> Unit,
     val onOpenLikes: () -> Unit,
     val onOpenFans: () -> Unit,
+    /** 为空时由快捷入口自己按 LocalMessageNavigation 导航。 */
+    val onOpenSystem: (() -> Unit)? = null,
 )
 
 @Composable

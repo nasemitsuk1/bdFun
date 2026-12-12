@@ -1,12 +1,10 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.ui.ReconcileVideoPager as ReconcilePager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import top.yukonga.miuix.kmp.utils.PagerGestureNestedScrollConnection
-import top.yukonga.miuix.kmp.utils.pagerGestureOverride
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -49,11 +47,9 @@ private fun LibraryContent(runtime: LibraryRuntime, searchOverlayHost: LibrarySe
         }
     }
     Box(modifier = Modifier.fillMaxSize()) {
-        val pagerFling = PagerDefaults.flingBehavior(state = pagerState, snapAnimationSpec = com.aritxonly.teakui.navigation.TeakPageSwitchSpec())
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize().pagerGestureOverride(pagerState, pagerFling, enabled = runtime.request.fixedMode == null),
-                flingBehavior = pagerFling,
-                pageNestedScrollConnection = PagerGestureNestedScrollConnection,
-                userScrollEnabled = false,
+        ReconcilePager(pagerState)
+        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(),
+                userScrollEnabled = runtime.request.fixedMode == null,
                 beyondViewportPageCount = 0, overscrollEffect = null, pageSpacing = 12.dp) { page ->
             LibraryPagerPage(runtime, data, interaction, progress, runtime.request.fixedMode ?: page)
         }

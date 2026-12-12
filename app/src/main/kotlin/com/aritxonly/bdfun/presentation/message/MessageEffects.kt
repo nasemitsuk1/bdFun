@@ -2,6 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.*
 import com.aritxonly.bdfun.feature.message.application.MessageFeedStateHolder
+import com.aritxonly.bdfun.feature.message.application.MessageReadReceipts
 import com.aritxonly.bdfun.feature.message.application.MessageSessionsStateHolder
 
 /**
@@ -15,6 +16,7 @@ internal fun MessageSessionsEffects(
     ui: MessageSessionsPresentationStateHolder,
     menu: MessageSessionMenuStateHolder,
     scope: kotlinx.coroutines.CoroutineScope,
+    receipts: MessageReadReceipts = MessageReadReceipts,
 ) {
     val chrome = LocalPageChromeState.current
     LaunchedEffect(controller, loggedIn) {
@@ -22,6 +24,16 @@ internal fun MessageSessionsEffects(
             controller.reset()
         } else if (controller.state.value.sessions.isEmpty()) {
             controller.load()
+        }
+    }
+    LaunchedEffect(controller) {
+        var applied = 0L
+        receipts.latest.collect { receipt ->
+            // 私信页读完会把服务端标已读；这里只同步列表本地角标，不重新拉整页。
+            if (receipt != null && receipt.revision > applied) {
+                applied = receipt.revision
+                controller.markSessionRead(receipt.sessionId)
+            }
         }
     }
     LaunchedEffect(controller, chrome.readAllRequest) {

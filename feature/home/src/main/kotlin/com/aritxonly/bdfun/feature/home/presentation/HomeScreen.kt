@@ -31,8 +31,9 @@ fun HomeScreen(
     val largeCards = cardStyle == 1
     HomeInstanceEffect(host)
     HomeFeedEffects(state)
-    HomeExposureEffect(state, interactive && ui.actionVideo == null)
-    HomeLargeCardAutoPlayEffect(state, ui, enabled = largeCards && autoPlay.enabled && interactive)
+    val focused = interactive && androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    HomeExposureEffect(state, focused && ui.actionVideo == null)
+    HomeLargeCardAutoPlayEffect(state, ui, enabled = largeCards && autoPlay.enabled && focused)
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (ui.pressPoint != androidx.compose.ui.geometry.Offset.Zero) {
             com.aritxonly.teakui.navigation.TeakMorphPointAnchor(ui.pointMenuState, ui.pressPoint)

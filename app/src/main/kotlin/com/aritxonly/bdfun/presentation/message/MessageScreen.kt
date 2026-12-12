@@ -19,6 +19,7 @@ fun MessageScreen(
     onOpenReplies: () -> Unit = {},
     onOpenLikes: () -> Unit = {},
     onOpenFans: () -> Unit = {},
+    onOpenSystem: (() -> Unit)? = null,
     pageType: Int = 1, title: String = "消息",
 ) {
     val chrome = LocalPageChromeState.current
@@ -36,8 +37,14 @@ fun MessageScreen(
             controller.markRepliesRead()
             onOpenReplies()
         },
-        onOpenLikes,
+        onOpenLikes = {
+            controller.markShortcutRead("like")
+            onOpenLikes()
+        },
         onOpenFans,
+        onOpenSystem = onOpenSystem?.let { open ->
+            { controller.markShortcutRead("sys_msg"); open() }
+        },
     )
     val actions = MessageSessionActions(controller, scope, context, loggedIn, menu)
     RegisterScrollTop(listState, "message")

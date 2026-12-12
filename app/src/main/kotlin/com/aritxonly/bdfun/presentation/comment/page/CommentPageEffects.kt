@@ -8,6 +8,7 @@ import com.aritxonly.bdfun.feature.comment.application.commentPostTarget
 import com.aritxonly.bdfun.feature.comment.application.threadReplyMessage
 import com.aritxonly.teakui.chrome.TeakChromeDefaults
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -33,7 +34,7 @@ internal fun CommentPageEffects(runtime: CommentPageRuntime, layout: CommentScre
         if (layout.immersiveStatusBar) -(TeakChromeDefaults.TopBarHeight - 8.dp).roundToPx() else 0
     }
     CommentSenderEffect(runtime, commentSectionIndex, sectionScrollOffset)
-    CommentFocusEffect(runtime)
+    if (!layout.playerFullscreen) CommentFocusEffect(runtime, commentSectionIndex)
 }
 
 @Composable
@@ -103,31 +104,39 @@ private fun CommentSenderEffect(runtime: CommentPageRuntime, sectionIndex: Int, 
 }
 
 @Composable
-private fun CommentFocusEffect(runtime: CommentPageRuntime) {
-    val request = runtime.request
-    val state by key(runtime.list) { runtime.list.state.collectAsState() }
-    val ui = runtime.ui
-    LaunchedEffect(runtime.list, state.items.size, request.focusRootRpid, request.focusTargetRpid, state.end) {
-        if (request.focusRootRpid <= 0L || state.items.isEmpty()) return@LaunchedEffect
-        val key = "${request.focusRootRpid}:${request.focusTargetRpid}"
+private fun CommentFocusEffect(runtime: CommentPageRuntime, sectionIndex: Int) {
+    val root = runtime.request.focusRootRpid
+    val target = runtime.request.focusTargetRpid
+    if (root <= 0L) return
+    LaunchedEffect(runtime.list, runtime.replies, root, target) {
+        val key = "$root:$target"
+        val ui = runtime.ui
         if (ui.consumedFocusKey == key) return@LaunchedEffect
-        val rootIndex = state.items.indexOfFirst { it.rpid == request.focusRootRpid }
-        if (rootIndex < 0) {
-            // 根评论不在当前页时最多自动翻 5 页，与 main 一致。
-            if (!state.end && !state.loadingMore && state.page < 5) runtime.list.loadMore()
+        val nested = target > 0L && target != root
+        // 楼中楼接口自带根评论，热评列表没有这层楼也能打开，且不重复拉取第一页。
+        if (nested && runtime.openMessageThread(root, target)) {
+            ui.consumedFocusKey = key
             return@LaunchedEffect
         }
-        ui.consumedFocusKey = key
-        val flashTarget = request.focusTargetRpid.takeIf { it > 0L } ?: request.focusRootRpid
-        // 闪灰放在 finally：滚动过程中列表状态变化会取消这个 effect，
-        // 不能把“已经消费焦点”和“实际闪灰”拆成两段，否则偶发不闪。
-        try {
-            runCatching { runtime.listState.animateScrollToItem(rootIndex + 1) }
-                .getOrElse { if (it is CancellationException) throw it }
-        } finally {
-            runtime.flashComment(flashTarget)
+        // 旧响应缺少根评论时保留列表回退。不要让分页更新取消正在执行的定位。
+        while (isActive && !ui.replySheetVisible) {
+            val state = runtime.list.state.first { !it.loading && !it.loadingMore }
+            if (ui.replySheetVisible) return@LaunchedEffect
+            val index = state.items.indexOfFirst { it.rpid == root }
+            if (index >= 0) {
+                if (nested) runtime.openReplySheet(state.items[index], target)
+                ui.consumedFocusKey = key
+                if (!nested) {
+                    try {
+                        runtime.listState.animateScrollToItem(sectionIndex + index + 1)
+                    } finally {
+                        runtime.flashComment(root)
+                    }
+                }
+                return@LaunchedEffect
+            }
+            if (state.end || state.error != null || state.page !in 1..4) return@LaunchedEffect
+            runtime.list.loadMore()
         }
-        val target = request.focusTargetRpid
-        if (target > 0L && target != request.focusRootRpid) runtime.openReplySheet(state.items[rootIndex])
     }
 }

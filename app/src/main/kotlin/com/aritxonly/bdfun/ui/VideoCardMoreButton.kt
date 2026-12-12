@@ -59,6 +59,7 @@ private fun MoreButtonContent(
     modifier: Modifier = Modifier,
 ) {
     val colors = MiuixTheme.colorScheme
+    val haptics = rememberTeakHaptics()
     Box(
         modifier = modifier
             .size(touchSize)
@@ -70,7 +71,10 @@ private fun MoreButtonContent(
                     Modifier
                 },
             )
-            .clickable(interactionSource = null, indication = null, onClick = onClick),
+            .clickable(interactionSource = null, indication = null) {
+                haptics.tap()
+                onClick()
+            },
         contentAlignment = Alignment.Center,
     ) {
         top.yukonga.miuix.kmp.basic.Icon(

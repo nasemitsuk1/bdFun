@@ -9,6 +9,7 @@ import androidx.compose.runtime.withFrameNanos
 import com.aritxonly.bdfun.core.application.PlaybackController
 import com.aritxonly.bdfun.core.domain.HotDanmakuTimeline
 import com.aritxonly.bdfun.core.domain.HotDanmakuWindow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.abs
@@ -29,15 +30,20 @@ fun BindPlayerHotDanmaku(
         }
         // 保持原来 250ms 一档的节奏，但只读位置：不再依赖播放状态的发布频率。
         var lastBucket = Long.MIN_VALUE
-        while (true) {
-            val position = playback.currentPositionMs().coerceAtLeast(0L)
-            val bucket = position / 250L
-            if (bucket != lastBucket) {
-                lastBucket = bucket
-                ui.hotDanmaku.value = timeline.windowAt(position, leadMs)
+        // 暂停时只响应跳转，避免停在同一帧仍持续查询播放器。
+        playback.state.map { if (it.playing) null else it.positionMs / 250L }
+            .distinctUntilChanged().collectLatest { pausedBucket ->
+                do {
+                    val position = playback.currentPositionMs().coerceAtLeast(0L)
+                    val bucket = position / 250L
+                    if (bucket != lastBucket) {
+                        lastBucket = bucket
+                        ui.hotDanmaku.value = timeline.windowAt(position, leadMs)
+                    }
+                    if (pausedBucket != null) break
+                    kotlinx.coroutines.delay(250L)
+                } while (true)
             }
-            kotlinx.coroutines.delay(250L)
-        }
     }
 
 }

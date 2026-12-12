@@ -20,12 +20,8 @@ class BiliMessageSessionsRepository(private val backend: BiliBackend) : MessageS
     override suspend fun readInbox(pageType: Int, sessions: List<MessageSession>) = biliOutcome {
         backend.api.imRequest("ClearUnread", "ClearUnreadReq", "ClearUnreadReply", JSONObject().put("page_type", pageType)); true
     }
-    override suspend fun unread() = biliOutcome {
-        val data = backend.api.imRequest("GetTotalUnread", "ReqTotalUnread", "RspTotalUnread",
-            JSONObject().put("unread_type", 2).put("show_unfollow_list", 1), legacy = true)
-        data.optJSONObject("msg_feed_unread")?.optJSONArray("unread").imObjects()
-            .associate { it.optString("key") to it.optInt("value") }
-    }
+    /** 与首页消息红点同源：gRPC 的 GetTotalUnread 不返回 reply/at，导致「回复与@」没有角标。 */
+    override suspend fun unread() = biliOutcome { backend.messageFeedUnread() }
     override suspend fun clearUnread(sessions: List<MessageSession>) = biliOutcome { backend.clearAllUnread(sessions) }
     override suspend fun mutate(session: MessageSession, action: SessionAction) = biliOutcome {
         when (action) {

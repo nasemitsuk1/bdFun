@@ -22,6 +22,20 @@ class CommentListStateHolderTest {
         override suspend fun delete(query: CommentQuery, rpid: Long): Outcome<Unit> = error("unused")
         override suspend fun block(mid: Long): Outcome<Unit> = error("unused")
     }
+    @Test fun threadRootIsIndependentOfMainListAndCannotLeakIntoAnotherThread() = runBlocking {
+        val fake = Fake().apply { load = { _, page ->
+            Outcome.Success(CommentPage(listOf(item(70L + page)), page, page == 2, 2,
+                threadRoot = if (page == 1) item(42) else null))
+        } }
+        val holder = CommentListStateHolder(fake, query)
+        holder.reset(query.copy(root = 42))
+        holder.loadMore()
+        assertEquals(42L, holder.state.value.threadRoot?.rpid)
+        assertEquals(listOf(71L, 72L), holder.state.value.items.map { it.rpid })
+        holder.reset(query.copy(root = 43))
+        assertNull(holder.state.value.threadRoot)
+    }
+
     @Test fun paginationDeduplicatesAndRetainsServerTotal() = runBlocking {
         val fake = Fake().apply { load = { _, page -> Outcome.Success(CommentPage(
             if (page == 1) listOf(item(1)) else listOf(item(1), item(2)), page, page == 2, 99)) } }

@@ -18,7 +18,8 @@ private const val FeedAutoPlayDelayMs = 1_500L
 internal fun rememberFeedMedia(state: FeedState, active: Boolean): FeedMedia {
     // 只在滚动停下来后判断：离屏幕中心最近的那条如果是视频，就静音自动播放。
     val ui = remember { FeedAutoPlayStateHolder() }
-    val dynamicAutoPlay = active && AppGraph.settings.dynamicAutoPlay
+    val dynamicAutoPlay = active && AppGraph.settings.dynamicAutoPlay &&
+        androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     val autoPlayMuted = AppGraph.settings.dynamicAutoPlayMuted
     LaunchedEffect(state, state.filterMid, dynamicAutoPlay) {
         ui.select(null)

@@ -1,12 +1,12 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.presentation.common.PageClickSpec
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aritxonly.teakui.AdaptiveDockItem
-import com.aritxonly.teakui.navigation.TeakPageSwitchSpec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -18,7 +18,7 @@ internal class MainShellUiStateHolder {
     fun animateTab(scope: CoroutineScope, pager: androidx.compose.foundation.pager.PagerState, index: Int) {
         // 回点原页可能发生在旧动画的首帧之前；先取消旧请求。
         cancelTabTransition()
-        tabTransition = scope.launch { pager.animateScrollToPage(index, animationSpec = TeakPageSwitchSpec()) }
+        tabTransition = scope.launch { pager.animateScrollToPage(index, animationSpec = PageClickSpec) }
     }
 
     fun cancelTabTransition() { tabTransition?.cancel() }

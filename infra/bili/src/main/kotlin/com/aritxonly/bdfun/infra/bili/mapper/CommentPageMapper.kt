@@ -15,6 +15,8 @@ internal fun mapCommentPage(data: JSONObject, page: Int, upMid: Long, includeTop
         items = list.distinctBy { it.rpid },
         page = page,
         isEnd = page >= count,
+        threadRoot = if (includeTop || page != 1) null else data.optJSONObject("root")
+            ?.takeIf { it.optLong("rpid") > 0L }?.let { parseComment(it, upMid, false) },
         total = pageData?.optInt("acount") ?: 0,
     )
 }
