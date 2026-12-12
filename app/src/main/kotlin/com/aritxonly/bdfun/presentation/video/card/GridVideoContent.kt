@@ -64,7 +64,7 @@ internal fun GridVideoContent(
                     .then(if (undoOnly) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
                 val titleHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
-                    maxOf(TitleBlockHeight, 36.sp.toDp())
+                    maxOf(TitleBlockHeight, 40.sp.toDp())
                 }
                 Text(
                     text = video.title,
@@ -131,7 +131,7 @@ private fun GridVideoOwnerRow(
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
     val ownerRowHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
-        maxOf(20.dp, 18.sp.toDp())
+        maxOf(22.dp, 20.sp.toDp())
     }
     Row(
         modifier = Modifier
@@ -157,9 +157,13 @@ private fun GridVideoOwnerRow(
                 Text(
                     text = video.ownerName,
                     color = colors.onBackgroundVariant,
-                    fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                    ),
                 )
             }
         }
