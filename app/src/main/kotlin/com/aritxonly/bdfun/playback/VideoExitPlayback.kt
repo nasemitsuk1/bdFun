@@ -1,7 +1,5 @@
 package com.aritxonly.bdfun.playback
 
-import android.app.PictureInPictureParams
-import android.util.Rational
 import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.VideoActivity
 import com.aritxonly.bdfun.core.domain.shouldContinueOnVideoExit
@@ -9,7 +7,7 @@ import com.aritxonly.bdfun.ui.BackgroundPlayback
 
 /**
  * 退出视频页：关掉「退出视频页后继续播放」就暂停并关闭；
- * 开着则先在窗口可见时启动后台保活，再按「播放控件」进画中画或交给唱片。
+ * 开着则直接启动后台保活并关闭页面，屏蔽画中画与悬浮唱片，交由系统通知栏媒体卡片控制。
  */
 internal fun VideoActivity.applyVideoExitPlayback(pause: () -> Unit) {
     val settings = AppGraph.settings
@@ -21,32 +19,8 @@ internal fun VideoActivity.applyVideoExitPlayback(pause: () -> Unit) {
         return
     }
     BackgroundPlayback.startKeepAlive(this)
-    if (settings.exitVideoControl == 0) {
-        val ok = runCatching {
-            enterPictureInPictureMode(
-                PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build(),
-            )
-        }.getOrDefault(false)
-        if (ok) return
-    }
     finish()
 }
 
-/**
- * 后台播放开着、且勾了「后台播放默认开启画中画」时，用户离开 App 自动进画中画。
- *
- * 退出视频页（finish）不触发；暂停/播完也不触发，免得小窗里是个停住的画面。
- */
-internal fun VideoActivity.tryEnterBackgroundPip() {
-    val settings = AppGraph.settings
-    if (!settings.backgroundPlay || !settings.backgroundPip) return
-    if (isFinishing || isInPictureInPictureMode) return
-    val session = BackgroundPlayback.state.value
-    if (!BackgroundPlayback.ownsForeground(this) || !session.active ||
-        !session.playback.playWhenReady || session.playback.ended) return
-    runCatching {
-        enterPictureInPictureMode(
-            PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build(),
-        )
-    }
-}
+/** custom: 屏蔽后台自动进入画中画，直接保持纯后台通知栏媒体播放。 */
+internal fun VideoActivity.tryEnterBackgroundPip() = Unit

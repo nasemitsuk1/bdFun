@@ -14,9 +14,26 @@ import com.aritxonly.bdfun.infra.storage.rollout.JsonRemoteSettingsCodec
 internal fun createAppContainer(context: Context): AppContainer {
     val app = context.applicationContext
     val remoteSettings = createRemoteSettings(app)
+    val hide = com.aritxonly.bdfun.core.domain.rollout.SettingExposure(visible = false)
     val localExposure = kotlinx.coroutines.flow.MutableStateFlow(
         com.aritxonly.bdfun.core.domain.rollout.SettingsExposure(
-            mapOf("design_style" to com.aritxonly.bdfun.core.domain.rollout.SettingExposure(visible = true)),
+            mapOf(
+                "design_style" to com.aritxonly.bdfun.core.domain.rollout.SettingExposure(visible = true),
+                // 后台播放：屏蔽已禁用的画中画与唱片项
+                "exit_video_control" to hide,
+                "background_pip" to hide,
+                "disc_breath_enabled" to hide,
+                "disc_breath_cover_color" to hide,
+                // 关于页：仅保留顶部 Logo、开发者、版本信息
+                "contributor_xubu" to hide,
+                "contributor_maochenyu" to hide,
+                "discussion" to hide,
+                "qq_group" to hide,
+                "help" to hide,
+                "credits" to hide,
+                "project" to hide,
+                "logs" to hide,
+            ),
         ),
     )
     return AppContainer(BiliApi(app), SettingsStore(app, localExposure), app, remoteSettings)

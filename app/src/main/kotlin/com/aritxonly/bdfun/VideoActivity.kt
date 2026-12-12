@@ -303,6 +303,9 @@ class VideoActivity : OneTakeExitActivity() {
             browsing.transitionParent = it.transitionParent
             browsing.transitionChildKey = it.snapshot.current?.key
         }
+        val liveResumeMs = if (intent?.getBooleanExtra("fromMediaNotification", false) == true) {
+            com.aritxonly.bdfun.ui.BackgroundPlayback.positionMs.coerceAtLeast(0L)
+        } else 0L
         // 任何方式新开视频页，都先停掉后台播放器，避免两路声音。
         com.aritxonly.bdfun.ui.BackgroundPlayback.stopDetached()
         // 同理：旧视频页若还在画中画小窗里，新视频页打开时把它关掉。
@@ -323,7 +326,8 @@ class VideoActivity : OneTakeExitActivity() {
         }
         val isLoggedIn = AppGraph.loginStatus::isLoggedIn
         val settings = AppGraph.settings
-        val route = readRouteIntent(intent) as? com.aritxonly.bdfun.core.navigation.Route.Video
+        val rawRoute = readRouteIntent(intent) as? com.aritxonly.bdfun.core.navigation.Route.Video
+        val route = if (rawRoute != null && liveResumeMs > 0L) rawRoute.copy(seekMs = liveResumeMs) else rawRoute
         val requestedBvid = route?.bvid?.takeIf { it.isNotBlank() } ?: intent?.getStringExtra("bvid")
         val requestedAid = route?.aid ?: intent?.getLongExtra("aid", 0L) ?: 0L
         if (route?.snapshot == null && requestedBvid.isNullOrBlank() && requestedAid <= 0L) {

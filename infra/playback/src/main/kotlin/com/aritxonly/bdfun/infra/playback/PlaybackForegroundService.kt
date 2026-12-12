@@ -222,8 +222,10 @@ abstract class PlaybackForegroundService : Service() {
         boundToBackground = true
     }
 
+    protected open fun contentLaunchIntent(): Intent? =
+        packageManager.getLaunchIntentForPackage(packageName)
     private fun buildNotification(content: NotificationContent): Notification {
-        val openIntent = packageManager.getLaunchIntentForPackage(packageName)?.let {
+        val openIntent = contentLaunchIntent()?.let {
             PendingIntent.getActivity(
                 this,
                 0,
