@@ -26,7 +26,8 @@ internal fun rememberFullscreenChromeAssembly(): FullscreenChromeAssembly {
     val glyphs = teakIcons.drawables
     val icons = remember(glyphs) {
         FullscreenIconAssets(TeakIcon.PlayerPlay, TeakIcon.PlayerNext, TeakIcon.PlayerDanmakuOn,
-            TeakIcon.PlayerDanmakuOff, TeakIcon.PlayerDanmakuSettings, glyphs.like(false), glyphs.like(true))
+            TeakIcon.PlayerDanmakuOff, TeakIcon.PlayerDanmakuSettings, glyphs.like(false), glyphs.like(true),
+            TeakIcon.Share)
     }
     val slots = remember {
         FullscreenChromeSlots(

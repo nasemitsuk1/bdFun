@@ -46,7 +46,7 @@ internal fun PlayerInlineControls(
     if (!fullscreen && !fsAudioOnly && !pictureInPicture && !controlsVisible &&
         visuals.chapterProgressAlwaysVisible && chapters.isNotEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            AlwaysVisibleChapterProgress(chapters, positionMs, durationMs, true, Modifier) { fsActions.onSeek(it) }
+            AlwaysVisibleChapterProgress(chapters, positionMs, durationMs, Modifier) { fsActions.onSeek(it) }
         }
     }
     InlineChaptersSheet(show = chaptersOpen && !fullscreen && !pictureInPicture,
@@ -64,6 +64,7 @@ internal fun PlayerInlineControls(
         ) {
             InlineCompactChrome(
                 state = InlineChromeState(
+                    portraitVideo = observed.portraitVideo.value,
                     playing = playing,
                     positionMs = if (controlsVisible) {
                         if (seekPreviewMs >= 0L) seekPreviewMs else positionMs

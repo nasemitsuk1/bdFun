@@ -90,6 +90,7 @@ internal suspend fun BiliApiContext.playInfo(
     durationSec: Int = detail.duration,
     codecPreference: String = "auto",
     cdnService: String = "base",
+    requireFallback: Boolean = false,
 ): PlayInfo = withContext(Dispatchers.IO) {
     val params = mapOf(
         "bvid" to detail.bvid,
@@ -139,8 +140,15 @@ internal suspend fun BiliApiContext.playInfo(
             "audio=${parsed.audioUrl != null} fallback=${parsed.fallbackUrl != null} " +
             "accept=${parsed.acceptQuality}",
     )
-    if (parsed.fallbackUrl != null) return@withContext parsed
-    val progressive = if (parsed.qualities.isNotEmpty()) {
+    if (parsed.fallbackUrl != null || (!requireFallback && parsed.qualities.isNotEmpty())) return@withContext parsed
+    val fallback = progressiveFallback(detail, cid, preferredQuality, parsed.qualities.isNotEmpty())
+    if (fallback.isNotBlank()) parsed.copy(fallbackUrl = fallback) else parsed
+}
+
+internal suspend fun BiliApiContext.progressiveFallback(
+    detail: VideoDetail, cid: Long, preferredQuality: Int, tryProgressive: Boolean = true,
+): String = withContext(Dispatchers.IO) {
+    val progressive = if (tryProgressive) {
         // DASH 解码失败时的兜底。只取 1080P：原来会串行再试 720P/480P，
         // 但绝大多数视频 1080P 就能拿到，失败时再靠播放器降档，不必每次都多发两个请求。
         cancellableCatching {
@@ -158,11 +166,10 @@ internal suspend fun BiliApiContext.playInfo(
     } else {
         ""
     }
-    if (progressive.isNotBlank()) return@withContext parsed.copy(fallbackUrl = progressive)
+    if (progressive.isNotBlank()) return@withContext progressive
     // 普通 playurl 没给带音 durl（少数稿件/版权限制）时再试 TV 端：
     // 投屏设备只能播单文件渐进流，缺了它就只能投出无声画面。
-    val castUrl = tvCastUrl(detail, cid, preferredQuality)
-    if (castUrl.isNotBlank()) parsed.copy(fallbackUrl = castUrl) else parsed
+    tvCastUrl(detail, cid, preferredQuality)
 }
 
 internal suspend fun BiliApiContext.related(bvid: String): List<VideoItem> = withContext(Dispatchers.IO) {

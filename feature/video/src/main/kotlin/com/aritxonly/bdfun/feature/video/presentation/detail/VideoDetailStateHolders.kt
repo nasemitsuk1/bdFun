@@ -17,7 +17,11 @@ fun rememberVideoScreenStateHolders(request: VideoScreenRequest, ports: VideoDet
     val settings = ports.settings
     val readCache = ports.readCache
     val video = request.video
-    val detail = remember(video.bvid) { ports.controllers.detail(readCache.related(video.bvid).orEmpty()) }
+    val portrait = LocalPortraitMode.current
+    val prepared = remember(video.bvid) {
+        portrait?.selected?.takeIf { it.item.bvid == video.bvid && it.item.cid == video.cid }
+    }
+    val detail = remember(video.bvid) { prepared?.detail ?: ports.controllers.detail(readCache.related(video.bvid).orEmpty()) }
     val selection = remember(video.bvid) {
         val explicit = when {
             request.initialSeekMs > 0L -> request.initialSeekMs
@@ -30,11 +34,13 @@ fun rememberVideoScreenStateHolders(request: VideoScreenRequest, ports: VideoDet
             0L
         }
         VideoPlaybackSelectionStateHolder(video.bvid, video.cid, request.defaultQuality,
-            if (explicit > 0L) explicit else local)
+            if (prepared != null) 0L else if (explicit > 0L) explicit else local).also {
+            if (prepared != null) it.restoreCid(prepared.cid, video.cid)
+        }
     }
-    val ui = remember { VideoDetailUiStateHolder() }
-    val interaction = remember(video.bvid) { ports.controllers.interaction() }
-    val metadata = remember(video.bvid) { ports.controllers.metadata() }
+    val ui = remember { VideoDetailUiStateHolder().apply { metaReady.value = prepared != null; fullscreen.value = portrait?.active == true } }
+    val interaction = remember(video.bvid) { prepared?.interaction ?: ports.controllers.interaction() }
+    val metadata = remember(video.bvid) { prepared?.metadata ?: ports.controllers.metadata() }
     val description = remember(video.bvid) { VideoDescriptionStateHolder() }
     return remember(detail, interaction, selection, metadata, ui, description) {
         VideoScreenStateHolders(VideoDetailControllers(detail, interaction, selection, readCache), metadata, ui, description)

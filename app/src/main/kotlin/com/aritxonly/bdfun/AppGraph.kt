@@ -94,12 +94,13 @@ object AppGraph {
     internal val mainTabRequests get() = checkNotNull(container) { "AppGraph 尚未初始化" }.mainTabRequests
     val session get() = checkNotNull(container) { "AppGraph 尚未初始化" }.session
     internal suspend fun refreshSession() = checkNotNull(container) { "AppGraph 尚未初始化" }.sessionController.refresh()
+    internal fun refreshRemoteSettings() { container?.refreshRemoteSettings() }
     internal fun logout() = checkNotNull(container) { "AppGraph 尚未初始化" }.sessionController.logout()
 
     @Synchronized
     fun ensure(context: Context) {
         com.aritxonly.bdfun.di.installAppImageLoader(context)
         OneTakeExit.install(context)
-        if (container == null) container = com.aritxonly.bdfun.di.AppContainer.create(context)
+        if (container == null) container = com.aritxonly.bdfun.di.createAppContainer(context)
     }
 }

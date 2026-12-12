@@ -84,5 +84,29 @@ class VideoBrowsingStateHolderTest {
         assertEquals(null, browsing.snapshotAfterBack()?.restoredAnchor)
     }
 
+    @Test
+    fun portraitPagingKeepsOneBackEntryAndAutoplays() {
+        val browsing = VideoBrowsingStateHolder()
+        browsing.start(video("A"))
+        browsing.open(video("B"))
+        repeat(120) { browsing.replacePortrait(video("story$it")) }
+        assertEquals(2, browsing.state.value.backStack.size)
+        assertTrue(browsing.state.value.current!!.forceAutoPlay)
+        assertEquals("A", browsing.snapshotAfterBack()?.current?.video?.bvid)
+    }
+
+    @Test
+    fun portraitPaginationSkipsDuplicatesAndAdvancesCursor() = kotlinx.coroutines.runBlocking {
+        val feed = PortraitFeedStateHolder { cursor ->
+            val result = if (cursor == 0L) listOf(video("A")) else listOf(video("B"), video("B"))
+            com.aritxonly.bdfun.core.common.Outcome.Success(
+                com.aritxonly.bdfun.core.domain.PortraitBatch(result, cursor + 1))
+        }
+        feed.start(video("A"))
+        assertTrue(feed.append())
+        assertEquals(listOf("A", "B"), feed.items.value.map { it.bvid })
+        assertFalse(feed.append())
+    }
+
     private fun video(bvid: String) = VideoItem(bvid, 0, bvid, "", "", "", 0, 0, 0, 0, 0)
 }

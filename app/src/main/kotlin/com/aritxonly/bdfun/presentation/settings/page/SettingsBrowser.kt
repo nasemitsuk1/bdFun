@@ -18,8 +18,8 @@ import com.aritxonly.bdfun.feature.settings.application.*
 internal fun SettingsBrowser(controller: IndexedSettingsStateHolder, runtime: SettingsPageRuntime, loggedIn: Boolean, browser: SettingsBrowserStateHolder) {
     val navigation by browser.state.collectAsState()
     val settings by controller.state.collectAsState()
-    val (categories, footers) = remember(controller.index, settings.values, loggedIn, runtime.extensions.keys) {
-        visibleSettingsIndex(controller.index, settings.values, loggedIn, BuildConfig.DEBUG, runtime.extensions.keys)
+    val (categories, footers) = remember(controller.index, settings.values, settings.exposure, loggedIn, runtime.extensions.keys) {
+        visibleSettingsIndex(controller.index, settings.values, loggedIn, BuildConfig.DEBUG, runtime.extensions.keys, settings.exposure)
             .partition { it.layout != "root_footer" }
     }
     val configuration = LocalConfiguration.current

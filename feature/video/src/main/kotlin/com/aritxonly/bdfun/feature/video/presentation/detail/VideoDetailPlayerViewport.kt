@@ -52,7 +52,11 @@ private fun androidx.compose.foundation.layout.BoxScope.videoDetailViewportModif
     val expandedTopInset = inlineLayout.expandedTopInset
     val playerBlockHeight = inlineLayout.playerBlockHeight
     val playerTopInset = viewport.playerTopInset
-    return if (fullscreen || pictureInPicture) {
+    val sheet = LocalPortraitSheetHeight.current
+    return if (fullscreen && sheet > 0f && !pictureInPicture) {
+        Modifier.align(Alignment.TopCenter).fillMaxWidth().fillMaxHeight(1f - sheet).background(Color.Black)
+            .padding(top = presentation.statusBarTop * (sheet / .61f).coerceAtMost(1f)).clipToBounds()
+    } else if (fullscreen || pictureInPicture) {
         Modifier.fillMaxSize()
     } else if (splitPanes) {
         Modifier.align(Alignment.TopStart)

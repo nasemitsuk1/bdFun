@@ -14,7 +14,6 @@ import android.content.Context
 import android.util.Rational
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import com.aritxonly.bdfun.cast.CastRequestState
 import com.aritxonly.bdfun.core.application.PlaybackController
 import com.aritxonly.bdfun.core.domain.FullscreenCommentPresentation
 import com.aritxonly.bdfun.core.domain.fullscreenCommentPresentation
@@ -30,6 +29,7 @@ internal class VideoFullscreenActionBindings(
     private val actions: VideoPlayerActions,
     private val ui: VideoPlayerUiStateHolder,
     private val VideoPageBus: VideoPagePresentationState,
+    private val onCast: () -> Unit,
     /** 杜比视界走直通表面，缩放/镜像/色觉辅助都作用不到画面，需要挡一下并提示。 */
     private val dolbyVision: () -> Boolean = { false },
 ) {
@@ -179,15 +179,6 @@ internal class VideoFullscreenActionBindings(
                         .build(),
                 )
             }
-        }
-    }
-
-    private val onCast: () -> Unit = {
-        val mediaUrl = playback.currentMediaUrl
-        if (mediaUrl.isNullOrBlank()) {
-            context.showToast("当前没有可投屏的视频")
-        } else {
-            CastRequestState.request(mediaUrl)
         }
     }
 

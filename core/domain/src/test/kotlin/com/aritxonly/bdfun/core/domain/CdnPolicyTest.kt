@@ -14,6 +14,12 @@ class CdnPolicyTest {
     private val mcdn = "https://node.mcdn.bilivideo.cn:8082/v1/resource/a"
     private val target = CdnService("test", "test", "upos-target.bilivideo.com")
 
+    @Test fun alternateRequiresADifferentHostAndKeepsTheSignedUrl() {
+        val chosen = policy.rewrite(target, upos, emptyList())
+        assertEquals(upos, policy.alternate(chosen, upos, listOf(mcdn, chosen)))
+        assertNull(policy.alternate(upos, upos, listOf(mcdn, upos + "&other=1")))
+    }
+
     @Test fun originalModeRetainsExactUrl() {
         assertEquals(upos, policy.rewrite(CdnService("base", "base"), upos, emptyList()))
     }

@@ -9,6 +9,7 @@ data class FullscreenIconAssets(
     val play: Int, val next: Int, val danmakuOn: Int, val danmakuOff: Int, val danmakuSettings: Int,
     val likeOutline: Int,
     val likeFilled: Int,
+    val share: Int,
 )
 data class FullscreenAppearance(
     val accentColor: Color, val icons: FullscreenIconAssets,

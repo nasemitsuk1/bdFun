@@ -45,11 +45,13 @@ internal fun Modifier.fullscreenPlayerShade(
         val fadeWidth = 34.dp.toPx()
         val shadeWidth = fullscreenSidePanelWidth(activePanel, size.width.toDp()).toPx() + fadeWidth
         val panelEdge = (fadeWidth / shadeWidth).coerceAtMost(0.4f)
+        // 横屏画质/倍速这类紧凑二级菜单面积小，原透明度下压不住播放器画面，单独加深。
+        val compact = activePanel.isCompactSidePanel()
         Brush.horizontalGradient(
             0f to Color.Transparent,
-            panelEdge to Color.Black.copy(alpha = 0.59f),
-            0.55f to Color.Black.copy(alpha = 0.77f),
-            1f to Color.Black.copy(alpha = 0.87f),
+            panelEdge to Color.Black.copy(alpha = if (compact) 0.72f else 0.59f),
+            0.55f to Color.Black.copy(alpha = if (compact) 0.85f else 0.77f),
+            1f to Color.Black.copy(alpha = if (compact) 0.92f else 0.87f),
             startX = size.width - shadeWidth,
             endX = size.width,
         )
@@ -77,12 +79,6 @@ internal fun Modifier.fullscreenPlayerShade(
 private val BottomShadeEndColor = Color.Black.copy(alpha = 0.82f)
 private fun bottomShadeMidpoint(portrait: Boolean): Float = if (portrait) 0.25f else 0.45f
 private fun bottomShadeMidColor(portrait: Boolean): Color = Color.Black.copy(alpha = if (portrait) 0.44f else 0.35f)
-
-internal fun fullscreenBottomGradient(portrait: Boolean): Brush = Brush.verticalGradient(
-    0f to Color.Transparent,
-    bottomShadeMidpoint(portrait) to bottomShadeMidColor(portrait),
-    1f to BottomShadeEndColor,
-)
 
 internal fun FullscreenPanel.isCompactSidePanel(): Boolean = this == FullscreenPanel.Speed ||
     this == FullscreenPanel.Quality || this == FullscreenPanel.Cache || this == FullscreenPanel.Subtitles

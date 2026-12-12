@@ -1,5 +1,11 @@
 package com.aritxonly.bdfun.ui
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.padding
+
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -55,7 +61,10 @@ fun PlayerSurface(
         // 只缩放视频画面本身：弹幕、进度条、赞助提示都不跟着变大变小。
         Box(modifier = Modifier.fillMaxSize()
             .then(if (directSurface) Modifier else Modifier.playerPictureTransform(ui))) {
-            AndroidView(
+            val slot = LocalPortraitSlot.current
+            if (slot != null && LocalPortraitMode.current?.active == true && !presentation.pictureInPicture) {
+                slot.DrawOutput(ui)
+            } else AndroidView(
                 factory = { ctx -> PlayerOutputHost(ctx) },
                 modifier = Modifier.fillMaxSize(),
                 update = { host ->
@@ -67,18 +76,27 @@ fun PlayerSurface(
             )
         }
 
+
         if (danmakuVisible) {
             val hot = if (picture.hotDanmakuEnabled && !ui.fsAudioOnly.value) ui.danmakuHit.hotPresentation.value
                 else HotDanmakuPresentation()
-            slots.danmaku(danmaku, { ui.frameMs.longValue - btLatencyMs }, playing,
-                if (boosting) boostSpeed else speed, Modifier.fillMaxSize(), fullscreen, hot, ui.danmakuHit,
-                media.danmakuCid)
+            val bounds = if (LocalPortraitMode.current?.active == true) {
+                if (LocalPortraitSheetHeight.current > 0f) Modifier.fillMaxSize().clipToBounds()
+                else Modifier.fillMaxSize().statusBarsPadding().displayCutoutPadding()
+                    .padding(top = 32.dp, bottom = 90.dp).clipToBounds()
+            } else Modifier.fillMaxSize()
+            // 热门弹幕与普通轨道共用原点，避免热门行越过状态栏，也避免重复计算预留高度。
+            Box(bounds) {
+                slots.danmaku(danmaku, { ui.frameMs.longValue - btLatencyMs }, playing,
+                    if (boosting) boostSpeed else speed, Modifier.fillMaxSize(), fullscreen, hot, ui.danmakuHit,
+                    media.danmakuCid)
+                PlayerHotDanmakuOverlay(ui, fullscreen, picture, danmakuVisible)
+            }
         }
 
         if (!picture.chapterProgressAlwaysVisible || presentation.fullscreenInfo.chapters.isEmpty()) {
             PlayerAlwaysProgress(ui, fullscreen, picture.progressBarMode, picture.accentColor)
         }
-        PlayerHotDanmakuOverlay(ui, fullscreen, picture, danmakuVisible)
         if (sponsor != null) {
             PlayerSponsorOverlay(sponsor, fullscreen, picture.accentColor) { segment ->
                 onSkip(segment)

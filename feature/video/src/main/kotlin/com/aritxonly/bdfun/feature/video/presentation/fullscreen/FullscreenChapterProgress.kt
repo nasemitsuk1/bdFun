@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.contentDescription
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.VideoChapter
+import kotlin.math.pow
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
@@ -102,21 +104,41 @@ internal fun ChapterProgressLabels(
         intervals.forEach { interval ->
             Text(interval.chapter?.title.orEmpty(), modifier = Modifier.weight(interval.end - interval.start),
                 color = Color.White.copy(alpha = if (interval.chapter == active) 1f else 0.65f), fontSize = 10.sp,
-                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                lineHeight = 11.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
+/**
+ * 章节条自带的遮罩：顶部只高出文字一点，向下均匀压暗。
+ *
+ * 只用「透明 → 黑 0.82」两档时，alpha 在 sRGB 里是线性的，但合成也发生在 sRGB，
+ * 线性光下的剩余亮度是 (1-a)^2.2，看着会前浅后深。这里按 gamma 反推每档 alpha，
+ * 让压暗在观感上也接近直线，而不是只保证参数线性。
+ */
+private val ChapterProgressShade: Brush = run {
+    val endAlpha = 0.82f
+    val gamma = 2.2f
+    val endRemain = (1f - endAlpha).pow(gamma)
+    val steps = 8
+    val stops = (0..steps).map { index ->
+        val t = index / steps.toFloat()
+        val remain = (1f - t * (1f - endRemain)).pow(1f / gamma)
+        t to Color.Black.copy(alpha = 1f - remain)
+    }
+    Brush.verticalGradient(*stops.toTypedArray())
+}
+
 @Composable
 internal fun AlwaysVisibleChapterProgress(
-    chapters: List<VideoChapter>, positionMs: Long, durationMs: Long, portrait: Boolean, modifier: Modifier,
+    chapters: List<VideoChapter>, positionMs: Long, durationMs: Long, modifier: Modifier,
     onSelect: (Long) -> Unit,
 ) {
     if (durationMs <= 0L) return
     val intervals = remember(chapters, durationMs) { chapterIntervals(chapters, durationMs) }
-    Box(modifier.fillMaxWidth().background(fullscreenBottomGradient(portrait))) {
-        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 9.dp, bottom = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Box(modifier.fillMaxWidth().background(ChapterProgressShade)) {
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)) {
             ChapterProgressLabels(chapters, durationMs, positionMs, Modifier.fillMaxWidth())
             ChapterProgressTrack(chapters, durationMs, positionMs.toFloat() / durationMs, 0f, Color.White,
                 Modifier.fillMaxWidth().height(2.5.dp))

@@ -14,18 +14,20 @@ internal fun VideoScreenLayout(
     actions: VideoDetailViewActions, scope: CoroutineScope,
 ) {
     val background = LocalVideoPageState.current.dependencies.background
-    VideoDetailLayout(presentation, inlineLayout, holders.ui, content.read.loading,
-        VideoDetailLayoutSlots(
-            pager = {
-                key(request.video.bvid, request.video.aid) {
-                    VideoScreenPager(request, presentation, pager, inlineLayout, holders.ui,
-                        holders.description, content, actions, events.onBrowseRelated)
-                }
-            },
-            player = { viewport -> VideoDetailPlayerWindow(content, presentation, events, inlineLayout,
-                viewport, holders.ui, actions, holders.metadata, scope) },
-            loading = { modifier, color -> TeakLoading(modifier = modifier, color = color) },
-            togglePlayback = background::togglePlayPause, accentColor = BrandPink, playIcon = TeakIcon.PlayerPlay,
-            onBack = { actions.leaveVideo() }, onHome = { actions.openHome() },
-        ))
+    PortraitSheetHost(content, presentation) {
+        VideoDetailLayout(presentation, inlineLayout, holders.ui, content.read.loading,
+            VideoDetailLayoutSlots(
+                pager = {
+                    key(request.video.bvid, request.video.aid) {
+                        VideoScreenPager(request, presentation, pager, inlineLayout, holders.ui,
+                            holders.description, content, actions, events.onBrowseRelated)
+                    }
+                },
+                player = { viewport -> VideoDetailPlayerWindow(content, presentation, events, inlineLayout,
+                    viewport, holders.ui, actions, holders.metadata, scope) },
+                loading = { modifier, color -> TeakLoading(modifier = modifier, color = color) },
+                togglePlayback = background::togglePlayPause, accentColor = BrandPink, playIcon = TeakIcon.PlayerPlay,
+                onBack = { actions.leaveVideo() }, onHome = { actions.openHome() },
+            ))
+    }
 }

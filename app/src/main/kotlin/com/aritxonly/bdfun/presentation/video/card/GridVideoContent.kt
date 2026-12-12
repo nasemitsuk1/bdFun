@@ -12,10 +12,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,6 +54,9 @@ internal fun GridVideoContent(
         label = "grid_undo_fade",
     )
 
+    val density = LocalDensity.current
+    val titleHeight = with(density) { maxOf(TitleBlockHeight, 18.sp.toDp() * 2 + 4.dp) }
+    val ownerHeight = with(density) { maxOf(22.dp, 20.sp.toDp()) }
     Column(modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 7.dp, bottom = 8.dp)) {
         Box(Modifier.fillMaxWidth()) {
             // 撤销态保留整块正常文字（透明）占位，卡片高度和正常态逐像素一致，
@@ -64,41 +68,25 @@ internal fun GridVideoContent(
                     // 透明占位不参与无障碍语义，读屏只会读到上面的“撤销”。
                     .then(if (undoOnly) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
-                val titleHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
-                    maxOf(TitleBlockHeight, 18.sp.toDp() * 2 + 4.dp)
-                }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(titleHeight),
-                    contentAlignment = Alignment.TopStart,
-                ) {
+                Box(Modifier.fillMaxWidth().height(titleHeight)) {
                     Text(
                         text = video.title,
                         color = colors.onBackground,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        style = androidx.compose.material3.LocalTextStyle.current.merge(
-                            TextStyle(
-                                fontSize = 13.5.sp,
-                                lineHeight = 18.sp,
-                                fontWeight = FontWeight.Normal,
-                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
-                                lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
-                                    alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
-                                    trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
-                                ),
-                            ),
+                        style = TextStyle(
+                            fontSize = 13.5.sp,
+                            lineHeight = 18.sp,
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                            fontWeight = FontWeight.Normal,
                         ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .wrapContentHeight(align = Alignment.Top, unbounded = true),
+                        modifier = Modifier.fillMaxWidth().wrapContentHeight(align = Alignment.Top, unbounded = true),
                     )
                 }
 
                 if (showOwner) {
                     Spacer(Modifier.height(5.dp))
-                    GridVideoOwnerRow(video, onMoreClick, moreMorphState, onMoreMorphTrigger)
+                    GridVideoOwnerRow(video, onMoreClick, moreMorphState, onMoreMorphTrigger, ownerHeight)
                 }
             }
             // 撤销层始终保留并在 0/1 之间淡入淡出；只有撤销态才接管点击。
@@ -138,16 +126,12 @@ private fun GridVideoOwnerRow(
     onMoreClick: (() -> Unit)?,
     moreMorphState: com.aritxonly.teakui.navigation.TeakMorphMenuState?,
     onMoreMorphTrigger: (() -> Unit)?,
+    height: androidx.compose.ui.unit.Dp,
 ) {
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
-    val ownerRowHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
-        maxOf(22.dp, 20.sp.toDp())
-    }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(ownerRowHeight),
+        modifier = Modifier.fillMaxWidth().height(height),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 外层占满剩余宽度，保证省略号始终贴最右；只有内层徽标+名字可点。
@@ -168,13 +152,11 @@ private fun GridVideoOwnerRow(
                 Text(
                     text = video.ownerName,
                     color = colors.onBackgroundVariant,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
-                    ),
                 )
             }
         }

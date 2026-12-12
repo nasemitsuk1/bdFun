@@ -30,6 +30,10 @@ class BiliCommentRepository(
         biliOutcome { loadReplies(oid, type, root, page) }
 }
 
+class BiliPortraitFeedRepository(private val backend: BiliBackend) : PortraitFeedRepository {
+    override suspend fun load(cursor: Long) = biliOutcome { backend.api.portraitBatch(cursor) }
+}
+
 class BiliFeedRepository(
     private val loadRecommendations: suspend (Int) -> List<VideoItem>,
     private val loadFeeds: suspend (String) -> FeedPage,

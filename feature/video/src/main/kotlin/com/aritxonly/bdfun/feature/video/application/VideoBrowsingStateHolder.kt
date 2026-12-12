@@ -40,6 +40,16 @@ class VideoBrowsingStateHolder(private val now: () -> Long = System::currentTime
         return true
     }
 
+    fun replacePortrait(video: VideoItem) {
+        val current = mutableState.value
+        val next = snapshotAfterOpen(video, forceAutoPlay = true) ?: return
+        val visit = next.current ?: return
+        mutableState.value = next.copy(
+            backStack = current.backStack.dropLast(1) + visit.copy(returnAnchor = current.current?.returnAnchor),
+            visits = next.visits.takeLast(100),
+        )
+    }
+
     fun snapshotAfterOpen(
         video: VideoItem, forceAutoPlay: Boolean = false, returnAnchor: VideoReturnAnchor? = null,
     ): VideoBrowsingState? {

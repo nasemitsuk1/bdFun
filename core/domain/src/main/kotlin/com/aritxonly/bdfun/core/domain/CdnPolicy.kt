@@ -19,6 +19,14 @@ class CdnPolicy(
         return portable?.let { replaceHost(it, host) } ?: url
     }
 
+    fun alternate(chosen: String, original: String, backups: List<String>): String? {
+        val host = inspect(chosen)?.host?.takeIf { it.isNotBlank() } ?: return null
+        return (backups + original).firstOrNull { candidate ->
+            candidate.startsWith("https://") && !isMcdnResource(candidate) &&
+                inspect(candidate)?.host?.let { it.isNotBlank() && !it.equals(host, ignoreCase = true) } == true
+        }
+    }
+
     fun isMcdnResource(url: String): Boolean {
         val parts = inspect(url) ?: return false
         val host = parts.host.lowercase()

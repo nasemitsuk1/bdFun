@@ -25,10 +25,10 @@ fun BindPlayerSource(
     ui: VideoPlayerUiStateHolder, diagnostics: PlayerDiagnostics, autoPlay: () -> Boolean,
     progress: com.aritxonly.bdfun.core.domain.PlaybackProgressRepository, resumePlayback: () -> Boolean,
 ) {
-    val log = diagnostics.log
+    val slot = LocalPortraitSlot.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val bvid = media.bvid
-    val info = media.info
+    val info = media.playbackInfo(ui)
     val quality = media.quality
     val autoQuality = media.autoQuality
     val resumePositionMs = presentation.resumePositionMs
@@ -40,7 +40,7 @@ fun BindPlayerSource(
     // audioOnly 进 key：退出听视频时要按当时的档位重新起播（听视频期间被跳过的档位切换会在这里补上）。
     LaunchedEffect(mediaKey, info, quality, usingFallback, usingOriginal, audioOnly) {
         val source = resolvePlaybackSourceUrls(quality, info, usingOriginal, usingFallback) ?: run {
-            log(
+            diagnostics.log(
                 "PLAYER",
                 "no-source bvid=$bvid q=${quality?.id} hasInfo=${info != null} " +
                     "qualities=${info?.qualities?.size ?: 0} " +
@@ -53,7 +53,7 @@ fun BindPlayerSource(
         }
         val url = source.videoUrl
         val audioUrl = source.audioUrl
-        log(
+        diagnostics.log(
             "PLAYER",
             "source bvid=$bvid q=${quality?.id} auto=$autoQuality " +
                 "usingOriginal=$usingOriginal usingFallback=$usingFallback " +
@@ -70,7 +70,7 @@ fun BindPlayerSource(
             ui.preparedVideoUrl.value == url && ui.preparedAudioUrl.value == audioUrl
         }
         if (unchanged) {
-            log("PLAYER", "source-keep bvid=$bvid q=${quality?.id} audioOnly=$audioOnly")
+            diagnostics.log("PLAYER", "source-keep bvid=$bvid q=${quality?.id} audioOnly=$audioOnly")
             return@LaunchedEffect
         }
         // 具备完整 segment_base 时拼本地 MPD：之后同一视频换档只改轨道选择，
@@ -92,7 +92,7 @@ fun BindPlayerSource(
         ui.preparedMediaKey.value = mediaKey
         ui.preparedVideoUrl.value = url
         ui.preparedAudioUrl.value = audioUrl
-        playback.prepare(PlaybackSource(
+        val next = PlaybackSource(
             videoUrl = url, audioUrl = audioUrl, mediaKey = mediaKey,
             headers = mapOf("Referer" to "https://www.bilibili.com/video/$bvid/"), userAgent = playback.userAgent,
             resumePositionMs = if (resumePositionMs > 0L) resumePositionMs else localResume, autoPlay = autoPlay(), speed = speed,
@@ -100,10 +100,13 @@ fun BindPlayerSource(
             castUrl = info?.fallbackUrl?.takeIf { it.isNotBlank() },
             dash = dash,
             videoTarget = target,
-        ))
+        )
+        if (slot != null) slot.prepare(next) else playback.prepare(next)
     }
-
 }
+
+private fun VideoMediaInput.playbackInfo(ui: VideoPlayerUiStateHolder) =
+    if (ui.usingFallback.value && ui.compatibilityUrl != null) info?.copy(fallbackUrl = ui.compatibilityUrl) else info
 
 private suspend fun Lifecycle.awaitPlaybackWindow(): Boolean =
     currentStateFlow.first { it == Lifecycle.State.RESUMED || it == Lifecycle.State.DESTROYED } ==

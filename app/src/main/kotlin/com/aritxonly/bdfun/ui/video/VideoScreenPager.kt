@@ -25,20 +25,22 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoScreenPager(
         onRelated = onRelated,
         onToggleSeasonFavorite = actions::toggleSeasonFavorite,
     )
-    VideoDetailContentPager(request, presentation, pager, inlineLayout, pageUi, description,
-        content, renderActions, VideoDetailPagerSlots(
-            metadata = {
-                val metadata = rememberVideoMetadataAssembly()
-                VideoMetadataVisuals(metadata.appearance, metadata.slots)
-            },
-            tail = rememberVideoDetailTailSlots(), comments = { pane ->
-                VideoScreenComments(pane, scrollTop = pager.currentPage == 1)
-            },
-        ))
+    androidx.compose.runtime.CompositionLocalProvider(LocalCollectionPlaying provides pageUi.playing) {
+        VideoDetailContentPager(request, presentation, pager, inlineLayout, pageUi, description,
+            content, renderActions, VideoDetailPagerSlots(
+                metadata = {
+                    val metadata = rememberVideoMetadataAssembly()
+                    VideoMetadataVisuals(metadata.appearance, metadata.slots)
+                },
+                tail = rememberVideoDetailTailSlots(), comments = { pane ->
+                    VideoScreenComments(pane, scrollTop = pager.currentPage == 1)
+                },
+            ))
+    }
 }
 
 @Composable
-private fun VideoScreenComments(pane: VideoCommentPane, scrollTop: Boolean) {
+internal fun VideoScreenComments(pane: VideoCommentPane, scrollTop: Boolean) {
     val d = pane.detail
     // PGC 评论挂在 epId 上；换集后 bvid/aid/oid 都会变，显式换 key，评论列表、滚动位置、楼中楼全部从新集重建。
     val target = com.aritxonly.bdfun.core.domain.videoCommentTarget(d)

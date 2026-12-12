@@ -82,6 +82,10 @@ data class FullscreenVideoInfo(
     val onlineCount: Long,
     val cover: String,
     val authorSummary: String = "",
+    val seasonTitle: String = "",
+    val views: Long = 0,
+    val danmakuCount: Long = 0,
+    val pubdate: Long = 0,
 )
 
 data class FullscreenInteractionInfo(
@@ -95,6 +99,8 @@ data class FullscreenInteractionInfo(
     val folders: List<FavoriteFolder>,
     val folderIds: Set<Long>,
     val loggedIn: Boolean,
+    val coins: Long = 0,
+    val coined: Boolean = false,
 )
 
 data class FullscreenMediaInfo(

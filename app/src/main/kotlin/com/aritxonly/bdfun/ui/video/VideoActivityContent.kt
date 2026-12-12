@@ -87,20 +87,22 @@ internal fun VideoActivityContent(
         Triple(initialRoute.commentRoot, initialRoute.commentTarget, initialRoute.seekMs)
     } else Triple(0L, 0L, 0L)
     val scene = VideoActivityScene(video, commentRequest, initialRoute?.epId ?: 0L, initialRoute?.seasonId ?: 0L)
-    CompositionLocalProvider(LocalVideoDetailListState provides detailList) {
-        VideoBrowsingScene(isLoggedIn, settings, scene, pipMode, host, ui, navigation, session) { item, bounds, dismiss ->
-            val next = browsing.snapshotAfterOpen(item, forceAutoPlay = true)
-            when {
-                next == null -> dismiss()
-                activity == null -> {
-                    dismiss()
-                    navigation.onOpenRelated(item, true)
-                }
-                else -> {
-                    val radius = with(density) { (if (settings.homeCardStyle == 1) 14.dp else 16.dp).toPx() }
-                    TeakOneTake.openBrowsingVideo(activity, bounds, radius, next) {
+    PortraitVideoPager(video, browsing, pipMode, host.isCellular, settings, isLoggedIn) {
+        CompositionLocalProvider(LocalVideoDetailListState provides detailList) {
+            VideoBrowsingScene(isLoggedIn, settings, scene, pipMode, host, ui, navigation, session) { item, bounds, dismiss ->
+                val next = browsing.snapshotAfterOpen(item, forceAutoPlay = true)
+                when {
+                    next == null -> dismiss()
+                    activity == null -> {
                         dismiss()
                         navigation.onOpenRelated(item, true)
+                    }
+                    else -> {
+                        val radius = with(density) { (if (settings.homeCardStyle == 1) 14.dp else 16.dp).toPx() }
+                        TeakOneTake.openBrowsingVideo(activity, bounds, radius, next) {
+                            dismiss()
+                            navigation.onOpenRelated(item, true)
+                        }
                     }
                 }
             }
@@ -132,8 +134,9 @@ private fun VideoBrowsingScene(
     BindBrowsingPageChange(scene.video, session.visits.size > 1, ui, pager)
     val smallestWidthDp = configuration.smallestScreenWidthDp
     val statusBarDp = rememberStatusBarTop()
-    val playerTopInset = if (settings.videoImmersiveStatusBar) 0.dp else statusBarDp
-    BindVideoActivityWindow(settings.videoImmersiveStatusBar, ui, host)
+    val immersive = LocalPortraitMode.current?.active == true || settings.videoImmersiveStatusBar
+    val playerTopInset = if (immersive) 0.dp else statusBarDp
+    BindVideoActivityWindow(immersive, ui, host)
     val contentBackdrop = rememberVideoBrowsingContentBackdrop(settings)
     val commentThreadOverlayHost = remember { CommentThreadOverlayHost() }
     BoxWithConstraints(Modifier.fillMaxSize()) {

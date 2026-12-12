@@ -30,7 +30,8 @@ internal class DynamicFeedSlots(
         val key = type.takeIf { it.isNotBlank() } ?: "all"
         synchronized(slots) {
             slots[key]?.let { return it.get().view }
-            val all = if (key == "all") null else create("all", null).get()
+            // 横划时相邻分类会提前进入组合，不能覆盖正在显示的全部动态和滚动位置。
+            val all = if (key == "all") null else (slots["all"] ?: create("all", null)).get()
             val slot = create(key, all?.controller)
             if (all != null && canLoadPortal()) {
                 scope.launch { all.view.ensurePortalLoaded(true) }

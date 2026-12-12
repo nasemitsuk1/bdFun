@@ -133,6 +133,7 @@ class MainActivity : BdFunActivity() {
 
     override fun onResume() {
         super.onResume()
+        AppGraph.refreshRemoteSettings()
         // 只在这次进程的第一次前台读取剪贴板：旋转重建、从视频页返回都不再重复弹跳转。
         if (!clipboardChecked) {
             clipboardChecked = true

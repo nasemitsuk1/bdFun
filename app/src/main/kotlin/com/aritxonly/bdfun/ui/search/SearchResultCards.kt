@@ -259,7 +259,8 @@ internal fun SearchVideoCover(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp)
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
         )
-        GridCoverMetrics(if (historyProgress != null) video.copy(duration = 0) else video, reserveMeta = false, scale = 0.85f)
+        // 历史记录只保留自己的观看进度标签，不再画播放量/弹幕数。
+        if (historyProgress == null) GridCoverMetrics(video, reserveMeta = false, scale = 0.85f)
         if (historyProgress != null) {
             Text(
                 text = historyProgress.label,

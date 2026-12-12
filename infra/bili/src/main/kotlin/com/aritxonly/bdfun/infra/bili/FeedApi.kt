@@ -177,6 +177,17 @@ internal suspend fun BiliApiContext.appRecommend(freshIndex: Int): List<VideoIte
 }
 
 /** 设备指纹类请求头：buvid 取本地 cookie，其余字段与 PiliPlus 固定值一致。 */
+internal suspend fun BiliApiContext.portraitBatch(cursor: Long) = withContext(Dispatchers.IO) {
+    val params = mutableMapOf(
+        "build" to "8000300", "mobi_app" to "android", "platform" to "android",
+        "device" to "android", "idx" to cursor.toString(),
+    )
+    signAppParams(params)
+    val data = dataRequest("/x/v2/feed/index/story", params, base = APP,
+        userAgent = BILI_APP_HD_UA, headers = appRecommendHeaders())
+    com.aritxonly.bdfun.infra.bili.mapper.readPortraitBatch(data, cursor)
+}
+
 internal fun BiliApiContext.appRecommendHeaders(): Map<String, String> = mapOf(
     "buvid" to cookieJar.value("buvid3"),
     "fp_local" to APP_RECOMMEND_FP,

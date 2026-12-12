@@ -18,7 +18,11 @@ private val cdnPolicy = CdnPolicy(
 )
 
 fun CdnService.rewrite(url: String, backupUrls: List<String> = emptyList()): String =
-    cdnPolicy.rewrite(this, url, backupUrls)
+    cdnPolicy.rewrite(this, url, backupUrls).also { chosen ->
+        // 自动选出的 UPOS 和手动指定的节点也可能失效，只复用接口给同一音视频轨道的完整地址。
+        val backup = cdnPolicy.alternate(chosen, url, backupUrls)
+        if (backup != null) com.aritxonly.bdfun.core.domain.PlaybackAlternates.register(chosen, backup)
+    }
 fun isMcdnResource(url: String): Boolean = cdnPolicy.isMcdnResource(url)
 
 val CdnServices = listOf(

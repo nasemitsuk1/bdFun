@@ -10,6 +10,7 @@ import com.aritxonly.bdfun.feature.video.presentation.VideoOutput
 internal class PlayerOutputHost(context: Context) : FrameLayout(context) {
 
     private var output: VideoOutput? = null
+    val currentOutput get() = output
     fun bind(create: () -> VideoOutput) {
         if (output != null) return
         val next = create()

@@ -31,8 +31,10 @@ fun BindVideoDetailEffects(
             )
         }
     }
+    val portrait = LocalPortraitMode.current
     BackHandler {
         when {
+            portrait?.detailTab != null -> portrait.detailTab = null
             fullscreen -> fullscreen = false
             else -> actions.leaveVideo()
         }

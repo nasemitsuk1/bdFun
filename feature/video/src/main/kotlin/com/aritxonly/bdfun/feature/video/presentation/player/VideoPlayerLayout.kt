@@ -30,12 +30,13 @@ fun VideoPlayerLayout(
     val positionMs by observed.positionMs
     val durationMs by observed.durationMs
     val bufferedMs by observed.bufferedMs
-    BindRelatedWait(ui, actions.navigation)
+    val story = fullscreen && LocalPortraitMode.current?.active == true && !presentation.pictureInPicture
+    if (!story) BindRelatedWait(ui, actions.navigation)
     Box(
         modifier = modifier
             .background(Color.Black)
             .onGloballyPositioned { ui.danmakuHit.coordinates = it }
-            .then(playerInteractionModifier(playback, ui, fullscreen, ports.page, ports.gestures, onToggleFullscreen)),
+            .then(if (story) Modifier else playerInteractionModifier(playback, ui, fullscreen, ports.page, ports.gestures, onToggleFullscreen)),
     ) {
         PlayerSurface(
             playback, media, presentation, ui, danmakuVisible, btLatencyMs,
@@ -59,19 +60,25 @@ fun VideoPlayerLayout(
         BindPlayerOverlayBackHandling(ui, fullscreen)
 
         val fsActions = ports.fullscreenActions
-        if (!continuing && PlayerEndState(playback, observed, media, presentation, actions.navigation, ui, ports)) return@Box
+        if (story) {
+            val ended by observed.ended
+            LaunchedEffect(ended) { if (ended) playback.seekToAndPlay(0L) }
+        }
+        if (!story && !continuing && PlayerEndState(playback, observed, media, presentation, actions.navigation, ui, ports)) return@Box
 
         PlayerStatusOverlays(ui, fullscreen, ports.picture.playIcon, ports.feedback.buffering)
 
         PlayerZoomResetOverlay(ui, fullscreen)
 
-        PlayerFullscreenOverlay(
-            media, presentation, ui, fsActions, playing, positionMs, durationMs, bufferedMs, ports,
-        )
+        androidx.compose.runtime.CompositionLocalProvider(LocalPortraitActions provides actions) {
+            PlayerFullscreenOverlay(
+                media, presentation, ui, fsActions, playing, positionMs, durationMs, bufferedMs, ports,
+            )
+        }
 
 // 听视频会把视频轨关掉，整屏只剩一块听视频界面，没有能看的画面，锁按钮也没有意义。
         val audioOnly by ui.fsAudioOnly
-        if (!audioOnly) PlayerLockOverlay(ui, fullscreen, ports.page)
+        if (!story && !audioOnly) PlayerLockOverlay(ui, fullscreen, ports.page)
         PlayerScrubOverlay(ui, fullscreen, positionMs, durationMs, bufferedMs, presentation.fullscreenInfo.chapters)
         if (!audioOnly && !presentation.pictureInPicture) {
             PlayerSeekFeedback(ui, fullscreen, durationMs, ports.feedback.seekThumbnail)
@@ -86,7 +93,7 @@ fun VideoPlayerLayout(
 
         ports.inlineMore()
         if (!presentation.pictureInPicture) ports.danmakuOverlays(this, danmakuVisible)
-        FullscreenRecommendations(media, presentation, actions.navigation, ui, ports)
+        if (!story) FullscreenRecommendations(media, presentation, actions.navigation, ui, ports)
     }
 }
 

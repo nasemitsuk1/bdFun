@@ -216,9 +216,9 @@ class Media3PlaybackController(
     private fun dataSource(source: PlaybackSource): androidx.media3.datasource.DataSource.Factory {
         val http = DefaultHttpDataSource.Factory()
             .setTransferListener(transferCounter)
-            .setConnectTimeoutMs(15_000).setReadTimeoutMs(30_000)
+            .setConnectTimeoutMs(5_000).setReadTimeoutMs(10_000)
             .setUserAgent(source.userAgent).setDefaultRequestProperties(source.headers)
-        return PlaybackReplayCache.wrap(appContext, DefaultDataSource.Factory(appContext, http))
+        return PlaybackReplayCache.wrap(appContext, AlternateDataSource.Factory(DefaultDataSource.Factory(appContext, http)))
     }
 
     fun attachVideoOutput(output: Media3VideoHandoffOutput) {
@@ -259,7 +259,12 @@ class Media3PlaybackController(
         dashWatchdogJob?.cancel()
         val revision = sourceRevision
         dashWatchdogJob = recoveryScope.launch {
-            delay(4_000)
+            val watch = DashStartupWatch(transferredBytes)
+            do {
+                delay(2_000)
+                if (released || renderedFirstFrame || dashFallbackDone || revision != sourceRevision) return@launch
+            } while (!watch.expired(transferredBytes, player.playWhenReady && videoHandoff.primaryVideoEnabled,
+                    player.playbackState == Player.STATE_READY))
             val source = lastSource ?: return@launch
             if (released || renderedFirstFrame || dashFallbackDone) return@launch
             if (revision != sourceRevision || source.dash == null) return@launch

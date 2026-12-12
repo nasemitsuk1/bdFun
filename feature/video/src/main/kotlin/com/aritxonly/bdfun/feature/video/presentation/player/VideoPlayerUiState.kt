@@ -23,6 +23,8 @@ class VideoPlayerUiStateHolder(
 
     val showBuffering = mutableStateOf(false)
     val usingFallback = mutableStateOf(false)
+    var compatibilityUrl: String? = null
+    var requestCompatibility: (() -> Unit)? = null
     val usingOriginal = mutableStateOf(false)
     val lastProgressSaveAt = mutableLongStateOf(0L)
     val controlsVisible = mutableStateOf(false)

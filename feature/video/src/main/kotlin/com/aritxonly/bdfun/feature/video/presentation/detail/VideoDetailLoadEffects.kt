@@ -14,11 +14,19 @@ fun LoadInitialVideo(
     controllers: VideoDetailControllers, ui: VideoDetailUiStateHolder,
     ports: VideoDetailLoadPorts,
 ) {
+    val portrait = LocalPortraitMode.current
     val settings = ports.settings
     val readCache = controllers.readCache
     val detailController = controllers.detail
     val selectionController = controllers.selection
     LaunchedEffect(video.bvid, epId, seasonId) {
+        val prepared = portrait?.selected
+        if (prepared?.detail === detailController) {
+            prepared.loading?.join()
+            cacheLoadedVideo(controllers, video)
+            ports.log("VIDEO", "source=portrait-prepared bvid=${video.bvid}")
+            return@LaunchedEffect
+        }
         ui.metaReady.value = false
         // 离线缓存优先：直接从本地视频轨 + 音轨起播，不再请求播放地址。
         val offline = ports.downloads().findPlayable(video.bvid, video.cid)
@@ -59,7 +67,7 @@ fun LoadInitialVideo(
         }
         val loadedSuccessfully = detailController.load(
             video.bvid, defaultQuality, settings.codecPreference, settings.cdnService,
-            resume = { settings.resumePlayback && selectionController.state.value.resumePositionMs <= 0L },
+            resume = { portrait?.active != true && settings.resumePlayback && selectionController.state.value.resumePositionMs <= 0L },
             onPartSelected = { partCid ->
                 // 只带 seasonId 进页面时初始 bvid 为空，详情回来后才把它补进页面标识。
                 selectionController.restoreCid(partCid, video.cid,
@@ -80,17 +88,23 @@ fun LoadInitialVideo(
             seasonId = seasonId,
         )
         if (!loadedSuccessfully) return@LaunchedEffect
-        val loaded = detailController.state.value
-        loaded.detail?.let { d ->
-            if (loaded.related.isNotEmpty() && d.bvid.isNotBlank()) readCache.putRelated(d.bvid, loaded.related)
-            val part = d.forPlaybackPart(video.cid)
-            val selected = selectionController.state.value
-            if (d.bvid.isNotBlank() && selected.bvid == d.bvid && selected.cid == part.cid) {
-                readCache.putVideo(d.bvid, VideoCacheEntry(d, loaded.playInfo, loaded.danmaku, loaded.related, part.cid))
-            }
+        cacheLoadedVideo(controllers, video)
+    }
+}
+
+private fun cacheLoadedVideo(controllers: VideoDetailControllers, video: VideoItem) {
+    val readCache = controllers.readCache
+    val selectionController = controllers.selection
+    val detailController = controllers.detail
+    val loaded = detailController.state.value
+    loaded.detail?.let { d ->
+        if (loaded.related.isNotEmpty() && d.bvid.isNotBlank()) readCache.putRelated(d.bvid, loaded.related)
+        val part = d.forPlaybackPart(video.cid)
+        val selected = selectionController.state.value
+        if (d.bvid.isNotBlank() && selected.bvid == d.bvid && selected.cid == part.cid) {
+            readCache.putVideo(d.bvid, VideoCacheEntry(d, loaded.playInfo, loaded.danmaku, loaded.related, part.cid))
         }
     }
-
 }
 
 @Composable
@@ -100,6 +114,7 @@ fun BindVideoAuthor(
     interactionController: com.aritxonly.bdfun.feature.video.application.VideoInteractionStateHolder,
     ui: VideoDetailUiStateHolder, description: VideoDescriptionStateHolder,
 ) {
+    val prepared = LocalPortraitMode.current?.selected?.metadata === metadataController
     LaunchedEffect(detail?.bvid) {
         val d = detail ?: return@LaunchedEffect
         interactionController.bind(d)
@@ -108,11 +123,13 @@ fun BindVideoAuthor(
 
     // 视频标签（话题/BGM/普通标签），接口与 PiliPlus 的 videoTags 相同。
     LaunchedEffect(detail?.bvid) {
+        if (prepared) return@LaunchedEffect
         detail?.bvid?.takeIf { it.isNotBlank() }?.let { metadataController.loadTags(it) }
     }
 
     // UP 粉丝数 / 投稿数 / 当前关注状态
     LaunchedEffect(detail?.ownerMid) {
+        if (prepared) return@LaunchedEffect
         val mid = detail?.ownerMid ?: 0L
         if (mid <= 0) return@LaunchedEffect
         val relationToken = interactionController.relationToken()
@@ -151,16 +168,21 @@ fun BindVideoPageMetadata(
         }
     }
 
+    val prepared = LocalPortraitMode.current?.selected?.takeIf {
+        it.metadata === metadataController && it.cid == currentCid
+    }
     // 当前同时观看人数
     LaunchedEffect(detail?.aid, currentCid) {
         val d = detail ?: return@LaunchedEffect
         if (d.aid <= 0 || currentCid <= 0) return@LaunchedEffect
+        if (prepared != null) return@LaunchedEffect
         metadataController.loadOnline(d.aid, currentCid)
     }
 
     // 官方字幕轨：切分 P 后重新拉，默认关闭。
     LaunchedEffect(detail?.aid, currentCid) {
         val d = detail ?: return@LaunchedEffect
+        if (prepared != null) return@LaunchedEffect
         if (d.aid > 0 && currentCid > 0) metadataController.loadSubtitles(d.aid, currentCid)
     }
 

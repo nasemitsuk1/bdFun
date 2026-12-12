@@ -9,6 +9,7 @@ data class VideoMediaInput(
     val danmakuCid: Long = 0L,
     /** 可缓存的总集数（多 P / 合集单集）；≤1 时不显示“缓存全部”。 */
     val cacheEpisodeCount: Int = 0,
+    val detail: VideoDetail? = null,
 )
 data class VideoPlayerPresentation(
     val fullscreenInfo: FullscreenPlayerInfo, val fullscreen: Boolean,

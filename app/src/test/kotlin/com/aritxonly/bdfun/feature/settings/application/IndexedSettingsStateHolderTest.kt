@@ -1,12 +1,40 @@
 package com.aritxonly.bdfun.feature.settings.application
 
 import com.aritxonly.bdfun.core.domain.SettingsIndex
+import com.aritxonly.bdfun.core.domain.rollout.SettingExposure
+import com.aritxonly.bdfun.core.domain.rollout.SettingsExposure
 import com.aritxonly.bdfun.core.model.settings.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.*
 import org.junit.Test
 
 class IndexedSettingsStateHolderTest {
+    @Test fun cloudHidesSettingsFromSearchAndBlocksStaleWritesWithoutClearingSavedChoices() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val prefs = MemorySettingsPreferences(mutableMapOf("design_style" to 3))
+            val repository = SettingsStateHolder.create(prefs, TestHistoryCodec, scope)
+            val setting = Setting("design_style", "dropdown", "设计风格", null, SettingValue.Number(1),
+                (1..3).map { SettingOption("风格 $it", SettingValue.Number(it)) }, cloudManaged = true)
+            val index = SettingsIndex(listOf(SettingsCategory("外观", "settings/appearance", null,
+                listOf(SettingsGroup("主题", listOf(setting))))))
+            val cloud = MutableStateFlow(SettingsExposure())
+            val controller = IndexedSettingsStateHolder(index, repository, repository.state, scope, cloud = cloud)
+            controller.search("设计风格")
+            assertTrue(controller.state.value.hits.isEmpty())
+            assertTrue(controller.update("design_style", SettingValue.Number(2)) is SettingUpdate.Rejected)
+            assertEquals(3, repository.designStyle)
+
+            cloud.value = SettingsExposure(mapOf("design_style" to SettingExposure(visible = true)))
+            assertEquals(listOf(setting), controller.state.value.hits.map { it.setting })
+            assertEquals(SettingUpdate.Updated, controller.update("design_style", SettingValue.Number(2)))
+            cloud.value = SettingsExposure()
+            assertTrue(controller.state.value.hits.isEmpty())
+            assertEquals(2, repository.designStyle)
+        } finally { scope.cancel() }
+    }
+
     @Test fun backgroundAndPageExitPreferencesAreIndependent() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {

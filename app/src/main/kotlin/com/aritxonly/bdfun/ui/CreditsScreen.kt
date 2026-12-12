@@ -39,6 +39,7 @@ private val CreditProjects = listOf(
     CreditProject("Guiyuan", "https://github.com/CHS-Haple/Guiyuan"),
     CreditProject("BiliPai", "https://github.com/jay3-yy/BiliPai"),
     CreditProject("bilibili-API-collect", "https://github.com/SocialSisterYi/bilibili-API-collect"),
+    CreditProject("BilibiliSponsorBlock", "https://github.com/BilibiliSponsorBlock/plugin"),
     CreditProject("AndroidX / Jetpack Compose", "https://github.com/androidx/androidx"),
     CreditProject("Media3 / ExoPlayer", "https://github.com/androidx/media"),
     CreditProject("OkHttp", "https://github.com/square/okhttp"),

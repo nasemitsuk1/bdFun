@@ -14,6 +14,7 @@ data class Setting(
     val visibleWhen: String? = null,
     val inverted: Boolean = false,
     val valueType: String? = null,
+    val cloudManaged: Boolean = false,
 )
 data class SettingOption(val title: String, val value: SettingValue)
 data class SettingsSearchHit(val category: SettingsCategory, val group: SettingsGroup, val setting: Setting)

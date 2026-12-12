@@ -13,7 +13,11 @@ fun BindVideoFullscreenState(ui: VideoDetailUiStateHolder, publish: (Boolean) ->
     var coinSheet by ui.coinSheet
     var favSheet by ui.favSheet
     // 独占全屏状态共享给 Activity；横屏分栏保留 tab / 回复栏。
-    LaunchedEffect(fullscreen) { publish(fullscreen) }
+    val portrait = LocalPortraitMode.current
+    LaunchedEffect(fullscreen) {
+        if (!fullscreen) portrait?.active = false
+        publish(fullscreen)
+    }
     // 独占全屏时收回投币 / 收藏弹层。
     LaunchedEffect(fullscreen) {
         if (fullscreen) {
@@ -27,6 +31,7 @@ fun BindVideoFullscreenState(ui: VideoDetailUiStateHolder, publish: (Boolean) ->
     // 横屏宽度会把直板机也判成分栏；用不随旋转交换的最小宽度区分紧凑设备。
     val smallestWidthDp = configuration.smallestScreenWidthDp
     LaunchedEffect(landscape, smallestWidthDp) {
+        if (portrait?.active == true) return@LaunchedEffect
         com.aritxonly.bdfun.core.domain.fullscreenAfterVideoRotation(
             landscape, smallestWidthDp, autoRotate,
         )?.let { fullscreen = it }

@@ -21,8 +21,9 @@ fun VideoPlayerEntry(
             ports.defaultSpeed(), ports.autoPlayNext(), ports.loopMode(), presentation.fullscreen, halfMoreOpen,
         )
     }
-    val playback = remember {
-        ports.createPlayback()
+    val slot = LocalPortraitSlot.current
+    val playback = remember(slot) {
+        slot?.player ?: ports.createPlayback()
     }
     // 评论区时间点需要页面级的 seek 端口；播放器组合/释放时同步登记与清理。
     val latestPresentation by androidx.compose.runtime.rememberUpdatedState(presentation)
@@ -38,17 +39,19 @@ fun VideoPlayerEntry(
     BindPlayerInitialEffects(playback, media, ui, ports.engine)
     val tracking = remember { ports.tracking() }
     val sponsor = rememberPlayerSponsor(media.bvid, presentation.fullscreenInfo.currentCid, tracking, observed, ports.sponsorSkipMode)
-    BindPlayerPresentationSetup(media, presentation, ui, ports.engine, observed.portraitVideo.value)
+    val story = LocalPortraitMode.current?.active == true
+    BindPlayerPresentationSetup(media, presentation, ui, ports.engine, story || observed.portraitVideo.value)
     val latencyMs = ports.bluetoothLatency()
-    val continuing = BindPlayerContinuation(playback, presentation.fullscreenInfo, actions.transport.onPageSelected, ui,
+    val continuing = !story && BindPlayerContinuation(playback, presentation.fullscreenInfo, actions.transport.onPageSelected, ui,
         ports.engine.page, ports.queue, ports.engine.diagnostics.toast)
     BindPlayerEngineEffects(playback, observed, media, presentation, actions, ui, tracking, ports.engine)
     val audioOnly by ui.fsAudioOnly
-    val danmakuVisible = !audioOnly && ports.danmakuOn() && media.danmaku.isNotEmpty()
+    val sheetOpen = story && (LocalPortraitMode.current?.detailTab != null || LocalPortraitSheetHeight.current > 0f)
+    val danmakuVisible = !sheetOpen && !audioOnly && ports.danmakuOn() && media.danmaku.isNotEmpty()
     val playing by observed.playing
     BindPlayerHotDanmaku(playback, danmakuVisible, ui)
     BindPlayerDanmakuClock(playback, playing, danmakuVisible, ui, media.danmakuCid)
-    BindPlayerSystemBars(presentation.fullscreen, presentation.immersiveStatusBar, ui, observed.portraitVideo.value)
+    BindPlayerSystemBars(presentation.fullscreen, presentation.immersiveStatusBar, ui, story || observed.portraitVideo.value)
     val outputTarget by playback.videoOutputTarget.collectAsState()
     BindPlayerWindowBrightness(media.bvid)
     BindPlayerHdrWindow(outputTarget?.mode ?: PlaybackVideoOutputMode.Standard)

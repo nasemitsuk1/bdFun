@@ -34,16 +34,23 @@ internal fun IndexedSettingComponent(entry: Setting, value: SettingValue?, runti
 private fun IndexedDropdown(entry: Setting, value: SettingValue, runtime: SettingsPageRuntime,
     controller: IndexedSettingsStateHolder) {
     val ui = remember(entry.prefName) { SettingsAppearancePresentationStateHolder() }
-    LaunchedEffect(value) { ui.pendingDark = null }
+    LaunchedEffect(value, entry.options) { ui.pendingDark = null }
     val description = if (entry.prefName == "decoder_mode") when ((value as? SettingValue.Number)?.value) {
         1 -> "优先硬件解码，失败时自动回退"
         2 -> "只使用软件解码，兼容性优先"
         3 -> "只使用硬件解码，失败时不回退"
         else -> "自动选择，优先硬件解码"
     } else entry.subtitle.orEmpty()
+    val original = controller.index.settings.getValue(entry.prefName)
+    val filtered = entry.options != original.options
+    val selected = ui.pendingDark ?: indexedOptionIndex(entry, value, fallback = if (filtered) -1 else 0)
+    val closedValue = if (selected == -1) {
+        original.options.getOrNull(indexedOptionIndex(original, value, fallback = -1))?.title
+    } else null
     TeakSettingsDropdownRow(title = entry.title, description = description,
         options = entry.options.map { it.title },
-        selected = ui.pendingDark ?: indexedOptionIndex(entry, value),
+        selected = selected,
+        closedValue = closedValue,
         onSelected = { index ->
             if (entry.prefName in setOf("dark_mode", "color_style")) {
                 ui.pendingDark = index

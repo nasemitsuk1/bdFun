@@ -1,6 +1,9 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.icons.ResourceGlyph
+
+import com.aritxonly.teakui.icons.AppGlyph
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ExpandMore
 
 import com.aritxonly.bdfun.design.PlayGlyph
 import com.aritxonly.bdfun.design.PauseGlyph
@@ -174,8 +177,17 @@ private fun BoxScope.InlineChromeTransport(state: InlineChromeState, actions: In
             maxLines = 1,
         )
         Spacer(Modifier.width(7.dp))
-        CompactIconButton(onClick = actions.onFullscreen, size = 29.dp) {
-            ResourceGlyph(res = appearance.fullscreenIcon, tint = Color.White, size = 17.dp)
+        if (state.portraitVideo) LocalPortraitMode.current?.let { mode ->
+            PortraitModeButton(toDetail = false) {
+                mode.detailTab = null
+                mode.active = true
+                actions.onFullscreen()
+            }
+            Spacer(Modifier.width(5.dp))
+        }
+        val portraitMode = LocalPortraitMode.current
+        CompactIconButton(onClick = { portraitMode?.detailTab = null; actions.onFullscreen() }, size = 29.dp) {
+            AppGlyph(MiuixIcons.Regular.ExpandMore, Color.White, size = 20.dp, contentDescription = "全屏")
         }
     }
 }

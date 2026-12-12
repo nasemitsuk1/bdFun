@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,9 +31,10 @@ internal fun VideoCollectionHeader(title: String, count: Int, currentIndex: Int,
         Text("合集 · $title", color = colors.onBackground, fontSize = 13.sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(6.dp))
+        CollectionPulse(colors.onBackgroundVariant)
+        Spacer(Modifier.width(4.dp))
         Text("${currentIndex + 1}/$count", color = colors.onBackgroundVariant, fontSize = 11.sp,
-            maxLines = 1, softWrap = false, textAlign = androidx.compose.ui.text.style.TextAlign.End,
-            modifier = Modifier.widthIn(min = 52.dp))
+            maxLines = 1, softWrap = false, textAlign = androidx.compose.ui.text.style.TextAlign.End)
         Spacer(Modifier.width(4.dp))
         AppGlyph(teakIcons.ChevronForward, colors.onBackgroundVariant, size = 17.dp)
     }

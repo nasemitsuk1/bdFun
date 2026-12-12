@@ -22,6 +22,63 @@ import org.robolectric.annotation.SQLiteMode
 // 缓存请求测试不依赖 SQLite 原生实现，避免 Windows 非 ASCII 临时路径导致本地库崩溃。
 @SQLiteMode(SQLiteMode.Mode.LEGACY)
 class PlaybackReplayCacheTest {
+    @Test fun connectionFailureKeepsRangeAndReusesBackupForNextSegment() {
+        val urls = mutableListOf<String>()
+        val original = "https://primary.invalid/stream"
+        val backup = "https://backup.invalid/track?token=a%2Fb"
+        com.aritxonly.bdfun.core.domain.PlaybackAlternates.register(original, backup)
+        val factory = AlternateDataSource.Factory {
+            val source = ByteArrayDataSource(ByteArray(32) { it.toByte() })
+            object : DataSource by source {
+                override fun open(dataSpec: DataSpec): Long {
+                    urls.add(dataSpec.uri.toString())
+                    if (urls.last() == original) {
+                        throw androidx.media3.datasource.HttpDataSource.HttpDataSourceException.createForIOException(
+                            java.net.ConnectException(), dataSpec,
+                            androidx.media3.datasource.HttpDataSource.HttpDataSourceException.TYPE_OPEN)
+                    }
+                    return source.open(dataSpec)
+                }
+            }
+        }
+        val range = DataSpec.Builder().setUri(original).setPosition(8).setLength(2).build()
+        repeat(2) { assertArrayEquals(byteArrayOf(8, 9), factory.read(range)) }
+        assertEquals(listOf(original, backup, backup), urls)
+    }
+
+    @Test fun interruptedReadResumesAtFirstUndeliveredByte() {
+        val original = "https://primary.invalid/partial"
+        val backup = "https://backup.invalid/track?ticket=a%2Fb"
+        com.aritxonly.bdfun.core.domain.PlaybackAlternates.register(original, backup)
+        val ranges = mutableListOf<Pair<Long, Long>>()
+        val factory = AlternateDataSource.Factory {
+            val source = ByteArrayDataSource(ByteArray(32) { it.toByte() })
+            object : DataSource by source {
+                lateinit var spec: DataSpec
+                var started = false
+
+                override fun open(dataSpec: DataSpec): Long {
+                    spec = dataSpec
+                    ranges.add(spec.position to spec.length)
+                    return source.open(spec)
+                }
+
+                override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                    if (started && spec.uri.toString() == original) {
+                        throw androidx.media3.datasource.HttpDataSource.HttpDataSourceException.createForIOException(
+                            java.net.SocketTimeoutException(), spec,
+                            androidx.media3.datasource.HttpDataSource.HttpDataSourceException.TYPE_READ)
+                    }
+                    started = true
+                    return source.read(buffer, offset, minOf(2, length))
+                }
+            }
+        }
+        val range = DataSpec.Builder().setUri(original).setPosition(8).setLength(5).build()
+        assertArrayEquals(byteArrayOf(8, 9, 10, 11, 12), factory.read(range))
+        assertEquals(listOf(8L to 5L, 10L to 3L), ranges)
+    }
+
     @Test fun replayAndSeekReadBufferedBytesWithoutOpeningTheUpstream() {
         val payload = ByteArray(64) { it.toByte() }
         var upstreamOpens = 0

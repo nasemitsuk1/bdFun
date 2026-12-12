@@ -1,16 +1,19 @@
 package com.aritxonly.bdfun.feature.settings.presentation
 
 import com.aritxonly.bdfun.core.domain.SettingsRepository
+import com.aritxonly.bdfun.core.domain.rollout.SettingsExposure
 import com.aritxonly.bdfun.feature.settings.application.SettingsStateHolder
 import com.aritxonly.teakui.chrome.TeakMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.StateFlow
 
 /** 逐字段 Compose 投影，只持有应用层控制器；Android 存储在启动层创建。
  * 每个契约字段显式投影，新增字段漏接时让编译器报错，不能回退成不参与观察的直接委托。
  */
 open class SettingsBindings internal constructor(
     private val scope: CoroutineScope, private val controller: SettingsStateHolder,
+    internal val settingsExposure: StateFlow<SettingsExposure>? = null,
 ) : SettingsRepository, AutoCloseable {
     val repository: SettingsRepository get() = controller
     override val appearance: com.aritxonly.bdfun.core.domain.AppearanceSettings get() = this

@@ -29,7 +29,9 @@ fun BindPlayerObserver(
     var controlsVisible by ui.controlsVisible
     val latestInfo by rememberUpdatedState(info)
     val latestQuality by rememberUpdatedState(quality)
-    DisposableEffect(Unit) {
+    val slot = LocalPortraitSlot.current
+    DisposableEffect(playback) {
+        slot?.attach()
         val listener = object : PlaybackController.Listener {
             override fun onRenderedFirstFrame() {
                 ui.renderedMediaKey.value = ui.preparedMediaKey.value
@@ -83,8 +85,9 @@ fun BindPlayerObserver(
                 exit.adopt(playback)
             } else {
                 exit.cancelHandOff()
-                playback.release()
+                if (slot == null) playback.release()
             }
+            slot?.detach(handOff)
         }
     }
 
@@ -110,12 +113,20 @@ private fun handlePlayerError(
         toast("网络连接中断，请检查网络后重试")
         return
     }
-    when (selectPlaybackRecovery(latestQuality, latestInfo, usingOriginal, usingFallback)) {
+    // 原始音视频地址与当前地址相同时，重复 prepare 会被去重，直接进入兼容流恢复。
+    val sameSource = com.aritxonly.bdfun.core.domain.resolvePlaybackSourceUrls(
+        latestQuality, latestInfo, true, false,
+    ) == com.aritxonly.bdfun.core.domain.resolvePlaybackSourceUrls(latestQuality, latestInfo, false, false)
+    when (selectPlaybackRecovery(latestQuality, latestInfo, usingOriginal || sameSource, usingFallback)) {
         PlaybackRecoveryAction.RetryOriginal -> usingOriginal = true
         PlaybackRecoveryAction.RetryFallback -> {
             usingFallback = true
             toast("当前清晰度播放失败，已切换到兼容画质")
         }
-        PlaybackRecoveryAction.Fail -> toast("播放失败，请尝试切换清晰度")
+        PlaybackRecoveryAction.Fail -> {
+            val request = ui.requestCompatibility
+            if (!usingFallback && latestInfo?.qualities?.isNotEmpty() == true && request != null) request()
+            else toast("播放失败，请尝试切换清晰度")
+        }
     }
 }

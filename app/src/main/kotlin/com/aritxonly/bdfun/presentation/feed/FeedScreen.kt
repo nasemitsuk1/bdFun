@@ -1,7 +1,6 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.presentation.common.PageClickSpec
-import com.aritxonly.bdfun.ui.ReconcileVideoPager as ReconcilePager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
@@ -63,14 +62,14 @@ fun FeedScreen(
     if (tabs.isEmpty()) return
     val initialIndex = tabs.indexOfFirst { it.key == initialTab }.coerceAtLeast(0)
     val pager = rememberPagerState(initialPage = initialIndex, pageCount = { tabs.size })
-    val currentKey = tabs.getOrNull(pager.currentPage)?.key ?: tabs.first().key
+    // 横划途中 currentPage 会在半程切换；锁手势只由已落定的分类决定。
+    val currentKey = tabs.getOrNull(pager.settledPage)?.key ?: tabs.first().key
     val upFocus = AppGraph.dynamicFeedStateFor(currentKey).filterMid != null
     FeedPagerSync(pager, tabs, initialTab, tabClickTick, loggedIn, onTabChange, onTabPositionChange)
-    ReconcilePager(pager)
     HorizontalPager(
         state = pager,
         modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = 0,
+        beyondViewportPageCount = 1,
         // UP 模式下横向滑动归头像栏（切上一个/下一个 UP），不再切顶部分类。
         userScrollEnabled = !upFocus,
         overscrollEffect = null,
@@ -87,7 +86,7 @@ fun FeedScreen(
                 onOpenFeed = onOpenFeed,
                 refreshTick = refreshTick,
                 onUpProgress = onUpProgress,
-                active = visibleInShell && pager.settledPage == page && !pager.isScrollInProgress,
+                active = visibleInShell && pager.settledPage == page,
             )
         }
     }
@@ -116,7 +115,10 @@ private fun FeedPagerSync(
         }
         // 切顶部分类时菜单挂在主壳上，不会跟着列表离开，先收掉。
         leaving?.let { AppGraph.dynamicFeedStateFor(it).dismissMenu() }
-        if (pager.currentPage != target || pager.currentPageOffsetFraction != 0f) {
+        // 落页写回 shell 后，用户可能已开始下一次横划；目标已落在该页时
+        // 不因拖动偏移再启动动画，避免打断新的手势。
+        if (pager.settledPage != target ||
+            (!pager.isScrollInProgress && pager.currentPageOffsetFraction != 0f)) {
             programmatic = true
             try {
                 pager.animateScrollToPage(
@@ -167,7 +169,7 @@ private fun FeedTabPage(
     val emotes = LocalRichTextDependencies.current.emotes
     LaunchedEffect(Unit) { emotes.ensure() }
     val showRefresh = remember(state) { mutableStateOf(false) }
-    FeedRefreshEffect(state, loggedIn, refreshTick, showRefresh)
+    FeedRefreshEffect(state, loggedIn, refreshTick, active, showRefresh)
     val statusTop = rememberStatusBarTop()
     FeedPaginationEffects(state, loggedIn, active)
     // 省略号/长按共用一份页面级菜单锚点；宿主挂在主壳采样树外的 MainFeedChrome。

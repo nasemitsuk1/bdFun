@@ -32,6 +32,17 @@ internal val VideoTabRowHeight = 52.dp
 private val VideoTabLabels = listOf("简介", "评论")
 
 @Composable
+fun VideoDetailTabs(
+    labels: List<String>, selected: Int, onSelect: (Int) -> Unit, itemWidth: androidx.compose.ui.unit.Dp = 80.dp,
+) {
+    TeakPagerTabs(
+        options = labels, selected = selected, onSelect = onSelect, itemWidth = itemWidth,
+        indicatorStyle = TeakTabIndicatorStyle.NeutralPill,
+        flatBackgroundColor = com.aritxonly.teakui.theme.LocalTeakContentColors.current.groupedBackground,
+    )
+}
+
+@Composable
 fun androidx.compose.foundation.layout.BoxScope.VideoPageTabs(
     layout: VideoActivityLayout, playerBottomPx: () -> Float,
     pager: androidx.compose.foundation.pager.PagerState, onSelect: (Int) -> Unit,
@@ -102,9 +113,7 @@ fun androidx.compose.foundation.layout.BoxScope.VideoPageTabs(
             VideoDanmakuActions(splitPanes, danmakuOn, onOpenInput, onToggleDanmaku)
         }
     }
-    Box(tabsModifier) {
-        TeakOverlayTopBarMaterial(scrollProgress = pageScroll.materialProgress) { tabsRow() }
-    }
+    Box(tabsModifier) { tabsRow() }
 }
 
 @Composable

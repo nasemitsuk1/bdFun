@@ -7,7 +7,7 @@ import coil.compose.AsyncImage
 import com.aritxonly.bdfun.BrandPink
 
 internal fun inlinePlayerAppearance() = InlinePlayerAppearance(
-    TeakIcon.PlayerPlay, TeakIcon.Fullscreen, BrandPink, TeakIcon.PlayerNext,
+    TeakIcon.PlayerPlay, BrandPink, TeakIcon.PlayerNext,
 )
 
 @Composable

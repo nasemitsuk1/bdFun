@@ -8,9 +8,14 @@ import com.aritxonly.bdfun.core.domain.SentHistoryRepository
 import com.aritxonly.bdfun.feature.video.application.VideoStateFactory
 import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
 
+internal class PortraitDependencies(
+    val preloader: com.aritxonly.bdfun.di.PortraitPreloader,
+)
+
 /** 原生接缝由app组装，页面只使用当前显式依赖；延迟读取保持原初始化时机。 */
 internal class VideoPageDependencies(
     val controllers: VideoStateFactory,
+    val portrait: PortraitDependencies,
     val progress: PlaybackProgressRepository,
     private val downloadsProvider: () -> DownloadQueueStateHolder,
     private val sentHistoryProvider: () -> SentHistoryRepository,

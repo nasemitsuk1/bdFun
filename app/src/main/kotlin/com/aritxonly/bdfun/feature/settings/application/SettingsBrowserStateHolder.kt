@@ -53,8 +53,11 @@ internal fun settingsVisible(setting: Setting, values: Map<String, SettingValue>
         else com.aritxonly.bdfun.core.domain.SettingsVisibility.matches(condition, values)
     }
 
-internal fun visibleSettingsIndex(index: SettingsIndex, values: Map<String, SettingValue>, loggedIn: Boolean, debug: Boolean, extensions: Set<String> = emptySet()) =
-    index.categories.mapNotNull { category ->
+internal fun visibleSettingsIndex(
+    index: SettingsIndex, values: Map<String, SettingValue>, loggedIn: Boolean, debug: Boolean,
+    extensions: Set<String> = emptySet(),
+    exposure: com.aritxonly.bdfun.core.domain.rollout.SettingsExposure = com.aritxonly.bdfun.core.domain.rollout.SettingsExposure(),
+) = exposure.project(index.categories).mapNotNull { category ->
         val groups = category.groups.mapNotNull { group ->
             group.settings.filter { settingsVisible(it, values, loggedIn, debug, extensions) }.takeIf { it.isNotEmpty() }
                 ?.let { group.copy(settings = it) }
@@ -63,8 +66,8 @@ internal fun visibleSettingsIndex(index: SettingsIndex, values: Map<String, Sett
     }
 
 /** 旧倍速dropdown按0.01容差定位，不能因JSON接入改成浮点完全相等。 */
-internal fun indexedOptionIndex(setting: Setting, value: SettingValue): Int = setting.options.indexOfFirst { option ->
+internal fun indexedOptionIndex(setting: Setting, value: SettingValue, fallback: Int = 0): Int = setting.options.indexOfFirst { option ->
     val candidate = option.value
     if (candidate is SettingValue.Decimal && value is SettingValue.Decimal) kotlin.math.abs(candidate.value - value.value) < .01f
     else candidate == value
-}.coerceAtLeast(0)
+}.let { if (it < 0) fallback else it }

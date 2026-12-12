@@ -70,6 +70,25 @@ class FeedStateTest {
         catch (failure: Exception) { Outcome.Failure(AppError.Unknown(failure.message.orEmpty())) }
     }
 
+    @Test fun composingNeighborTabsKeepsTheOriginalFeedAndScrollState() = runBlocking {
+        val source = Source()
+        val slots = com.aritxonly.bdfun.di.DynamicFeedSlots(
+            source, { com.aritxonly.bdfun.core.application.SessionIdentity(7L, 1L) }, { false }, this,
+        )
+        try {
+            val all = slots.stateFor("all")
+            all.ensureLoaded(true)
+            val video = slots.stateFor("video")
+            slots.stateFor("pgc")
+            assertSame(all, slots.stateFor("all"))
+            assertSame(video, slots.stateFor("video"))
+            assertNotSame(all, video)
+            assertEquals(1, source.requests.size)
+        } finally {
+            slots.close()
+        }
+    }
+
     @Test fun upRequestUsesHostMidAndNoCategoryOrFixedPage() {
         val params = dynamicFeedParams("up", "next", 42)
         assertEquals("42", params["host_mid"])

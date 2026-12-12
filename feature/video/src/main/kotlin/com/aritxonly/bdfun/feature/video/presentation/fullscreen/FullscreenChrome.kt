@@ -3,6 +3,7 @@ package com.aritxonly.bdfun.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -47,6 +48,8 @@ fun FullscreenPlayerChrome(
         return
     }
 
+    val mode = LocalPortraitMode.current
+    val sheetOpen = mode?.active == true && (mode.detailTab != null || LocalPortraitSheetHeight.current > 0f)
     val ui = rememberFullscreenPanelState(panel, onPanelHidden)
     val lastPanel by ui.lastPanel
     val panelVisible = lastPanel != FullscreenPanel.None
@@ -56,7 +59,8 @@ fun FullscreenPlayerChrome(
     val panelOpacity = { if (panelVisible) ui.shade.value.y else 0f }
     Box(
         modifier = modifier.fillMaxSize().fullscreenPlayerShade(
-            portrait, lastPanel, controlsOpacity, panelOpacity,
+            portrait, lastPanel, { if (sheetOpen) 0f else controlsOpacity() },
+            { if (sheetOpen) 0f else panelOpacity() },
         ),
     ) {
         Box(
@@ -64,6 +68,19 @@ fun FullscreenPlayerChrome(
                 .fillMaxSize()
                 .graphicsLayer { alpha = controlsOpacity() },
         ) {
+            if (mode != null && mode.active) {
+                val visibility = androidx.compose.animation.core.animateFloatAsState(
+                    if (!sheetOpen && panel == FullscreenPanel.None) 1f else 0f,
+                    tween(160), label = "portraitControls",
+                )
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = visibility.value }) {
+                    PortraitChrome(info, playback, actions, onPanelChanged, scrub, appearance, slots, mode)
+                }
+                if (mode.detailTab != null) {
+                    Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) { mode.detailTab = null })
+                }
+                return@Box
+            }
             FullscreenChromeStatus(appearance, portrait, slots.deviceStatus)
             FullscreenHeader(info, actions, onPanelChanged, appearance, portrait, playback.danmakuEnabled)
             FullscreenAuthor(info, actions, appearance, slots, portrait)

@@ -27,6 +27,7 @@ internal fun rememberPlayerRenderPorts(
     val fullscreenChrome = rememberFullscreenChromeAssembly()
     val fsActions = VideoFullscreenActionBindings(
         context, playback, presentation.fullscreenInfo, actions, ui, page,
+        onCast = rememberCastRequest(media, presentation.fullscreenInfo.currentCid, ui),
         dolbyVision = {
             playback.videoOutputTarget.value?.mode == com.aritxonly.bdfun.core.application.PlaybackVideoOutputMode.DolbyVision
         },

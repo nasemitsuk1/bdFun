@@ -138,7 +138,7 @@ private fun androidx.compose.foundation.layout.RowScope.FullscreenTrailingAction
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.FullscreenSendDanmakuAction(onSend: () -> Unit, portrait: Boolean) {
+internal fun androidx.compose.foundation.layout.RowScope.FullscreenSendDanmakuAction(onSend: () -> Unit, portrait: Boolean) {
             Box(
                 modifier = Modifier
                     .weight(1f)

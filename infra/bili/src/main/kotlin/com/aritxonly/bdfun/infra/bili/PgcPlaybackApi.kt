@@ -56,6 +56,7 @@ internal suspend fun BiliApiContext.pgcPlayInfo(
     durationSec: Int = detail.duration,
     codecPreference: String = "auto",
     cdnService: String = "base",
+    requireFallback: Boolean = false,
 ): PlayInfo = withContext(Dispatchers.IO) {
     val params = mapOf(
         "ep_id" to detail.epId.toString(),
@@ -67,10 +68,21 @@ internal suspend fun BiliApiContext.pgcPlayInfo(
         "fourk" to "1",
     )
     val parsed = parsePlayInfo(pgcStreamResult(params), preferredQuality, detail, durationSec, codecPreference, cdnService)
-    if (parsed.fallbackUrl != null) return@withContext parsed
+    if (parsed.fallbackUrl != null || (!requireFallback && parsed.qualities.isNotEmpty())) return@withContext parsed
+    val fallback = pgcProgressiveFallback(detail, cid, preferredQuality, parsed.qualities.isNotEmpty())
+    if (fallback.isNotBlank()) parsed.copy(fallbackUrl = fallback) else parsed
+}
+
+internal suspend fun BiliApiContext.pgcProgressiveFallback(
+    detail: VideoDetail, cid: Long, preferredQuality: Int, tryProgressive: Boolean = true,
+): String = withContext(Dispatchers.IO) {
+    val params = mapOf(
+        "ep_id" to detail.epId.toString(), "cid" to cid.toString(), "avid" to detail.aid.toString(),
+        "qn" to "127", "fnval" to "4048", "fnver" to "0", "fourk" to "1",
+    )
     // DASH 解析失败时用同一 PGC 接口退回渐进式；不能拿 bvid 走普通视频接口，番剧会 404/低清。
     var fallbackUrl = ""
-    if (parsed.qualities.isNotEmpty()) {
+    if (tryProgressive) {
         for (qn in listOf("80", "64", "32")) {
             val result = cancellableCatching {
                 pgcStreamResult(params + mapOf("qn" to qn, "fnval" to "1"))
@@ -82,10 +94,9 @@ internal suspend fun BiliApiContext.pgcPlayInfo(
             }
         }
     }
-    if (fallbackUrl.isNotBlank()) return@withContext parsed.copy(fallbackUrl = fallbackUrl)
+    if (fallbackUrl.isNotBlank()) return@withContext fallbackUrl
     // 仍未拿到 durl 时再试 TV 端：投屏只能吃单文件渐进流，缺了它番剧会投成无声画面。
-    val castUrl = tvCastUrl(detail, cid, preferredQuality)
-    if (castUrl.isNotBlank()) parsed.copy(fallbackUrl = castUrl) else parsed
+    tvCastUrl(detail, cid, preferredQuality)
 }
 
 private suspend fun BiliApiContext.pgcStreamResult(params: Map<String, String>): JSONObject {

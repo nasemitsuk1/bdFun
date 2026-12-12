@@ -23,7 +23,7 @@ fun assembleVideoPlayer(content: VideoPlayerContent, flags: VideoPlayerFlags): V
     val video = content.video
     val media = VideoMediaInput(content.selection.bvid, content.playInfo, content.quality, content.selection.autoQuality,
         detail?.cover ?: video.cover, detail?.title ?: video.title, detail?.ownerName ?: video.ownerName, content.danmaku,
-        danmakuCid = content.danmakuCid,
+        danmakuCid = content.danmakuCid, detail = detail,
         // 多 P 按分 P 数；番剧 / UGC 合集按单集数。
         cacheEpisodeCount = detail?.let { if (it.pages.size > 1) it.pages.size else it.episodes.size } ?: 0)
     return VideoPlayerAssembly(media, VideoPlayerPresentation(
@@ -47,9 +47,15 @@ private fun fullscreenPlayerInfo(content: VideoPlayerContent): FullscreenPlayerI
             onlineText = metadata.onlineText,
             onlineCount = metadata.onlineCount,
             cover = detail?.cover ?: video.cover,
+            seasonTitle = detail?.seasonTitle.orEmpty(),
+            views = detail?.play ?: video.play,
+            pubdate = detail?.pubdate ?: video.pubdate,
+            danmakuCount = detail?.danmaku ?: video.danmaku,
             authorSummary = videoAuthorSummary(metadata.followers, metadata.videos, detail),
         ),
         interaction = FullscreenInteractionInfo(
+            coins = state.coinCount,
+            coined = state.coined,
             followed = state.followed,
             liked = state.liked,
             likeCount = state.likeCount,

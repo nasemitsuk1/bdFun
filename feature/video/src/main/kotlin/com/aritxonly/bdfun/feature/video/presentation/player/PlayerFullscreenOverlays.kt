@@ -67,7 +67,16 @@ internal fun PlayerFullscreenOverlay(
         if (!fullscreen || pictureInPicture || fsAudioOnly) ui.fsPanelTransitionVisible.value = false
         else if (fsPanel != FullscreenPanel.None) ui.fsPanelTransitionVisible.value = true
     }
-    val chromeVisible = controlsVisible || fsAudioOnly
+    val mode = LocalPortraitMode.current
+    val story = mode?.active == true
+    if (story) {
+        val blocked = fsPanel != FullscreenPanel.None || fsInputOpen || fsScrubbing || fsAudioOnly
+        androidx.compose.runtime.SideEffect {
+            mode.blocked = blocked
+            mode.bufferReady = bufferedMs - positionMs >= 2200L || (durationMs > 0 && bufferedMs >= durationMs - 250L)
+        }
+    }
+    val chromeVisible = story || controlsVisible || fsAudioOnly
     val controlsAlpha = if (chromeVisible && !pictureInPicture) 1f else 0f
     if (fullscreen && !pictureInPicture) {
         val chrome = ports.fullscreenVisuals()
@@ -81,7 +90,7 @@ internal fun PlayerFullscreenOverlay(
         }
         FullscreenPlayerChrome(
             info = fullscreenInfo,
-            playback = fullscreenPlaybackProjection(media, ui, playing, positionMs, durationMs, bufferedMs, chrome, qualities),
+            playback = fullscreenPlaybackProjection(media, ui, playing, positionMs, durationMs, bufferedMs, chrome, qualities, story),
             actions = fsActions,
             panel = fsPanel,
             onPanelChanged = { fsPanel = it },
@@ -131,7 +140,7 @@ private fun PlayerChapterProgressOverlay(
     } else EnterTransition.None
     Box(Modifier.fillMaxSize().zIndex(if (panelExiting) 9f else 12f).clipToBounds()) {
         AnimatedVisibility(visible, modifier = Modifier.align(Alignment.BottomCenter), enter = enter, exit = ExitTransition.None) {
-            AlwaysVisibleChapterProgress(info.chapters, positionMs, durationMs, portrait, Modifier, onSelect)
+            AlwaysVisibleChapterProgress(info.chapters, positionMs, durationMs, Modifier, onSelect)
         }
     }
 }
@@ -140,12 +149,12 @@ private fun fullscreenPlaybackProjection(
     media: VideoMediaInput, ui: VideoPlayerUiStateHolder,
     playing: Boolean, positionMs: Long, durationMs: Long, bufferedMs: Long,
     settings: PlayerFullscreenVisuals,
-    qualityMenu: List<PlaybackQualityOption>,
+    qualityMenu: List<PlaybackQualityOption>, story: Boolean,
 ): FullscreenPlaybackState {
     val info = media.info
     val quality = media.quality
     val autoQuality = media.autoQuality
-    val controlsVisible by ui.controlsVisible
+    val controlsVisible = story || ui.controlsVisible.value
     val seekPreviewMs by ui.seekPreviewMs
     val speed by ui.speed
     val fsAutoPlayNext by ui.fsAutoPlayNext

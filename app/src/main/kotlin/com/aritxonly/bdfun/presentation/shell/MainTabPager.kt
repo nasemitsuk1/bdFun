@@ -1,7 +1,6 @@
 package com.aritxonly.bdfun
 
 import com.aritxonly.bdfun.presentation.common.PageClickSpec
-import com.aritxonly.bdfun.ui.ReconcileVideoPager as ReconcilePager
 import com.aritxonly.bdfun.navigateToWatchLater
 import com.aritxonly.bdfun.navigateToVideo
 import com.aritxonly.bdfun.navigateToSpace
@@ -154,7 +153,10 @@ private fun HomeSectionPager(
     // 顶部胶囊点选：只改 shell 状态，这里统一负责动画过去。
     LaunchedEffect(homeSection) {
         val target = channels.indexOfFirst { it.ordinal == homeSection }.coerceAtLeast(0)
-        if (sectionPager.currentPage != target || sectionPager.currentPageOffsetFraction != 0f) {
+        // 手势落页回写会改变 homeSection；若此时用户已开始下一次拖动，
+        // 不要因偏移非零再发一条程序动画抢占手势。
+        if (sectionPager.settledPage != target ||
+            (!sectionPager.isScrollInProgress && sectionPager.currentPageOffsetFraction != 0f)) {
             programmatic = true
             try {
                 // 顶栏点选和横滑松手共用同一条曲线。
@@ -181,15 +183,14 @@ private fun HomeSectionPager(
         }.collect { latestOnPositionChange(it) }
     }
     WarmHomeNeighbors(sectionPager, channels, homeFeed, interactive)
-    ReconcilePager(sectionPager)
     HorizontalPager(
         state = sectionPager,
         modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = 0,
+        beyondViewportPageCount = 1,
         overscrollEffect = null,
     ) { page ->
         val section = channels[page].ordinal
-        val active = interactive && sectionPager.settledPage == page && !sectionPager.isScrollInProgress
+        val active = interactive && sectionPager.settledPage == page
         HomeSectionContent(section, homeFeed, session, settings, topBarHeight, active, context, homeAutoPlay)
     }
 }

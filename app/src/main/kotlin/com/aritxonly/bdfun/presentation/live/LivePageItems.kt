@@ -29,6 +29,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -119,8 +121,13 @@ private fun LiveAreaChips(state: LivePageStateHolder, scope: kotlinx.coroutines.
                 state.selectArea(areasById[chip.key] ?: LiveArea(RecommendedAreaKey, "推荐"), to - from)
             }
         },
-        // 和原来 FullBleedRow 一样：抵消网格的 12dp 内容边距，能滚到屏幕边缘再被裁切。
-        bleed = 12.dp,
+        // 网格两侧各留 12dp。把标签的滚动视口扩到两端，只给首枚标签留起始间距。
+        modifier = Modifier.layout { measurable, constraints ->
+            val inset = 12.dp.roundToPx()
+            val row = measurable.measure(constraints.offset(horizontal = inset * 2))
+            layout(constraints.maxWidth, row.height) { row.placeRelative(-inset, 0) }
+        },
+        contentStartPadding = 12.dp,
         verticalPadding = 4.dp,
         elasticTravel = true,
     )

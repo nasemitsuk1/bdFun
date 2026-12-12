@@ -125,6 +125,7 @@
         <activity
             android:name=".MySentActivity"
             android:exported="false" />
+        <activity android:name=".PortraitSearchActivity" android:exported="false" />
         <activity
             android:name=".VideoActivity"
             android:exported="false"

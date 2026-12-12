@@ -24,21 +24,28 @@ class JsonSettingsIndexCodec : SettingsIndexCodec {
 
     private fun setting(json: JSONObject): Setting = Setting(
         json.requiredText("pref_name"), json.requiredText("type"), json.requiredText("title"),
-        json.optionalText("subtitle"), typedValue(json.get("default"), json.optionalText("value_type")),
+        json.optionalText("subtitle"), decodeSettingValue(json.get("default"), json.optionalText("value_type")),
         if (json.has("options")) json.getJSONArray("options").objects().map {
-            SettingOption(it.requiredText("title"), typedValue(it.get("value"), json.optionalText("value_type")))
+            SettingOption(it.requiredText("title"), decodeSettingValue(it.get("value"), json.optionalText("value_type")))
         } else emptyList(),
         json.optionalText("storage") ?: "settings", json.optionalText("visible_when"),
-        if (json.has("inverted")) json.get("inverted").let {
-            it as? Boolean ?: throw IllegalArgumentException("inverted 必须为布尔值")
-        } else false, json.optionalText("value_type"),
+        json.booleanOrFalse("inverted"), json.optionalText("value_type"), json.booleanOrFalse("cloud_managed"),
     )
 
-    private fun typedValue(raw: Any, type: String?): SettingValue =
-        if (type == "decimal" && raw is Number) SettingValue.Decimal(raw.toFloat().also { require(it.isFinite()) })
-        else value(raw)
+    private fun JSONObject.booleanOrFalse(key: String): Boolean = if (!has(key)) false else
+        get(key) as? Boolean ?: throw IllegalArgumentException("$key 必须为布尔值")
 
-    private fun value(raw: Any): SettingValue = when (raw) {
+    private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
+    private fun JSONObject.requiredText(key: String): String =
+        (get(key) as? String)?.also { require(it.isNotBlank()) } ?: throw IllegalArgumentException("$key 必须为字符串")
+    private fun JSONObject.optionalText(key: String): String? =
+        if (!has(key) || isNull(key)) null else (get(key) as? String
+            ?: throw IllegalArgumentException("$key 必须为字符串"))
+}
+
+internal fun decodeSettingValue(raw: Any, type: String?): SettingValue {
+    if (type == "decimal" && raw is Number) return SettingValue.Decimal(raw.toFloat().also { require(it.isFinite()) })
+    return when (raw) {
         is Boolean -> SettingValue.Flag(raw)
         is Int -> SettingValue.Number(raw)
         is Long -> { require(raw in Int.MIN_VALUE..Int.MAX_VALUE); SettingValue.Number(raw.toInt()) }
@@ -49,11 +56,4 @@ class JsonSettingsIndexCodec : SettingsIndexCodec {
         }.toSet())
         else -> throw IllegalArgumentException("不支持的设置值")
     }
-
-    private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
-    private fun JSONObject.requiredText(key: String): String =
-        (get(key) as? String)?.also { require(it.isNotBlank()) } ?: throw IllegalArgumentException("$key 必须为字符串")
-    private fun JSONObject.optionalText(key: String): String? =
-        if (!has(key) || isNull(key)) null else (get(key) as? String
-            ?: throw IllegalArgumentException("$key 必须为字符串"))
 }

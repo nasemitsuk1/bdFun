@@ -10,9 +10,9 @@ class FormatTest {
         assertEquals("0", formatCount(0))
         assertEquals("-1", formatCount(-1))
         assertEquals("9999", formatCount(9999))
-        assertEquals("1.0 万", formatCount(10000))
-        assertEquals("1.0 亿", formatCount(100000000))
-        assertEquals("92233720368.5 亿", formatCount(Long.MAX_VALUE))
+        assertEquals("1.0万", formatCount(10000))
+        assertEquals("1.0亿", formatCount(100000000))
+        assertEquals("92233720368.5亿", formatCount(Long.MAX_VALUE))
     }
 
     @Test fun durationBoundaries() = withDefaults {

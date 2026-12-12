@@ -15,9 +15,9 @@ import com.aritxonly.bdfun.core.application.identity
 import com.aritxonly.bdfun.infra.bili.BiliAccountRepository
 import com.aritxonly.bdfun.infra.bili.BiliCommentRepository
 import com.aritxonly.bdfun.infra.bili.BiliFeedRepository
-import com.aritxonly.bdfun.infra.bili.BiliVideoRepository
 import com.aritxonly.bdfun.BuildConfig
 import com.aritxonly.bdfun.AppThemePalette
+import com.aritxonly.bdfun.core.application.rollout.RemoteSettingsController
 import com.aritxonly.bdfun.data.*
 import com.aritxonly.teakui.settings.TeakDebugLog
 
@@ -26,6 +26,7 @@ internal class AppContainer(
     val api: BiliApi,
     val settings: SettingsStore,
     context: Context?,
+    private val remoteSettings: RemoteSettingsController,
 ) {
     val themePalette = AppThemePalette { settings.colorStyle }
     private var closed = false
@@ -84,12 +85,12 @@ internal class AppContainer(
     val playbackProgress: PlaybackProgressRepository = com.aritxonly.bdfun.infra.storage.AndroidPlaybackProgressRepository(context)
     val playbackTrackingRepository = com.aritxonly.bdfun.infra.bili.BiliPlaybackTrackingRepository(api)
     val videoEntryRepository: VideoEntryRepository = com.aritxonly.bdfun.infra.bili.BiliVideoEntryRepository(api::view, api::viewByAid)
-    val videoRepository: VideoRepository = BiliVideoRepository(api::view, api::related, api::pgcVideoDetail)
+    internal val portraitPreloader = PortraitPreloader(context?.applicationContext, api, automaticVideoQuality)
+    val videoRepository: VideoRepository = portraitPreloader.repository()
     val videoMetadataRepository: VideoMetadataRepository = com.aritxonly.bdfun.infra.bili.BiliVideoMetadataRepository(api)
     val videoActionsRepository: VideoActionsRepository = com.aritxonly.bdfun.infra.bili.BiliVideoActionsRepository(api)
     val videoPlaybackRepository: VideoPlaybackRepository = com.aritxonly.bdfun.infra.bili.BiliVideoPlaybackRepository(
-        { request -> api.playInfo(request.detail, request.quality, request.cid, request.durationSec,
-            request.codecPreference, request.cdnService) },
+        portraitPreloader::play,
         api::danmaku,
         { detail -> api.cloudResumePositionMs(detail.aid, detail.cid, detail.duration) },
     )
@@ -233,7 +234,7 @@ internal class AppContainer(
     private val inlineVideoRepository by lazy {
         com.aritxonly.bdfun.infra.bili.BiliInlineVideoRepository(api::view) { detail, preferences ->
             api.playInfo(detail, preferences.quality, codecPreference = preferences.codecPreference,
-                cdnService = preferences.cdnService)
+                cdnService = preferences.cdnService, requireFallback = false)
         }
     }
     fun inlineVideoStateHolder(bvid: String, quality: Int = settings.dynamicAutoPlayQuality) =
@@ -343,7 +344,8 @@ internal class AppContainer(
         com.aritxonly.bdfun.core.application.DanmakuSegmentFeed { cid, index -> api.danmakuSegment(cid, index) }
     }
     val videoPageDependencies by lazy {
-        com.aritxonly.bdfun.ui.VideoPageDependencies(videoStateFactory, playbackProgress,
+        com.aritxonly.bdfun.ui.VideoPageDependencies(videoStateFactory,
+            com.aritxonly.bdfun.ui.PortraitDependencies(portraitPreloader), playbackProgress,
             { checkNotNull(videoCache) { "视频下载存储尚未初始化" } },
             { checkNotNull(sentHistory) { "发送记录存储尚未初始化" } },
             backgroundPlayback, playbackQueue, localVideoCollection, ::createPlaybackController, LogCollector::record,
@@ -354,6 +356,7 @@ internal class AppContainer(
             danmakuSegmentFeed)
     }
     fun close() { closed = true; homeSlot.close(); dynamicFeedSlots.close(); videoReadCache.close(); settings.close(); presentationScope.cancel() }
+    fun refreshRemoteSettings() { presentationScope.launch { remoteSettings.refresh() } }
     /** 评论屏蔽设置每次拉取时现读，用户改完下一次刷新/翻页就生效。 */
     private fun commentAiBlockConfig() = com.aritxonly.bdfun.core.domain.CommentAiBlockConfig(
         enabled = settings.repository.message.commentAiBlockEnabled,
@@ -391,10 +394,4 @@ internal class AppContainer(
         }
     }
 
-    companion object {
-        fun create(context: Context): AppContainer {
-            val app = context.applicationContext
-            return AppContainer(BiliApi(app), SettingsStore(app), app)
-        }
-    }
 }

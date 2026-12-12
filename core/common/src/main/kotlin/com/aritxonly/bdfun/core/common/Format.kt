@@ -4,7 +4,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** 播放量/粉丝数一类的紧凑数字：1.2 万 / 3.4 亿。 */
+/** 播放量/粉丝数一类的紧凑数字：1.2万 / 3.4亿。 */
 fun formatCount(value: Long): String = when {
     value >= 100_000_000 -> oneDecimal(value / 100_000_000.0, "亿")
     value >= 10_000 -> oneDecimal(value / 10_000.0, "万")
@@ -15,7 +15,7 @@ fun formatCount(value: Long): String = when {
 // 这里用整数运算手写，结果与 "%.1f" 一致（含 92233720368.5 亿这种边界）。
 private fun oneDecimal(value: Double, unit: String): String {
     val scaled = kotlin.math.round(value * 10).toLong()
-    return "${scaled / 10}.${scaled % 10} $unit"
+    return "${scaled / 10}.${scaled % 10}$unit"
 }
 
 /** 视频时长：mm:ss 或 h:mm:ss。 */

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "settings": [],
+  "rollout": {
+    "percent": 0,
+    "minVersionCode": 0,
+    "settings": [
+      { "pref_name": "design_style", "visible": true }
+    ]
+  }
+}
