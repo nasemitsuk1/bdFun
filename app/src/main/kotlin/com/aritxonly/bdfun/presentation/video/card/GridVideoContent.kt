@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,26 +65,36 @@ internal fun GridVideoContent(
                     .then(if (undoOnly) Modifier.clearAndSetSemantics {} else Modifier),
             ) {
                 val titleHeight = with(androidx.compose.ui.platform.LocalDensity.current) {
-                    maxOf(TitleBlockHeight, 40.sp.toDp())
+                    maxOf(TitleBlockHeight, 18.sp.toDp() * 2 + 4.dp)
                 }
-                Text(
-                    text = video.title,
-                    color = colors.onBackground,
-                    maxLines = 2,
-                    minLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(
-                        fontSize = 13.5.sp,
-                        lineHeight = 18.sp,
-                        fontWeight = FontWeight.Normal,
-                        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
-                        lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
-                            alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
-                            trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(titleHeight),
+                    contentAlignment = Alignment.TopStart,
+                ) {
+                    Text(
+                        text = video.title,
+                        color = colors.onBackground,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        style = androidx.compose.material3.LocalTextStyle.current.merge(
+                            TextStyle(
+                                fontSize = 13.5.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.Normal,
+                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                                lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                                    alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                                    trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
+                                ),
+                            ),
                         ),
-                    ),
-                    modifier = Modifier.height(titleHeight),
-                )
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .wrapContentHeight(align = Alignment.Top, unbounded = true),
+                    )
+                }
 
                 if (showOwner) {
                     Spacer(Modifier.height(5.dp))
