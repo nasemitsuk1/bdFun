@@ -1,24 +1,35 @@
 package com.aritxonly.bdfun.ui
 
-
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.aritxonly.teakui.TeakOverlayTopBarMaterial
 import com.aritxonly.teakui.navigation.TeakPagerTabs
 import com.aritxonly.teakui.navigation.TeakTabIndicatorStyle
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import java.util.Locale
 
 internal val VideoTabRowHeight = 52.dp
+private val VideoTabLabels = listOf("简介", "评论")
 
 @Composable
 fun androidx.compose.foundation.layout.BoxScope.VideoPageTabs(
@@ -31,14 +42,9 @@ fun androidx.compose.foundation.layout.BoxScope.VideoPageTabs(
     val paneLayout = layout.paneLayout
     val splitPanes = layout.splitPanes
     val statusBarDp = layout.statusBarTop
-    // 「评论 406」比「简介」宽，两格等宽后按分栏/竖屏分别加宽；读取 0 时退回纯「评论」，
-    // 既不会闪一下「评论 0」，也不会在数据到达时让标签宽度跳变（字号与宽度都按最宽状态定）。
-    val tabs = androidx.compose.runtime.remember(commentCount) {
-        listOf("简介", videoCommentTabLabel(commentCount))
-    }
-    // 78/68 是按「评论 9999.9万」这类最坏文案量出来的：单格 80dp 留一点余量，
-    // 分栏时详情栏最窄 360dp，70dp 两格加弹幕控件仍能排下。
-    val tabItemWidth = if (splitPanes) 70.dp else 80.dp
+    val commentBadge = remember(commentCount) { videoCommentBadgeText(commentCount) }
+    // 两格文案都是纯两字（「简介」/「评论」），单格略收窄同时给右上角标留出 20~24dp 余量。
+    val tabItemWidth = if (splitPanes) 68.dp else 76.dp
     val pageScroll = com.aritxonly.teakui.chrome.LocalTeakPageScrollState.current
     val tabsModifier = Modifier
         .align(if (splitPanes) Alignment.TopEnd else Alignment.TopStart)
@@ -55,13 +61,44 @@ fun androidx.compose.foundation.layout.BoxScope.VideoPageTabs(
                 .padding(horizontal = if (splitPanes) 8.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TeakPagerTabs(
-                options = tabs, selected = pager.currentPage,
-                onSelect = onSelect,
-                itemWidth = tabItemWidth,
-                indicatorStyle = TeakTabIndicatorStyle.NeutralPill,
-                flatBackgroundColor = com.aritxonly.teakui.theme.LocalTeakContentColors.current.groupedBackground,
-            )
+            Box {
+                TeakPagerTabs(
+                    options = VideoTabLabels,
+                    selected = pager.currentPage,
+                    onSelect = onSelect,
+                    itemWidth = tabItemWidth,
+                    indicatorStyle = TeakTabIndicatorStyle.NeutralPill,
+                    flatBackgroundColor = com.aritxonly.teakui.theme.LocalTeakContentColors.current.groupedBackground,
+                )
+                if (commentBadge != null) {
+                    val colors = MiuixTheme.colorScheme
+                    val badgeColor by animateColorAsState(
+                        targetValue = if (pager.currentPage == 1) colors.primary else colors.onBackgroundVariant,
+                        label = "comment_badge_color",
+                    )
+                    Text(
+                        text = commentBadge,
+                        color = badgeColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        style = LocalTextStyle.current.merge(
+                            TextStyle(
+                                fontSize = 9.sp,
+                                lineHeight = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                            ),
+                        ),
+                        // 锚定在「评论」两字的右上肩，无论数字是 2 位还是 1.2w 都紧贴不飘远。
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(
+                                start = tabItemWidth + tabItemWidth / 2 + 18.dp,
+                                top = 6.dp,
+                            ),
+                    )
+                }
+            }
             VideoDanmakuActions(splitPanes, danmakuOn, onOpenInput, onToggleDanmaku)
         }
     }
@@ -79,13 +116,27 @@ private fun RowScope.VideoDanmakuActions(
 }
 
 /**
- * Tab 上的评论标签文案。
- *
- * 数字口径跟播放量/弹幕数一致走 [com.aritxonly.bdfun.core.common.formatCount]（≥1万转「万/亿」），
- * 但去掉单位前的空格和没意义的 `.0`：Tab 每格只有 80dp，13sp 的「1.2 万」容易折行，
- * 「10.0万」也不如「10万」干净。
- * [count] 为 0 或负数（详情未加载、接口没给 stat.reply）时只出「评论」，
- * 避免先闪一个「评论 0」再跳成真实值。
+ * 评论 Tab 右上角标文案（≥1万显示 w 并去掉无意义的 `.0`，0 或负数返回 null 隐藏）。
+ */
+internal fun videoCommentBadgeText(count: Long): String? {
+    if (count <= 0L) return null
+    return when {
+        count >= 100_000_000L -> {
+            val v = count / 100_000_000.0
+            val s = if (v >= 10) "${v.toLong()}" else String.format(Locale.US, "%.1f", v).removeSuffix(".0")
+            "${s}亿"
+        }
+        count >= 10_000L -> {
+            val v = count / 10_000.0
+            val s = if (v >= 10) "${v.toLong()}" else String.format(Locale.US, "%.1f", v).removeSuffix(".0")
+            "${s}w"
+        }
+        else -> count.toString()
+    }
+}
+
+/**
+ * Tab 上的评论标签文案（保留供既有单测使用）。
  */
 fun videoCommentTabLabel(count: Long): String {
     if (count <= 0L) return "评论"
