@@ -30,10 +30,10 @@ private fun twoDigits(value: Int): String = if (value in 0..9) "0$value" else va
 
 // SimpleDateFormat 不是线程安全的，按线程缓存一份，避免每条记录都新建。
 private val dateFormatter = ThreadLocal.withInitial {
-    SimpleDateFormat("yyyy年M月d日", Locale.CHINA)
+    SimpleDateFormat("yyyy-MM-dd", Locale.CHINA)
 }
 private val dateTimeFormatter = ThreadLocal.withInitial {
-    SimpleDateFormat("yyyy年M月d日 HH:mm", Locale.CHINA)
+    SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA)
 }
 
 /** 秒级时间戳 → 年月日。 */

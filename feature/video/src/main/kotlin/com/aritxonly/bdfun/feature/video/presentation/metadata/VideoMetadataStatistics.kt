@@ -3,24 +3,27 @@ package com.aritxonly.bdfun.ui
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.bdfun.core.common.formatCount
 import com.aritxonly.bdfun.core.common.formatDateTime
-
+import com.aritxonly.teakui.icons.AppGlyph
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import com.aritxonly.teakui.icons.AppGlyph
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.foundation.layout.offset
 
 @Composable
 internal fun VideoMetadataTitle(content: VideoMetadataContent) {
@@ -46,7 +49,6 @@ internal fun VideoMetadataTitle(content: VideoMetadataContent) {
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun VideoMetadataStatistics(content: VideoMetadataContent, slots: VideoMetadataSlots) {
     val colors = MiuixTheme.colorScheme
@@ -54,33 +56,55 @@ internal fun VideoMetadataStatistics(content: VideoMetadataContent, slots: Video
     val video = content.video
     val onlineCount = content.onlineCount
     val onlineText = content.onlineText
-    androidx.compose.foundation.layout.FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            slots.metric(true, colors.onBackgroundVariant, 14.dp)
-            Spacer(Modifier.width(3.dp))
-            Text(formatCount(detail?.play ?: video.play.toLong()),
-                color = colors.onBackgroundVariant, fontSize = 12.sp, maxLines = 1)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            slots.metric(false, colors.onBackgroundVariant, 14.dp)
-            Spacer(Modifier.width(3.dp))
-            Text(formatCount(detail?.danmaku ?: video.danmaku.toLong()),
-                color = colors.onBackgroundVariant, fontSize = 12.sp, maxLines = 1)
-        }
+
+    val text = buildAnnotatedString {
+        appendInlineContent("play", "[播放]")
+        append("\u00A0")
+        append(formatCount(detail?.play ?: video.play.toLong()))
+        append("   ")
+        appendInlineContent("danmaku", "[弹幕]")
+        append("\u00A0")
+        append(formatCount(detail?.danmaku ?: video.danmaku.toLong()))
         detail?.pubdate?.takeIf { it > 0 }?.let {
-            Text(formatDateTime(it), color = colors.onBackgroundVariant,
-                fontSize = 12.sp, maxLines = 1)
+            append("   ")
+            append(formatDateTime(it))
         }
         if (onlineCount > 0 || onlineText.isNotBlank()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppGlyph(teakIcons.drawables.Users, colors.onBackgroundVariant, size = 12.dp)
-                Spacer(Modifier.width(3.dp))
-                Text("${onlineText.ifBlank { formatCount(onlineCount) }} 人",
-                    color = colors.onBackgroundVariant, fontSize = 12.sp, maxLines = 1)
-            }
+            append("   ")
+            appendInlineContent("users", "[在看]")
+            append("\u00A0")
+            append("${onlineText.ifBlank { formatCount(onlineCount) }} 人")
         }
     }
+
+    val iconPlaceholder = Placeholder(
+        width = 13.sp,
+        height = 13.sp,
+        placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
+    )
+    val inlineContent = mapOf(
+        "play" to InlineTextContent(iconPlaceholder) {
+            Box(Modifier.fillMaxSize().offset(y = (-0.8).dp), contentAlignment = Alignment.Center) {
+                slots.metric(true, colors.onBackgroundVariant, 13.dp)
+            }
+        },
+        "danmaku" to InlineTextContent(iconPlaceholder) {
+            Box(Modifier.fillMaxSize().offset(y = (-0.8).dp), contentAlignment = Alignment.Center) {
+                slots.metric(false, colors.onBackgroundVariant, 13.dp)
+            }
+        },
+        "users" to InlineTextContent(iconPlaceholder) {
+            Box(Modifier.fillMaxSize().offset(y = (-0.8).dp), contentAlignment = Alignment.Center) {
+                AppGlyph(teakIcons.drawables.Users, colors.onBackgroundVariant, size = 13.dp)
+            }
+        },
+    )
+
+    Text(
+        text = text,
+        inlineContent = inlineContent,
+        color = colors.onBackgroundVariant,
+        fontSize = 12.sp,
+        lineHeight = 18.sp,
+    )
 }

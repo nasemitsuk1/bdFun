@@ -28,6 +28,9 @@ import com.aritxonly.bdfun.core.model.video.VideoDetail
 import com.aritxonly.teakui.icons.AppGlyph
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 
 @Composable
 internal fun VideoMetadataAuthor(content: VideoMetadataContent, interaction: com.aritxonly.bdfun.feature.video.application.VideoInteractionState, actions: VideoMetadataActions, appearance: VideoMetadataAppearance, slots: VideoMetadataSlots) {
@@ -81,13 +84,23 @@ internal fun VideoAuthorRow(
         ) {
             avatar(identity.face, Modifier.size(40.dp).clip(CircleShape).background(palette.surface))
             Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f, fill = !compact).offset(y = 1.dp)) {
+            val noPad = PlatformTextStyle(includeFontPadding = false)
+            Column(
+                modifier = Modifier.weight(1f, fill = !compact),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 androidx.compose.foundation.text.selection.SelectionContainer {
                     Text(
                         text = identity.name,
                         color = palette.text,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Normal,
+                        style = LocalTextStyle.current.merge(
+                            TextStyle(
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.Normal,
+                                platformStyle = noPad,
+                            ),
+                        ),
                         maxLines = if (compact) 1 else Int.MAX_VALUE,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -95,9 +108,14 @@ internal fun VideoAuthorRow(
                 Text(
                     text = identity.summary,
                     color = palette.secondary,
-                    fontSize = 11.sp,
+                    style = LocalTextStyle.current.merge(
+                        TextStyle(
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
+                            platformStyle = noPad,
+                        ),
+                    ),
                     maxLines = 1,
-                    modifier = Modifier.offset(x = 1.dp),
                 )
             }
         }
