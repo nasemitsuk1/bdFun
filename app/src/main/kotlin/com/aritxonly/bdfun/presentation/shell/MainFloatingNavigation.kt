@@ -89,8 +89,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
                                 items = tabItems, selectedKey = selectedKey,
                                 onSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarItem) },
                                 onDragSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarDrag) },
-                                modifier = Modifier.weight(1f, fill = false).widthIn(max = maximumDockWidth)
-                                    .padding(end = TeakFloatingTabBarDefaults.DockHorizontalPadding),
+                                modifier = Modifier.weight(1f, fill = false).widthIn(max = maximumDockWidth),
                                 selectedColor = selectedColor,
                                 action = { MainDockStack(settings, visual, onBottomSearch, onOpenVideo) },
                             )

@@ -302,6 +302,7 @@ internal fun SearchVideoCover(
                     .padding(end = 5.dp, bottom = 5.dp)
                     .clip(RoundedCornerShape(4.dp))
                     .background(Color.Black.copy(alpha = 0.65f))
+
                     .padding(horizontal = 4.dp, vertical = 2.dp),
             )
         }
