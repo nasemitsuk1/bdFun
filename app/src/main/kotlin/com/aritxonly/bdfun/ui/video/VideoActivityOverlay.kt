@@ -8,8 +8,11 @@ internal fun BoxScope.VideoActivityOverlay(
     layout: VideoActivityLayout, ui: VideoActivityPageStateHolder,
     pager: androidx.compose.foundation.pager.PagerState, scope: kotlinx.coroutines.CoroutineScope,
 ) {
+    val pagerBackdrop = LocalVideoPagerBackdrop.current
+    val fallbackBackdrop = com.aritxonly.teakui.material.LocalTeakBackdrop.current
     androidx.compose.runtime.CompositionLocalProvider(
         com.aritxonly.teakui.theme.LocalTeakControlEmphasis provides true,
+        com.aritxonly.teakui.material.LocalTeakBackdrop provides (pagerBackdrop ?: fallbackBackdrop),
     ) {
     VideoPageOverlay(layout, ui, pager, LocalVideoPageState.current, VideoPageOverlaySlots(
         // Tab 和返回键、弹幕控件用同一份页面底片；不再单独换成「播放器以下」那份，

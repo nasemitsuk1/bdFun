@@ -48,53 +48,69 @@ internal fun PlayerInlineMore(
     // 选集缓存：面板里先切到“全部”，再点画质就把所有分 P / 单集一起排队。
     var cacheAll by remember { mutableStateOf(false) }
     LaunchedEffect(fullscreen) { if (fullscreen) { danmakuSheetOpen = false; cdnSheetOpen = false; cachePickerOpen = false; cacheAll = false } }
-    val cacheQualities = media.info?.qualities.orEmpty().let { list ->
-        list.filter { quality -> quality.id >= 64 }.ifEmpty { list }
+    val cacheQualities = remember(media.info?.qualities) {
+        media.info?.qualities.orEmpty().let { list ->
+            list.filter { quality -> quality.id >= 64 }.ifEmpty { list }
+        }
+    }
+    val hasCacheQuality = cacheQualities.isNotEmpty()
+    val quickActions = remember(context, hasCacheQuality, actions, fsActions, ui) {
+        inlineMoreQuickActions(context, hasCacheQuality, actions, fsActions, ui) {
+            cachePickerOpen = true
+        }
+    }
+    val settingsActions = remember(playback, ui, settings) {
+        inlineMoreSettingsActions(playback, ui, settings, {
+            danmakuSheetOpen = true
+        }, {
+            cdnSheetOpen = true
+        })
     }
     // 半屏「更多」：与全屏 MorePanel 同一套设置项，复用评论区同款底部弹簧面板。
+    // 面板限制在播放器下边界以下，切到无视频流的 pagerBackdrop，避免被 1080p 视频帧打脏。
     if (!fullscreen) {
-        HalfScreenMoreSheet(
-            visible = halfMoreOpen,
-            accentColor = com.aritxonly.bdfun.BrandPink,
-            onDismiss = { halfMoreOpen = false },
-            maxBodyHeight = sheetMaxHeight,
-            state = HalfMoreState(
-                speed = speed,
-                autoPlayNext = fsAutoPlayNext,
-                loopMode = fsLoopMode,
-                mirror = fsMirror,
-                backgroundPlay = settings.backgroundPlay,
-                subtitlesOn = fsSubtitlesOn,
-                sleepAtMs = fsSleepAt,
-            ),
-            quick = inlineMoreQuickActions(context, cacheQualities.isNotEmpty(), actions, fsActions, ui) {
-                cachePickerOpen = true
-            },
-            settings = inlineMoreSettingsActions(playback, ui, settings, {
-                danmakuSheetOpen = true
-            }, {
-                cdnSheetOpen = true
-            }),
-        )
-        // 弹幕设置 / CDN / 缓存画质三个二级面板挂在一起，主函数只负责状态。
-        PlayerMoreSecondarySheets(
-            media = media,
-            actions = actions,
-            maxBodyHeight = sheetMaxHeight,
-            cacheQualities = cacheQualities,
-            sheets = PlayerMoreSubSheets(
-                danmakuOpen = danmakuSheetOpen, onDanmakuDismiss = { danmakuSheetOpen = false },
-                cdnOpen = cdnSheetOpen, onCdnDismiss = { cdnSheetOpen = false },
-                cdn = cdnSettings,
-                cacheOpen = cachePickerOpen, onCacheDismiss = { cachePickerOpen = false; cacheAll = false },
-                cacheAll = cacheAll, onToggleAll = { cacheAll = !cacheAll },
-            ),
-            onCachePick = { item, all ->
-                if (all) actions.transport.onCacheAll(item) else actions.transport.onCacheVideo(item)
-                cachePickerOpen = false
-                cacheAll = false
-            },
-        )
+        val pagerBackdrop = LocalVideoPagerBackdrop.current
+        val fallbackBackdrop = com.aritxonly.teakui.material.LocalTeakBackdrop.current
+        CompositionLocalProvider(
+            com.aritxonly.teakui.material.LocalTeakBackdrop provides (pagerBackdrop ?: fallbackBackdrop),
+        ) {
+            HalfScreenMoreSheet(
+                visible = halfMoreOpen,
+                accentColor = com.aritxonly.bdfun.BrandPink,
+                onDismiss = { halfMoreOpen = false },
+                maxBodyHeight = sheetMaxHeight,
+                state = HalfMoreState(
+                    speed = speed,
+                    autoPlayNext = fsAutoPlayNext,
+                    loopMode = fsLoopMode,
+                    mirror = fsMirror,
+                    backgroundPlay = settings.backgroundPlay,
+                    subtitlesOn = fsSubtitlesOn,
+                    sleepAtMs = fsSleepAt,
+                ),
+                quick = quickActions,
+                settings = settingsActions,
+            )
+            // 弹幕设置 / CDN / 缓存画质三个二级面板挂在一起，主函数只负责状态。
+            PlayerMoreSecondarySheets(
+                media = media,
+                actions = actions,
+                maxBodyHeight = sheetMaxHeight,
+                cacheQualities = cacheQualities,
+                sheets = PlayerMoreSubSheets(
+                    danmakuOpen = danmakuSheetOpen, onDanmakuDismiss = { danmakuSheetOpen = false },
+                    cdnOpen = cdnSheetOpen, onCdnDismiss = { cdnSheetOpen = false },
+                    cdn = cdnSettings,
+                    cacheOpen = cachePickerOpen, onCacheDismiss = { cachePickerOpen = false; cacheAll = false },
+                    cacheAll = cacheAll, onToggleAll = { cacheAll = !cacheAll },
+                ),
+                onCachePick = { item, all ->
+                    if (all) actions.transport.onCacheAll(item) else actions.transport.onCacheVideo(item)
+                    cachePickerOpen = false
+                    cacheAll = false
+                },
+            )
+        }
     }
 }
 
@@ -116,39 +132,52 @@ private fun PlayerMoreSecondarySheets(
     sheets: PlayerMoreSubSheets,
     onCachePick: (Quality, Boolean) -> Unit,
 ) {
-    // 面板用的是主题化表面，弹幕设置这套原本的白色配色要换成主题色，否则浅色下看不见。
-    TeakActionSheet(
-        visible = sheets.danmakuOpen,
-        onDismiss = sheets.onDanmakuDismiss,
-        title = "弹幕设置",
-        maxBodyHeight = maxBodyHeight,
-    ) {
-        CompositionLocalProvider(LocalDanmakuPanelPalette provides themedDanmakuPanelPalette()) {
-            DanmakuSettingsContent(
-                fullscreen = false,
-                onInteract = {},
-                danmakuItems = media.danmaku,
-            ) { DanmakuCloudRulesEntry({}, maxBodyHeight) }
+    // 二级面板只在首次点开后挂载，避免「更多」展开首帧陪跑组合与玻璃表面初始化。
+    var danmakuMounted by remember { mutableStateOf(false) }
+    if (sheets.danmakuOpen) danmakuMounted = true
+    if (danmakuMounted) {
+        // 面板用的是主题化表面，弹幕设置这套原本的白色配色要换成主题色，否则浅色下看不见。
+        TeakActionSheet(
+            visible = sheets.danmakuOpen,
+            onDismiss = sheets.onDanmakuDismiss,
+            title = "弹幕设置",
+            maxBodyHeight = maxBodyHeight,
+        ) {
+            CompositionLocalProvider(LocalDanmakuPanelPalette provides themedDanmakuPanelPalette()) {
+                DanmakuSettingsContent(
+                    fullscreen = false,
+                    onInteract = {},
+                    danmakuItems = media.danmaku,
+                ) { DanmakuCloudRulesEntry({}, maxBodyHeight) }
+            }
         }
     }
-    // CDN 设置：打开才创建选择器并测速，关掉「更多」时不会有任何网络请求。
-    PlayerCdnSheet(
-        visible = sheets.cdnOpen,
-        onDismiss = sheets.onCdnDismiss,
-        cdn = sheets.cdn,
-        maxBodyHeight = maxBodyHeight,
-    )
-    // 缓存画质：复用全 App 同一套底部 ActionSheet，不另起一个对话框样式。
-    CacheQualitySheet(
-        maxBodyHeight = maxBodyHeight,
-        visible = sheets.cacheOpen,
-        cacheQualities = cacheQualities,
-        episodeCount = media.cacheEpisodeCount,
-        cacheAll = sheets.cacheAll,
-        onToggleAll = sheets.onToggleAll,
-        onDismiss = sheets.onCacheDismiss,
-        onPick = onCachePick,
-    )
+    var cdnMounted by remember { mutableStateOf(false) }
+    if (sheets.cdnOpen) cdnMounted = true
+    if (cdnMounted) {
+        // CDN 设置：打开才创建选择器并测速，关掉「更多」时不会有任何网络请求。
+        PlayerCdnSheet(
+            visible = sheets.cdnOpen,
+            onDismiss = sheets.onCdnDismiss,
+            cdn = sheets.cdn,
+            maxBodyHeight = maxBodyHeight,
+        )
+    }
+    var cacheMounted by remember { mutableStateOf(false) }
+    if (sheets.cacheOpen) cacheMounted = true
+    if (cacheMounted) {
+        // 缓存画质：复用全 App 同一套底部 ActionSheet，不另起一个对话框样式。
+        CacheQualitySheet(
+            maxBodyHeight = maxBodyHeight,
+            visible = sheets.cacheOpen,
+            cacheQualities = cacheQualities,
+            episodeCount = media.cacheEpisodeCount,
+            cacheAll = sheets.cacheAll,
+            onToggleAll = sheets.onToggleAll,
+            onDismiss = sheets.onCacheDismiss,
+            onPick = onCachePick,
+        )
+    }
 }
 
 /** 缓存画质 / 选集面板：与全 App 共用同一套底部 ActionSheet 外壳。 */

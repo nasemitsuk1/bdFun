@@ -85,8 +85,7 @@ internal fun HalfQuickAction(
         Box(
             modifier = Modifier
                 .size(46.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(tint.copy(alpha = 0.06f)),
+                .background(tint.copy(alpha = 0.06f), RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center,
         ) {
             when (label) {
@@ -127,15 +126,13 @@ internal fun HalfMoreSwitchRow(
             modifier = Modifier
                 .width(40.dp)
                 .height(22.dp)
-                .clip(Capsule())
-                .background(if (checked) accentColor else colors.onBackgroundVariant.copy(alpha = 0.22f)),
+                .background(if (checked) accentColor else colors.onBackgroundVariant.copy(alpha = 0.22f), Capsule()),
         ) {
             Box(
                 modifier = Modifier
                     .padding(start = if (checked) 20.dp else 2.dp, top = 2.dp)
                     .size(18.dp)
-                    .clip(Capsule())
-                    .background(Color.White),
+                    .background(Color.White, Capsule()),
             )
         }
     }

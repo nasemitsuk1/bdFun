@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.aritxonly.teakui.modal.MiuixBottomSheet
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 
 @Composable
 fun HalfScreenMoreSheet(
@@ -41,7 +39,6 @@ fun HalfScreenMoreSheet(
         onDismissRequest = onDismiss,
         maxBodyHeight = maxBodyHeight,
         contentFadeHeight = 0.dp,
-        modifier = Modifier.clip(RoundedCornerShape(36.dp)),
     ) { padding ->
         Column(
             modifier = Modifier

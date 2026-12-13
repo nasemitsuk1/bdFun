@@ -146,6 +146,7 @@ private fun VideoBrowsingScene(
         CompositionLocalProvider(
             LocalCommentThreadOverlayHost provides commentThreadOverlayHost,
             LocalRelatedVideoTransition provides navigation.playRelatedTransition,
+            LocalVideoPagerBackdrop provides contentBackdrop,
             LocalOpenVideoStack provides (if (canOpenStack && session.current != null) {
                 { stackVisible = true }
             } else null),
@@ -184,7 +185,7 @@ private fun VideoBrowsingScene(
                 ),
             ) {
                 VideoActivityBody(isLoggedIn, settings, scene, layout, ui, pager, scope, navigation,
-                    contentBackdrop = contentBackdrop,
+                    contentBackdrop = null,
                     forceAutoPlay = session.current?.forceAutoPlay == true,
                 )
             }
@@ -194,7 +195,7 @@ private fun VideoBrowsingScene(
 
 @Composable
 private fun rememberVideoBrowsingContentBackdrop(settings: SettingsBindings): top.yukonga.miuix.kmp.blur.LayerBackdrop {
-    // Tab 只采播放器下方的内容，避免整个视频层参与离屏合成。
+    // 只录播放器下方的 pager 内容，避免 1080p 视频层每帧参与离屏录制与模糊合成。
     val dark = when (settings.darkMode) {
         1 -> false
         2 -> true

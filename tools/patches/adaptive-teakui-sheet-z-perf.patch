@@ -1,0 +1,60 @@
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/modal/MiuixBottomSheet.kt b/components/src/main/kotlin/com/aritxonly/teakui/modal/MiuixBottomSheet.kt
+index 8ab2f66..99ecab9 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/modal/MiuixBottomSheet.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/modal/MiuixBottomSheet.kt
+@@ -173,9 +176,8 @@ fun MiuixBottomSheet(
+                 },
+             ) { padding ->
+                 val layoutDirection = LocalLayoutDirection.current
+-                Box(
+-                    modifier = Modifier.fillMaxSize()
+-                        .then(if (bottomBackdrop != null) Modifier.layerBackdrop(bottomBackdrop) else Modifier)
++                val fadeModifier = if (contentFadeHeight > 0.dp) {
++                    Modifier
+                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                         .drawWithCache {
+                             // Mask the content itself, including card backgrounds, rather than
+@@ -190,7 +192,14 @@ fun MiuixBottomSheet(
+                                 drawContent()
+                                 drawRect(mask, blendMode = BlendMode.DstIn)
+                             }
+-                        },
++                        }
++                } else {
++                    Modifier
++                }
++                Box(
++                    modifier = Modifier.fillMaxSize()
++                        .then(if (bottomBackdrop != null) Modifier.layerBackdrop(bottomBackdrop) else Modifier)
++                        .then(fadeModifier),
+                 ) {
+                     CompositionLocalProvider(
+                         MaterialContentColor provides contentColor,
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/modal/sheet/MiuixSheetContentLayout.kt b/components/src/main/kotlin/com/aritxonly/teakui/modal/sheet/MiuixSheetContentLayout.kt
+index 14278b4..edb3db7 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/modal/sheet/MiuixSheetContentLayout.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/modal/sheet/MiuixSheetContentLayout.kt
+@@ -50,6 +50,7 @@ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.runtime.snapshotFlow
+ import androidx.compose.runtime.staticCompositionLocalOf
++import androidx.compose.runtime.withFrameNanos
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+@@ -161,9 +162,15 @@ internal fun BottomSheetContentLayout(
+ 
+     LaunchedEffect(show, sheetOrigin) {
+         if (show) {
++            val wasHidden = !internalVisible.value
+             internalVisible.value = true
+             dragOffsetY.snapTo(0f)
+             if (expanding && sheetOrigin == null) return@LaunchedEffect
++            if (wasHidden && !expanding) {
++                // 先让首帧在屏幕下沿外完成冷组合与高度测量，再从下一拍 VSync 起跳弹簧，避免首帧顿跳。
++                withFrameNanos { }
++                withFrameNanos { }
++            }
+             animationProgress.animateTo(
+                 targetValue = 1f,
+                 animationSpec = if (expanding) tween(SheetExpansionMotion.Duration,

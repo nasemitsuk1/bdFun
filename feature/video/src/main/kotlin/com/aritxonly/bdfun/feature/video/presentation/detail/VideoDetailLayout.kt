@@ -7,11 +7,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+val LocalVideoPagerBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 @Composable
 fun VideoDetailLayout(
@@ -33,7 +38,14 @@ fun VideoDetailLayout(
     val animatedPlayerHeight = inlineLayout.animatedPlayerHeight
     val collapseState = inlineLayout.collapseState
     Box(modifier = Modifier.fillMaxSize()) {
-        slots.pager(this)
+        val pagerBackdrop = LocalVideoPagerBackdrop.current
+        if (pagerBackdrop != null) {
+            Box(Modifier.fillMaxSize().layerBackdrop(pagerBackdrop)) {
+                slots.pager(this)
+            }
+        } else {
+            slots.pager(this)
+        }
 
         if (loading) {
             slots.loading(
