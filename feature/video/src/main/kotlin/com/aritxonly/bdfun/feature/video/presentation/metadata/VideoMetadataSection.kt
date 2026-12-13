@@ -90,7 +90,7 @@ fun VideoMetadataSection(
         Spacer(Modifier.height(2.dp))
         VideoMetadataIdentifier(content, description, descProgress, slots)
         VideoMetadataDescription(descText, description, slots, content.tags, content.detail?.descriptionMentions.orEmpty())
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
         VideoMetadataInteractions(interaction, actions, appearance, slots)
     }
 }

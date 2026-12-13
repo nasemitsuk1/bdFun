@@ -153,21 +153,26 @@ internal fun SearchResultRow(
     ) {
         SearchVideoCover(video, coverWidth, coverHeight, coverOptions.onColor, coverOptions.history)
         Spacer(Modifier.width(10.dp))
-        Box(Modifier.weight(1f).height(coverHeight)) {
-            SearchResultInfo(
-                video, showDate, metaLabel, Modifier.fillMaxWidth().height(coverHeight),
-                coverOptions.viewedAt, onMoreClick != null || morph.state != null,
-            )
-            if (onMoreClick != null || morph.state != null) {
-                VideoCardMoreButton(
-                    onClick = { onMoreClick?.invoke(bounds.value) },
-                    modifier = Modifier.align(Alignment.BottomEnd),
-                    morphState = morph.state,
-                    onMorphTrigger = morph.open,
-                    morphAutoOpen = false,
-                )
-            }
-        }
+        val hasMore = onMoreClick != null || morph.state != null
+        SearchResultInfo(
+            video = video,
+            showDate = showDate,
+            metaLabel = metaLabel,
+            modifier = Modifier.weight(1f).height(coverHeight),
+            viewedAt = coverOptions.viewedAt,
+            moreButton = if (hasMore) {
+                {
+                    VideoCardMoreButton(
+                        onClick = { onMoreClick?.invoke(bounds.value) },
+                        touchSize = 18.dp,
+                        iconSize = 13.dp,
+                        morphState = morph.state,
+                        onMorphTrigger = morph.open,
+                        morphAutoOpen = false,
+                    )
+                }
+            } else null,
+        )
         // 批量管理勾选直接复用 Miuix 的 Checkbox（和选收藏夹的面板同款）。
         if (selection != null) {
             TeakCheckbox(
@@ -190,16 +195,21 @@ private fun SearchResultInfo(
     metaLabel: String? = null,
     modifier: Modifier = Modifier,
     viewedAt: Long = 0L,
-    hasMore: Boolean = false,
+    moreButton: (@Composable () -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme
     val noFontPad = androidx.compose.ui.text.TextStyle(
         platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+            androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+            androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+        ),
     )
     val timestamp = if (viewedAt > 0L) viewedAt else video.pubdate
     val dateText = metaLabel ?: if ((showDate || viewedAt > 0L) && timestamp > 0L) {
         if (viewedAt > 0L) com.aritxonly.bdfun.core.common.formatViewedAt(timestamp)
         else com.aritxonly.bdfun.core.common.formatVideoPublishTime(timestamp)
+            .let { if (it.contains('-')) it.substringBefore(' ') else it }
     } else ""
     val playText = if (video.play > 0L) "${formatCount(video.play)}播放" else ""
     val statsLine = listOf(playText, dateText).filter { it.isNotBlank() }.joinToString(" · ")
@@ -224,20 +234,29 @@ private fun SearchResultInfo(
                     style = noFontPad,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(end = if (hasMore) 24.dp else 0.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-            if (statsLine.isNotBlank()) {
-                Text(
-                    text = statsLine,
-                    color = colors.onBackgroundVariant,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
-                    style = noFontPad,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(end = if (hasMore) 24.dp else 0.dp),
-                )
+            if (statsLine.isNotBlank() || moreButton != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = statsLine,
+                        color = colors.onBackgroundVariant,
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        style = noFontPad,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (moreButton != null) {
+                        Spacer(Modifier.width(4.dp))
+                        moreButton()
+                    }
+                }
             }
         }
     }

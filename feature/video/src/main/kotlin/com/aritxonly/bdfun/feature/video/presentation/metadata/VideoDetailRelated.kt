@@ -20,13 +20,12 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.videoDetailRelated(
         items = related,
         key = { _, item -> "related-${item.bvid}" },
     ) { index, relatedItem ->
-        val isFirst = index == 0
         val isLast = index == related.lastIndex
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    top = if (isFirst) 14.dp else 0.dp,
+                    top = 0.dp,
                     bottom = if (isLast) 6.dp else 0.dp,
                 )
                 .padding(vertical = 2.dp),
