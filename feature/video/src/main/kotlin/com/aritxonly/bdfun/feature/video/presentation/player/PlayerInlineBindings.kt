@@ -191,7 +191,7 @@ private fun inlineChromeActions(
             fsAudioOnly = true
         },
         onPictureInPicture = { touch(); fsActions.onPictureInPicture() },
-        onCast = { touch(); fsActions.onCast() },
+        onCast = { touch(); fsActions.onAddWatchLater() },
         onMore = { touch(); halfMoreOpen = true },
         onOpenChapters = { touch(); onOpenChapters() },
     )

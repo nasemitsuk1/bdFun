@@ -129,7 +129,7 @@ private fun BoxScope.InlineChromeTopActions(state: InlineChromeState, actions: I
         InlineTopIcon(size = 34.dp, onClick = actions.onPictureInPicture, description = "小窗播放") {
             PipGlyphSmall(sizeDp = 22.dp)
         }
-        InlineTopIcon(size = 34.dp, onClick = actions.onCast) { InlineCastGlyph() }
+        InlineTopIcon(size = 34.dp, onClick = actions.onCast, description = "稍后再看") { InlineWatchLaterGlyph() }
         InlineTopIcon(size = 38.dp, onClick = { tapFeedback(); actions.onMore() }) {
             InlineMoreGlyph(tint = Color.White)
         }
