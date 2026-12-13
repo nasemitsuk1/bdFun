@@ -10,8 +10,10 @@ internal object TeakIcon {
     val Star = R.drawable.act_star
     val Share = R.drawable.act_share
     val Coin = R.drawable.act_coin_filled
+    val MineDownload = R.drawable.ic_mine_download_outline
     val MineHistory = R.drawable.ic_mine_history_outline
     val MineStar = R.drawable.ic_mine_star_outline
+    val MineWatchLater = R.drawable.ic_mine_watch_later_outline
 
     val CommentBubble = R.drawable.comment_bubble
 
