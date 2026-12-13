@@ -78,8 +78,8 @@ internal fun AnnotatedString.Builder.appendRichTrailing(runtime: RichTextRenderC
         inline["trailing"] = InlineTextContent(
             Placeholder(
                 width = trailingWidth,
-                height = fontSize * 1.35f,
-                placeholderVerticalAlign = PlaceholderVerticalAlign.Center,
+                height = fontSize * 1.15f,
+                placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
             ),
         ) { _ ->
             trailingContent()

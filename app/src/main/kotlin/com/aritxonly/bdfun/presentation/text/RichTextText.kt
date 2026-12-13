@@ -7,7 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import com.aritxonly.bdfun.core.application.*
 
 @Composable
@@ -24,6 +26,11 @@ internal fun PlainEmoteText(text: String, style: EmoteTextStyle, modifier: Modif
             fontSize = fontSize,
             lineHeight = lineHeight,
             fontWeight = fontWeight,
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.Both,
+            ),
         ),
         maxLines = maxLines,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -46,6 +53,11 @@ internal fun AnnotatedEmoteText(annotated: AnnotatedString, inline: Map<String, 
             fontSize = fontSize,
             lineHeight = lineHeight,
             fontWeight = fontWeight,
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.Both,
+            ),
         ),
         maxLines = maxLines,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

@@ -11,8 +11,8 @@ internal fun CommentRowMore(onMore: () -> Unit, morphState: TeakMorphMenuState? 
     VideoCardMoreButton(
         onClick = onMore,
         onCover = false,
-        touchSize = 24.dp,
-        iconSize = 17.5.dp,
+        touchSize = 18.dp,
+        iconSize = 13.dp,
         morphState = morphState,
         onMorphTrigger = onMore,
         morphAutoOpen = false,

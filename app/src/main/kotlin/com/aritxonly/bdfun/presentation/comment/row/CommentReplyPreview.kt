@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.comment.CommentItem
 import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
@@ -60,8 +61,9 @@ internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
             .clip(RoundedCornerShape(12.dp))
             // 非面板入口沿用分组底色，和详情合集保持一致，避免透明叠色随父背景变化。
             .background(replyBackground)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 10.dp),
     ) {
+        val allVisible = !actions.repliesCollapsed && item.replyCount <= 2 && item.previewReplies.size >= item.replyCount
         if (item.previewReplies.isNotEmpty()) {
             transition.AnimatedVisibility(
                 visible = { it },
@@ -69,21 +71,29 @@ internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
                 enter = if (animate) expandVertically(tween(CommentReplyFoldDurationMs), expandFrom = Alignment.Top) else EnterTransition.None,
                 exit = if (animate) shrinkVertically(tween(CommentReplyFoldDurationMs), shrinkTowards = Alignment.Top) else ExitTransition.None,
             ) {
-                CommentPreviewRows(item, actions, animate)
+                CommentPreviewRows(item, actions, animate, bottomGap = if (allVisible) 0.dp else 8.dp)
             }
         }
-        CommentPreviewLinks(item.replyCount, !actions.repliesCollapsed && item.replyCount <= 2 && item.previewReplies.size >= item.replyCount, actions) { progress.value }
+        CommentPreviewLinks(item.replyCount, allVisible, actions) { progress.value }
     }
 }
 
 @Composable
-private fun CommentPreviewRows(item: CommentItem, actions: CommentPreviewActions, animate: Boolean) {
+private fun CommentPreviewRows(
+    item: CommentItem,
+    actions: CommentPreviewActions,
+    animate: Boolean,
+    bottomGap: Dp,
+) {
     val bounds = remember(animate) {
         BoundsTransform { _, _ -> if (animate) tween(CommentReplyFoldDurationMs) else snap() }
     }
     LookaheadScope {
         val scope = this
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            modifier = Modifier.padding(bottom = bottomGap),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             item.previewReplies.forEach { reply ->
                 key(reply.rpid) {
                     val target = if (reply.root > 0) reply else reply.copy(extras = reply.extras.copy(root = item.rpid))

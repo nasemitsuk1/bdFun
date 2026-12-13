@@ -62,8 +62,7 @@ internal fun CommentPreviewRow(reply: CommentItem, actions: CommentPreviewAction
                     val point = bounds.value.topLeft + pressPosition.value
                     actions.onLongPressReply(reply, Rect(point, point), pointState)
                 },
-            )
-            .padding(vertical = 3.dp),
+            ),
         verticalAlignment = Alignment.Top,
     ) {
         // 同样只订阅这条折叠回复自己的值。
