@@ -138,7 +138,6 @@ private fun CommentSortControl(text: String, onClick: () -> Unit, repliesCollaps
                     alignment = LineHeightStyle.Alignment.Center,
                     trim = LineHeightStyle.Trim.Both,
                 ),
-                baselineShift = BaselineShift(0.12f),
             ),
         )
     }

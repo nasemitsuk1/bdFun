@@ -182,7 +182,7 @@ internal fun SearchResultRow(
     }
 }
 
-/** 标题、时间和底部作者信息。 */
+/** 标题、UP 主和底部播放量/时间信息。 */
 @Composable
 private fun SearchResultInfo(
     video: VideoItem,
@@ -196,36 +196,49 @@ private fun SearchResultInfo(
     val noFontPad = androidx.compose.ui.text.TextStyle(
         platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
     )
+    val timestamp = if (viewedAt > 0L) viewedAt else video.pubdate
+    val dateText = metaLabel ?: if ((showDate || viewedAt > 0L) && timestamp > 0L) {
+        if (viewedAt > 0L) com.aritxonly.bdfun.core.common.formatViewedAt(timestamp)
+        else com.aritxonly.bdfun.core.common.formatVideoPublishTime(timestamp)
+    } else ""
+    val playText = if (video.play > 0L) "${formatCount(video.play)}播放" else ""
+    val statsLine = listOf(playText, dateText).filter { it.isNotBlank() }.joinToString(" · ")
+
     Column(modifier = modifier, verticalArrangement = Arrangement.SpaceBetween) {
-        Column {
-            Text(
-                text = video.title,
-                color = colors.onBackground,
-                fontSize = 13.sp,
-                lineHeight = 16.sp,
-                style = noFontPad,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val timestamp = if (viewedAt > 0L) viewedAt else video.pubdate
-            val label = metaLabel ?: if ((showDate || viewedAt > 0L) && timestamp > 0L)
-                if (viewedAt > 0L) com.aritxonly.bdfun.core.common.formatViewedAt(timestamp)
-                else com.aritxonly.bdfun.core.common.formatVideoPublishTime(timestamp) else ""
-            if (label.isNotBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(label, color = colors.onBackgroundVariant, fontSize = 10.sp, style = noFontPad, maxLines = 1)
+        Text(
+            text = video.title,
+            color = colors.onBackground,
+            fontSize = 13.sp,
+            lineHeight = 16.sp,
+            style = noFontPad,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            if (metaLabel.isNullOrBlank() && video.ownerName.isNotBlank()) {
+                Text(
+                    text = video.ownerName,
+                    color = colors.onBackgroundVariant,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    style = noFontPad,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().padding(end = if (hasMore) 24.dp else 0.dp),
+                )
             }
-        }
-        if (metaLabel.isNullOrBlank() && video.ownerName.isNotBlank()) {
-            Text(
-                text = video.ownerName,
-                color = colors.onBackgroundVariant,
-                fontSize = 11.sp,
-                style = noFontPad,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(end = if (hasMore) 24.dp else 0.dp),
-            )
+            if (statsLine.isNotBlank()) {
+                Text(
+                    text = statsLine,
+                    color = colors.onBackgroundVariant,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    style = noFontPad,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().padding(end = if (hasMore) 24.dp else 0.dp),
+                )
+            }
         }
     }
 }
@@ -239,6 +252,9 @@ internal fun SearchVideoCover(
     historyProgress: com.aritxonly.bdfun.feature.library.application.HistoryProgress? = null,
 ) {
     val colors = MiuixTheme.colorScheme
+    val noFontPad = androidx.compose.ui.text.TextStyle(
+        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+    )
     Box(
         modifier = Modifier
             .width(coverWidth)
@@ -259,21 +275,34 @@ internal fun SearchVideoCover(
                 }
             },
         )
-        Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
-        )
-        // 历史记录只保留自己的观看进度标签，不再画播放量/弹幕数。
-        if (historyProgress == null) GridCoverMetrics(video, reserveMeta = false, scale = 0.85f)
         if (historyProgress != null) {
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
+            )
             Text(
                 text = historyProgress.label,
                 color = Color.White,
                 fontSize = 10.sp,
                 lineHeight = 11.sp,
+                style = noFontPad,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 5.dp, bottom = 4.dp),
+            )
+        } else if (video.duration > 0) {
+            Text(
+                text = formatDuration(video.duration),
+                color = Color.White,
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
+                style = noFontPad,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 5.dp, bottom = 5.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.Black.copy(alpha = 0.65f))
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
             )
         }
         VideoChargeBadge(video.isCharge)
