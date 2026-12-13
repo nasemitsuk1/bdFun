@@ -17,11 +17,18 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun androidx.compose.foundation.layout.RowScope.CommentRowMetadata(item: CommentItem, onReply: () -> Unit) {
     val colors = MiuixTheme.colorScheme
+    val noFontPad = androidx.compose.ui.text.TextStyle(
+        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+            androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+            androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+        ),
+    )
     Text(
         text = formatDate(item.ctime),
         color = colors.onBackgroundVariant,
         fontSize = 11.sp,
-        modifier = Modifier.alignByBaseline(),
+        style = noFontPad,
     )
     if (item.ipLocation.isNotBlank() && com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.showIpLocation) {
         Spacer(Modifier.width(6.dp))
@@ -29,7 +36,7 @@ internal fun androidx.compose.foundation.layout.RowScope.CommentRowMetadata(item
             text = item.ipLocation,
             color = colors.onBackgroundVariant,
             fontSize = 11.sp,
-            modifier = Modifier.alignByBaseline(),
+            style = noFontPad,
         )
     }
     Spacer(Modifier.width(6.dp))
@@ -37,8 +44,8 @@ internal fun androidx.compose.foundation.layout.RowScope.CommentRowMetadata(item
         text = "回复",
         color = colors.onBackgroundVariant,
         fontSize = 11.sp,
+        style = noFontPad,
         modifier = Modifier
-            .alignByBaseline()
             .clip(Capsule())
             .clickable(
                 interactionSource = null,
