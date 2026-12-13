@@ -153,9 +153,9 @@ internal fun SearchResultRow(
     ) {
         SearchVideoCover(video, coverWidth, coverHeight, coverOptions.onColor, coverOptions.history)
         Spacer(Modifier.width(10.dp))
-        Box(Modifier.weight(1f).heightIn(min = coverHeight)) {
+        Box(Modifier.weight(1f).height(coverHeight)) {
             SearchResultInfo(
-                video, showDate, metaLabel, Modifier.fillMaxWidth().heightIn(min = coverHeight),
+                video, showDate, metaLabel, Modifier.fillMaxWidth().height(coverHeight),
                 coverOptions.viewedAt, onMoreClick != null || morph.state != null,
             )
             if (onMoreClick != null || morph.state != null) {
@@ -193,13 +193,17 @@ private fun SearchResultInfo(
     hasMore: Boolean = false,
 ) {
     val colors = MiuixTheme.colorScheme
+    val noFontPad = androidx.compose.ui.text.TextStyle(
+        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+    )
     Column(modifier = modifier, verticalArrangement = Arrangement.SpaceBetween) {
         Column {
             Text(
                 text = video.title,
                 color = colors.onBackground,
                 fontSize = 13.sp,
-                lineHeight = 17.sp,
+                lineHeight = 16.sp,
+                style = noFontPad,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -208,20 +212,20 @@ private fun SearchResultInfo(
                 if (viewedAt > 0L) com.aritxonly.bdfun.core.common.formatViewedAt(timestamp)
                 else com.aritxonly.bdfun.core.common.formatVideoPublishTime(timestamp) else ""
             if (label.isNotBlank()) {
-                Spacer(Modifier.height(3.dp))
-                Text(label, color = colors.onBackgroundVariant, fontSize = 10.sp, maxLines = 1)
+                Spacer(Modifier.height(2.dp))
+                Text(label, color = colors.onBackgroundVariant, fontSize = 10.sp, style = noFontPad, maxLines = 1)
             }
         }
         if (metaLabel.isNullOrBlank() && video.ownerName.isNotBlank()) {
-            Row(
+            Text(
+                text = video.ownerName,
+                color = colors.onBackgroundVariant,
+                fontSize = 11.sp,
+                style = noFontPad,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(end = if (hasMore) 24.dp else 0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                UpBadge()
-                Spacer(Modifier.width(5.dp))
-                Text(video.ownerName, color = colors.onBackgroundVariant, fontSize = 11.sp,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            )
         }
     }
 }
