@@ -1,0 +1,42 @@
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/modal/MiuixBottomSheet.kt b/components/src/main/kotlin/com/aritxonly/teakui/modal/MiuixBottomSheet.kt
+index 8ab2f66..9ffff17 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/modal/MiuixBottomSheet.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/modal/MiuixBottomSheet.kt
+@@ -152,20 +152,23 @@ fun MiuixBottomSheet(
+                             MiuixContentColor provides contentColor,
+                         ) {
+                             Column(Modifier.fillMaxWidth().then(LocalSheetHeaderDragModifier.current)) {
+-                                SheetTitleRow(
+-                                    title = title.orEmpty(),
+-                                    startAction = startAction ?: if (origin && allowDismiss) {
+-                                        { OriginSheetBack(onDismissRequest) }
+-                                    } else null,
+-                                    endAction = endAction, leadingTitle = origin,
+-                                    modifier = Modifier.fillMaxWidth()
+-                                        .height(56.dp)
+-                                        .pointerInput(Unit) {
+-                                            // Masked rows beneath the title must not receive header taps.
+-                                            detectTapGestures { }
+-                                        }
+-                                        .padding(horizontal = 20.dp),
+-                                )
++                                val resolvedStartAction = startAction ?: if (origin && allowDismiss) {
++                                    { OriginSheetBack(onDismissRequest) }
++                                } else null
++                                if (!title.isNullOrEmpty() || resolvedStartAction != null || endAction != null) {
++                                    SheetTitleRow(
++                                        title = title.orEmpty(),
++                                        startAction = resolvedStartAction,
++                                        endAction = endAction, leadingTitle = origin,
++                                        modifier = Modifier.fillMaxWidth()
++                                            .height(56.dp)
++                                            .pointerInput(Unit) {
++                                                // Masked rows beneath the title must not receive header taps.
++                                                detectTapGestures { }
++                                            }
++                                            .padding(horizontal = 20.dp),
++                                    )
++                                }
+                                 headerContent()
+                             }
+                         }

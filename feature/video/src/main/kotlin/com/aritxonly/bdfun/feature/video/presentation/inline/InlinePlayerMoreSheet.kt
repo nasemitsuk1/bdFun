@@ -37,20 +37,19 @@ fun HalfScreenMoreSheet(
     }
     MiuixBottomSheet(
         show = visible,
-        title = "更多",
+        title = null,
         onDismissRequest = onDismiss,
         maxBodyHeight = maxBodyHeight,
+        contentFadeHeight = 0.dp,
         modifier = Modifier.clip(RoundedCornerShape(36.dp)),
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(padding)
-                .padding(bottom = 24.dp),
+                .padding(top = 18.dp, bottom = padding.calculateBottomPadding() + 24.dp),
         ) {
             HalfMoreQuickRow(onDismiss, quick)
-            Spacer(Modifier.height(2.dp))
             HalfMorePlaybackSettings(state, settings, timerMinutes, accentColor)
             HalfMoreExtraSettings(state, settings, accentColor)
         }
@@ -64,7 +63,7 @@ private fun HalfMoreQuickRow(onDismiss: () -> Unit, quick: HalfMoreQuickActions)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 4.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         HalfQuickAction("不感兴趣", colors.onBackground) {

@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = (ROOT / 'gradle/adaptive-teakui/revision').read_text().strip()
 TARGET = ROOT / '.local' / f'AdaptiveTeakUI-{REVISION}'
-PATCH = ROOT / 'tools' / 'patches' / 'adaptive-teakui-main-navigation.patch'
+PATCH_DIR = ROOT / 'tools' / 'patches'
 UPSTREAM = 'https://github.com/AritxOnly/AdaptiveTeakUI.git'
 
 
@@ -24,18 +24,19 @@ def sync_sdk_location():
 
 
 def apply_local_patch():
-    if not PATCH.is_file():
+    if not PATCH_DIR.is_dir():
         return
     command = ['git', '-C', str(TARGET), 'apply']
-    check = subprocess.run(command + ['--check', str(PATCH)], capture_output=True, text=True)
-    if check.returncode == 0:
-        subprocess.run(command + [str(PATCH)], check=True)
-        return
-    already_applied = subprocess.run(
-        command + ['--reverse', '--check', str(PATCH)], capture_output=True, text=True,
-    )
-    if already_applied.returncode != 0:
-        raise SystemExit(f'无法应用本地 AdaptiveTeakUI 补丁：{check.stderr.strip()}')
+    for patch in sorted(PATCH_DIR.glob('*.patch')):
+        check = subprocess.run(command + ['--check', str(patch)], capture_output=True, text=True)
+        if check.returncode == 0:
+            subprocess.run(command + [str(patch)], check=True)
+            continue
+        already_applied = subprocess.run(
+            command + ['--reverse', '--check', str(patch)], capture_output=True, text=True,
+        )
+        if already_applied.returncode != 0:
+            raise SystemExit(f'无法应用本地 AdaptiveTeakUI 补丁 {patch.name}：{check.stderr.strip()}')
 
 
 def main():
