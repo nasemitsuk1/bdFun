@@ -31,7 +31,7 @@ import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 
-internal val VideoTabRowHeight = 56.dp
+internal val VideoTabRowHeight = 54.dp
 private val VideoTabLabels = listOf("简介", "评论")
 
 @Composable
@@ -75,7 +75,7 @@ fun androidx.compose.foundation.layout.BoxScope.VideoPageTabs(
                 .padding(
                     start = if (splitPanes) 8.dp else 16.dp,
                     end = if (splitPanes) 8.dp else 16.dp,
-                    top = if (splitPanes) 0.dp else 4.dp,
+                    top = if (splitPanes) 0.dp else 2.dp,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {

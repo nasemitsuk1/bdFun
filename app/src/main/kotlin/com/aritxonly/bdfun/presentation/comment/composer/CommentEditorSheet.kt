@@ -56,7 +56,7 @@ internal fun CommentEditorSheet(
     Box(modifier.fillMaxWidth()) {
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             TeakComposerBackground()
-            Row(Modifier.fillMaxWidth().padding(bottom = nav + bottomRaise, start = 12.dp, end = 12.dp, top = 8.dp),
+            Row(Modifier.fillMaxWidth().padding(bottom = nav + bottomRaise + 8.dp, start = 16.dp, end = 16.dp, top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { trigger() }
                 Spacer(Modifier.width(8.dp))

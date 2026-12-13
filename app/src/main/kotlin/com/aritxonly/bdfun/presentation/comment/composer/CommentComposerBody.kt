@@ -37,7 +37,7 @@ internal fun CommentComposerBody(
         CommentEditorSheet(
             expanded = content.snapshot.editing, showEmoji = content.snapshot.showEmoji, bottomRaise = raise,
             modifier = modifier,
-            trigger = { ComposerTrigger("发一条友善的评论", actions::openEditor) },
+            trigger = { ComposerTrigger("发一条友善的评论", actions::openEditor, material.recipe, material.backdrop) },
             field = { field(true) },
             header = {
                 val query = content.snapshot.inlineMentionQuery
