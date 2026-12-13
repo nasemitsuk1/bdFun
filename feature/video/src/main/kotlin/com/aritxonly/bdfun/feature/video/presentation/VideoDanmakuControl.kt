@@ -45,6 +45,7 @@ import com.aritxonly.teakui.material.teakContentControlShadow
 import com.aritxonly.teakui.theme.LocalTeakContentColors
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.foundation.layout.offset
 
 /** 共用一个胶囊：开启时展示输入入口 + 半胶囊开关，关闭时横向收起为单独开关按钮。 */
 @Composable
@@ -157,6 +158,7 @@ private fun DanmakuInlineToggle(
     ) {
         Crossfade(
             targetState = enabled,
+            modifier = Modifier.offset(y = (-0.7).dp),
             animationSpec = tween(180),
             label = "danmaku_toggle_icon",
         ) { isOn ->

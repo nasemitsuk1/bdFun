@@ -22,11 +22,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.teakui.TeakOverlayTopBarMaterial
 import com.aritxonly.teakui.navigation.TeakPagerTabs
 import com.aritxonly.teakui.navigation.TeakTabIndicatorStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
 
 internal val VideoTabRowHeight = 52.dp
 private val VideoTabLabels = listOf("简介", "评论")
@@ -72,15 +75,26 @@ fun androidx.compose.foundation.layout.BoxScope.VideoPageTabs(
                 .padding(horizontal = if (splitPanes) 8.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val centeredTabTextStyle = LocalTextStyle.current.copy(
+                lineHeight = TextUnit.Unspecified,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Center,
+                    trim = LineHeightStyle.Trim.Both,
+                ),
+                baselineShift = BaselineShift(0.12f),
+            )
             Box {
-                TeakPagerTabs(
-                    options = VideoTabLabels,
-                    selected = pager.currentPage,
-                    onSelect = onSelect,
-                    itemWidth = tabItemWidth,
-                    indicatorStyle = TeakTabIndicatorStyle.NeutralPill,
-                    flatBackgroundColor = com.aritxonly.teakui.theme.LocalTeakContentColors.current.groupedBackground,
-                )
+                CompositionLocalProvider(LocalTextStyle provides centeredTabTextStyle) {
+                    TeakPagerTabs(
+                        options = VideoTabLabels,
+                        selected = pager.currentPage,
+                        onSelect = onSelect,
+                        itemWidth = tabItemWidth,
+                        indicatorStyle = TeakTabIndicatorStyle.NeutralPill,
+                        flatBackgroundColor = com.aritxonly.teakui.theme.LocalTeakContentColors.current.groupedBackground,
+                    )
+                }
                 if (commentBadge != null) {
                     val colors = MiuixTheme.colorScheme
                     val badgeColor by animateColorAsState(
@@ -110,7 +124,9 @@ fun androidx.compose.foundation.layout.BoxScope.VideoPageTabs(
                     )
                 }
             }
-            VideoDanmakuActions(splitPanes, danmakuOn, onOpenInput, onToggleDanmaku)
+            CompositionLocalProvider(LocalTextStyle provides centeredTabTextStyle) {
+                VideoDanmakuActions(splitPanes, danmakuOn, onOpenInput, onToggleDanmaku)
+            }
         }
     }
     Box(tabsModifier) { tabsRow() }
@@ -125,20 +141,20 @@ private fun RowScope.VideoDanmakuActions(
 }
 
 /**
- * 评论 Tab 右上角标文案（≥1万显示 w 并去掉无意义的 `.0`，0 或负数返回 null 隐藏）。
+ * 评论 Tab 右上角标文案（1~999 原样显示，千级用 k，万级用 w，去掉无意义的 `.0`）。
  */
 internal fun videoCommentBadgeText(count: Long): String? {
     if (count <= 0L) return null
     return when {
-        count >= 100_000_000L -> {
-            val v = count / 100_000_000.0
-            val s = if (v >= 10) "${v.toLong()}" else String.format(Locale.US, "%.1f", v).removeSuffix(".0")
-            "${s}亿"
-        }
-        count >= 10_000L -> {
-            val v = count / 10_000.0
-            val s = if (v >= 10) "${v.toLong()}" else String.format(Locale.US, "%.1f", v).removeSuffix(".0")
+        count >= 1_000_000L -> "99w+"
+        count >= 100_000L -> "${count / 10_000L}w"
+        count >= 9_950L -> {
+            val s = String.format(Locale.US, "%.1f", count / 10_000.0).removeSuffix(".0")
             "${s}w"
+        }
+        count >= 1_000L -> {
+            val s = String.format(Locale.US, "%.1f", count / 1_000.0).removeSuffix(".0")
+            "${s}k"
         }
         else -> count.toString()
     }

@@ -21,6 +21,7 @@ internal fun androidx.compose.foundation.layout.RowScope.CommentRowMetadata(item
         text = formatDate(item.ctime),
         color = colors.onBackgroundVariant,
         fontSize = 11.sp,
+        modifier = Modifier.alignByBaseline(),
     )
     if (item.ipLocation.isNotBlank() && com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.showIpLocation) {
         Spacer(Modifier.width(6.dp))
@@ -28,6 +29,7 @@ internal fun androidx.compose.foundation.layout.RowScope.CommentRowMetadata(item
             text = item.ipLocation,
             color = colors.onBackgroundVariant,
             fontSize = 11.sp,
+            modifier = Modifier.alignByBaseline(),
         )
     }
     Spacer(Modifier.width(6.dp))
@@ -36,6 +38,7 @@ internal fun androidx.compose.foundation.layout.RowScope.CommentRowMetadata(item
         color = colors.onBackgroundVariant,
         fontSize = 11.sp,
         modifier = Modifier
+            .alignByBaseline()
             .clip(Capsule())
             .clickable(
                 interactionSource = null,

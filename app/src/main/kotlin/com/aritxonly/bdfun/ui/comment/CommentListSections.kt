@@ -29,6 +29,12 @@ import com.aritxonly.bdfun.data.CommentItem
 import com.aritxonly.teakui.theme.TeakUiStyle
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
 
 @Composable
 internal fun CommentListTitle(bare: Boolean, title: String, total: Int) {
@@ -121,7 +127,20 @@ private fun CommentSortControl(text: String, onClick: () -> Unit, repliesCollaps
         val tint = MiuixTheme.colorScheme.onBackgroundVariant
         AppGlyph(icon, tint, size = 11.dp)
         Spacer(Modifier.size(3.dp))
-        Text(text = text, color = tint, fontSize = 11.sp)
+        Text(
+            text = text,
+            color = tint,
+            fontSize = 11.sp,
+            style = LocalTextStyle.current.copy(
+                lineHeight = TextUnit.Unspecified,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Center,
+                    trim = LineHeightStyle.Trim.Both,
+                ),
+                baselineShift = BaselineShift(0.12f),
+            ),
+        )
     }
 }
 
