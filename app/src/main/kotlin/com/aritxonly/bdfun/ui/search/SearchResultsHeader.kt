@@ -2,20 +2,35 @@ package com.aritxonly.bdfun.ui
 
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.teakui.chrome.TeakChromeDefaults
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.domain.SearchFilterState
 import com.aritxonly.teakui.icons.AppGlyph
-import com.aritxonly.teakui.material.LocalTeakBackdrop
-import com.aritxonly.teakui.material.TeakGlassIconButton
 import com.aritxonly.teakui.navigation.TeakMorphMenuAnchor
-import com.aritxonly.teakui.navigation.TeakPagerTabs
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private val SearchTabLabels = listOf("视频", "番剧", "影视", "用户")
+private val SearchTabAccent = Color(0xFFFB7299)
 
 @Composable
 internal fun ResultsTabHeader(
@@ -29,34 +44,67 @@ internal fun ResultsTabHeader(
     modifier: Modifier = Modifier,
 ) {
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    val inactiveColor = MiuixTheme.colorScheme.onBackgroundVariant
     Box(
         modifier = modifier.height(42.dp),
     ) {
-        TeakPagerTabs(
-            options = listOf("视频", "番剧", "影视", "用户"),
-            selected = tab,
-            onSelect = onTabChange,
-            itemWidth = 58.dp,
-            position = position,
-            modifier = Modifier.align(if (wide) Alignment.CenterEnd else Alignment.Center)
+        Row(
+            modifier = Modifier
+                .align(if (wide) Alignment.CenterEnd else Alignment.Center)
                 .padding(end = if (wide) 64.dp else 0.dp),
-        )
-        // 漏斗：和收藏页同款的玻璃形变菜单，从按钮自身矩形长成筛选面板。
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SearchTabLabels.forEachIndexed { index, label ->
+                val selected = index == tab
+                Column(
+                    modifier = Modifier
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { onTabChange(index) },
+                        )
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = label,
+                        fontSize = 15.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (selected) SearchTabAccent else inactiveColor,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(18.dp)
+                            .height(2.5.dp)
+                            .background(
+                                color = if (selected) SearchTabAccent else Color.Transparent,
+                                shape = RoundedCornerShape(999.dp),
+                            ),
+                    )
+                }
+            }
+        }
+        // 水平居中对准搜索框右侧「×」，垂直中线对准左侧 4 个分类文字。
         TeakMorphMenuAnchor(
             state = filterMenu.state,
-            // 顶栏清空按钮的右边距也是 12dp，这里正好对齐。
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .padding(end = 12.dp),
+                .padding(end = 16.dp),
             onClick = filterMenu::requestOpen,
-            // 打开交给外部状态 effect：宿主窗口要先组合好，形变起点才有效。
             autoOpen = false,
         ) { onClick ->
-            TeakGlassIconButton(
-                topBarTool = true,
-                onClick = onClick,
-                size = TeakChromeDefaults.currentTopBarButtonSize,
-                backdrop = LocalTeakBackdrop.current,
+            Box(
+                modifier = Modifier
+                    .size(TeakChromeDefaults.currentTopBarButtonSize)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onClick,
+                    )
+                    .padding(bottom = 6.5.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 FunnelGlyph()
             }

@@ -58,8 +58,8 @@ internal fun SearchResultList(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 12.dp,
-            end = 12.dp,
+            start = 16.dp,
+            end = 16.dp,
             // 顶栏 + Tab 栏 + 一点间距
             top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
                 HomeTopBarHeight + if (useSingleRowSearchResults()) 6.dp else 54.dp,
