@@ -122,7 +122,7 @@ internal fun VideoAuthorRow(
         Spacer(Modifier.width(10.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier
                 .clip(Capsule())
                 .background(if (identity.followed) palette.surface else palette.accent)
@@ -130,14 +130,20 @@ internal fun VideoAuthorRow(
                     tapFeedback()
                     onFollow()
                 }
-                .padding(horizontal = 14.dp, vertical = 5.dp),
+                .padding(horizontal = 11.dp, vertical = 5.dp),
         ) {
-            if (!identity.followed) AppGlyph(teakIcons.Add, Color.White, size = 12.dp)
+            if (!identity.followed) AppGlyph(teakIcons.Add, Color.White, size = 11.dp)
             Text(
                 text = if (identity.followed) "已关注" else "关注",
                 color = if (identity.followed) palette.secondary else Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Normal,
+                style = LocalTextStyle.current.merge(
+                    TextStyle(
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.Normal,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    ),
+                ),
             )
         }
     }

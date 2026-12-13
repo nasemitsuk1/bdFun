@@ -73,7 +73,7 @@ internal fun VideoMetadataStatistics(content: VideoMetadataContent, slots: Video
             append("   ")
             appendInlineContent("users", "[在看]")
             append("\u00A0")
-            append("${onlineText.ifBlank { formatCount(onlineCount) }} 人")
+            append("${onlineText.ifBlank { formatCount(onlineCount) }}人")
         }
     }
 
