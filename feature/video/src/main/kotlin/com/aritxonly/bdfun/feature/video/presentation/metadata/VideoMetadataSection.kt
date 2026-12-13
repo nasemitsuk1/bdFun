@@ -76,7 +76,7 @@ fun VideoMetadataSection(
         }
         return
     }
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 9.dp, bottom = 6.dp)) {
         VideoMetadataAuthor(content, interaction, actions, appearance, slots)
         Spacer(Modifier.height(10.dp))
         VideoMetadataTitle(content)
@@ -90,7 +90,7 @@ fun VideoMetadataSection(
         Spacer(Modifier.height(2.dp))
         VideoMetadataIdentifier(content, description, descProgress, slots)
         VideoMetadataDescription(descText, description, slots, content.tags, content.detail?.descriptionMentions.orEmpty())
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
         VideoMetadataInteractions(interaction, actions, appearance, slots)
     }
 }

@@ -185,7 +185,7 @@ internal fun VideoMetadataDescription(
 private fun VideoTagFlow(labels: List<String>) {
     val colors = MiuixTheme.colorScheme
     androidx.compose.foundation.layout.FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
     ) {
