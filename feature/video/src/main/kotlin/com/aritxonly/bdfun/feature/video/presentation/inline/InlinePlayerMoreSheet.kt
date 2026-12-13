@@ -13,6 +13,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.aritxonly.teakui.modal.MiuixBottomSheet
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 @Composable
 fun HalfScreenMoreSheet(
@@ -29,16 +35,19 @@ fun HalfScreenMoreSheet(
     } else {
         0
     }
-    TeakActionSheet(
-        visible = visible,
-        onDismiss = onDismiss,
+    MiuixBottomSheet(
+        show = visible,
         title = "更多",
+        onDismissRequest = onDismiss,
         maxBodyHeight = maxBodyHeight,
-    ) {
+        modifier = Modifier.clip(RoundedCornerShape(36.dp)),
+    ) { padding ->
         Column(
-            // TeakActionSheet 的内容本身已是可滚动的，这里不能再套一层 verticalScroll：
-            // 内层滚动会拿到无限高约束，直接抛 IllegalStateException。
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(padding)
+                .padding(bottom = 24.dp),
         ) {
             HalfMoreQuickRow(onDismiss, quick)
             Spacer(Modifier.height(2.dp))
@@ -55,8 +64,8 @@ private fun HalfMoreQuickRow(onDismiss: () -> Unit, quick: HalfMoreQuickActions)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+            .padding(horizontal = 20.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         HalfQuickAction("不感兴趣", colors.onBackground) {
             quick.onDislike()

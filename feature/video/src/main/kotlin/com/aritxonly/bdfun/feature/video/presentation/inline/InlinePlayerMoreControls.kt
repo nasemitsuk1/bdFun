@@ -80,7 +80,7 @@ internal fun HalfQuickAction(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
             .clickable(interactionSource = null, indication = null, onClick = onClick)
-            .padding(horizontal = 2.dp, vertical = 4.dp),
+            .padding(vertical = 4.dp),
     ) {
         Box(
             modifier = Modifier
