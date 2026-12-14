@@ -8,6 +8,7 @@ class BiliRelationRepository(private val backend: BiliBackend) : RelationReposit
     override suspend fun users(mid: Long, fans: Boolean, page: Int, frequent: Boolean) =
         relationResult("加载失败，请重试") { backend.relationUsers(mid, fans, page, frequent) }
     override suspend fun attribute(mid: Long) = relationResult("操作失败，请重试") { backend.relation(mid) }
+    override suspend fun attributes(mids: List<Long>) = relationResult("操作失败，请重试") { backend.relations(mids) }
     override suspend fun follow(mid: Long, followed: Boolean) = relationResult("操作失败，请重试") {
         backend.followUser(mid, followed); Unit
     }

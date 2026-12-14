@@ -12,14 +12,26 @@ class RelationFeedStateHolderTest {
     private class Fake : RelationRepository {
         var list: Outcome<RelationPage> = Outcome.Success(RelationPage(emptyList(), 0, null))
         var relation: Outcome<Int?> = Outcome.Success(0)
+        var batch: Outcome<Map<Long, Int>>? = null
         var action: Outcome<Unit> = Outcome.Success(Unit)
         var gate: CompletableDeferred<Unit>? = null
-        var reads = 0; var queries = 0
+        var reads = 0; var queries = 0; var batchCalls = 0
+        var batchIds: List<Long> = emptyList()
         val follows = mutableListOf<Pair<Long, Boolean>>()
         override suspend fun users(mid: Long, fans: Boolean, page: Int, frequent: Boolean): Outcome<RelationPage> {
             reads++; gate?.await(); return list
         }
         override suspend fun attribute(mid: Long): Outcome<Int?> { queries++; gate?.await(); return relation }
+        override suspend fun attributes(mids: List<Long>): Outcome<Map<Long, Int>> {
+            batchCalls++; batchIds = mids
+            batch?.let { return it }
+            val resolved = mutableMapOf<Long, Int>()
+            for (mid in mids) when (val result = attribute(mid)) {
+                is Outcome.Success -> result.value?.let { resolved[mid] = it }
+                is Outcome.Failure -> return result
+            }
+            return Outcome.Success(resolved)
+        }
         override suspend fun follow(mid: Long, followed: Boolean): Outcome<Unit> {
             follows += mid to followed; gate?.await(); return action
         }
@@ -37,6 +49,39 @@ class RelationFeedStateHolderTest {
         assertEquals(6, holder.items.single().attribute)
         assertEquals(1, fake.queries)
         assertTrue(fake.follows.isEmpty())
+    }
+
+    @Test fun fanPageResolvesWholePageWithOneBatchBeforePublishing() = runBlocking {
+        val rows = listOf(unknown, unknown.copy(mid = 3), unknown.copy(mid = 4, attribute = 2))
+        val fake = Fake().apply {
+            list = Outcome.Success(RelationPage(rows, 3, null))
+            batch = Outcome.Success(mapOf(2L to 6, 3L to 0))
+        }
+        val holder = RelationFeedStateHolder(fake, 1, true, false, 1L, { 1L }, { true })
+        holder.fetch()
+        assertEquals(1, fake.batchCalls); assertEquals(listOf(2L, 3L), fake.batchIds); assertEquals(0, fake.queries)
+        assertEquals(listOf(6, 0, 2), holder.items.map { it.attribute })
+        assertFalse(holder.loading)
+    }
+
+    @Test fun fanPageBatchFailurePublishesRowsWithoutGuessingUnfollowed() = runBlocking {
+        val fake = Fake().apply {
+            list = Outcome.Success(RelationPage(listOf(unknown), 1, null))
+            batch = Outcome.Failure(AppError.Unknown("风控"))
+        }
+        val holder = RelationFeedStateHolder(fake, 1, true, false, 1L, { 1L }, { true })
+        holder.fetch()
+        assertEquals(1, fake.batchCalls)
+        assertNull(holder.items.single().attribute)
+        assertFalse(holder.loading)
+    }
+
+    @Test fun followingPageKeepsPerRowLookupAndNeverBatches() = runBlocking {
+        val fake = Fake().apply { list = Outcome.Success(RelationPage(listOf(unknown), 1, null)) }
+        val holder = holder(fake); holder.fetch()
+        assertEquals(0, fake.batchCalls)
+        holder.resolveMissingRelation(unknown.mid)
+        assertEquals(1, fake.queries); assertEquals(0, holder.items.single().attribute)
     }
 
     @Test fun sameUidNewRevisionRejectsLateRowsBeforePageDisposal() = runBlocking {

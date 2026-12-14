@@ -111,6 +111,7 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     suspend fun favoriteVideo(aid: Long, folderIds: String) = api.favoriteVideo(aid, folderIds)
     suspend fun followUser(mid: Long, follow: Boolean) = api.followUser(mid, follow)
     suspend fun relation(mid: Long) = api.relation(mid)
+    suspend fun relations(mids: Collection<Long>) = api.relations(mids)
     suspend fun relationUsers(mid: Long, fans: Boolean, page: Int = 1, frequent: Boolean = false) = api.relationUsers(mid, fans, page, frequent)
     suspend fun history() = api.history()
     suspend fun historyPage( maxCursor: Long, viewAtCursor: Long, businessCursor: String = "", ) = api.historyPage(maxCursor, viewAtCursor, businessCursor)

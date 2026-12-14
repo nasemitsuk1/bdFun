@@ -21,12 +21,7 @@ import com.aritxonly.bdfun.navigation.createRouteIntent
 import com.aritxonly.bdfun.ui.OneTakeAnchors
 import java.lang.reflect.Method
 
-/**
- * 让"卡片 → 视频页"走系统自带的窗口放大动画（就是桌面点图标打开 App 的那套）。
- *
- * 我们只提供三样东西：起点矩形、卡片截图、圆角；放大过程由系统合成器完成，
- * 所以文字不会糊、不会拉伸，背景压暗也是系统做的。
- */
+/** 优先使用厂商卡片转场，不支持时使用系统默认动画。 */
 object TeakOneTake {
 
     private const val TAG = "TeakOneTake"
@@ -67,31 +62,16 @@ object TeakOneTake {
         anchor: Rect?,
         radiusPx: Float,
         snapshot: VideoBrowsingState,
-        useWindowThumbnail: Boolean = false,
+        useNativeReturn: Boolean = false,
         foregroundColor: Int = activity.oneTakeWindowBackgroundColor(),
-        drawFallback: Boolean = false,
         fallback: () -> Unit,
     ) {
-        if (!useWindowThumbnail && resolveMethod() == null) {
-            BrowsingCardTransition.start(activity, anchor, radiusPx, fallback)
-            return
-        }
         openWith(activity, anchor, radiusPx, foregroundColor, fallback,
-            addExitHandoff = false, onLaunched = activity::finishBrowsingReplacement,
-            nativeReturnIntent = if (useWindowThumbnail && snapshot.current?.returnAnchor != null) {
+            onLaunched = activity::finishBrowsingReplacement,
+            nativeReturnIntent = if (useNativeReturn && snapshot.current?.returnAnchor != null) {
                 { intent -> Intent(intent).apply {
-                    OneTakeExit.clearExtras(this)
                     VideoBrowsingHandoff.attach(this, snapshot, activity)
                 } }
-            } else null,
-            onUnsupported = if (drawFallback && snapshot.current?.returnAnchor != null) {
-                { prepared, card ->
-                    OneTakeExit.putExtras(prepared, activity, card.screenBounds)
-                    BrowsingCardTransition.startCaptured(activity, card, radiusPx) {
-                        val options = ActivityOptions.makeCustomAnimation(activity, 0, 0)
-                        launch(activity, prepared, options, card.screenBounds, fallback, onLaunched = {})
-                    }
-                }
             } else null,
         ) { source ->
             Intent(source, VideoActivity::class.java).apply {
@@ -101,7 +81,7 @@ object TeakOneTake {
         }
     }
 
-    /** 动态详情也用同一套系统放大动画；起点是整张动态卡片。 */
+    /** 动态详情也使用同一套厂商转场；起点是整张动态卡片。 */
     @JvmStatic
     fun openFeed(
         context: Context,
@@ -122,10 +102,8 @@ object TeakOneTake {
         radiusPx: Float,
         foregroundColor: Int,
         fallback: () -> Unit,
-        addExitHandoff: Boolean = true,
         onLaunched: () -> Unit = {},
         nativeReturnIntent: ((Intent) -> Intent)? = null,
-        onUnsupported: ((Intent, CapturedCard) -> Unit)? = null,
         intentFor: (Activity) -> Intent,
     ) {
         val activity = findActivity(context)
@@ -155,11 +133,11 @@ object TeakOneTake {
             OplusOneTake.clearIntent(intent)
             OplusOneTake.clearIntent(prepared)
             val openPublic = {
-                if (onUnsupported != null) {
-                    onUnsupported(prepared, card)
-                } else {
-                    startPublic(activity, intent, decor, card, withExitHandoff = addExitHandoff,
-                        fallback = fallback, onLaunched = onLaunched)
+                try {
+                    activity.startActivity(intent)
+                    onLaunched()
+                } catch (error: ActivityNotFoundException) {
+                    fail("系统无法解析路由：${error.message}", fallback)
                 }
             }
             val afterNativeLaunch = if (nativeReturnIntent != null) ({}) else onLaunched
@@ -189,14 +167,14 @@ object TeakOneTake {
 
     private fun launch(
         activity: Activity, intent: Intent, options: ActivityOptions, anchor: Rect, fallback: () -> Unit,
-        preparedIntent: Intent = intent, exitHandoff: Boolean = false, onLaunched: () -> Unit,
+        preparedIntent: Intent = intent, onLaunched: () -> Unit,
     ) {
         try {
             val bundle = options.toBundle()
             trace(
                 "launch mode=route-intent source=${activity.javaClass.simpleName} " +
                     "target=${intent.component?.className?.substringAfterLast('.')} " +
-                    "animType=${bundle.getInt("android:activity.animType", -1)} flags=${intent.flags} anchor=$anchor exitHandoff=$exitHandoff " +
+                    "animType=${bundle.getInt("android:activity.animType", -1)} flags=${intent.flags} anchor=$anchor " +
                     "orientation=${activity.resources.configuration.orientation} " +
                     "smallestWidth=${activity.resources.configuration.smallestScreenWidthDp} " +
                     "requestedOrientation=${activity.requestedOrientation} " +
@@ -208,32 +186,6 @@ object TeakOneTake {
         } catch (error: IllegalArgumentException) {
             fail("系统拒绝转场参数：${error.message}", fallback)
         }
-    }
-
-    /** 公开缩略图动画的起点相对启动 View；没有厂商圆角处理时，沿用设备圆角裁剪。 */
-    private fun startPublic(
-        activity: Activity, intent: Intent, decor: View, card: CapturedCard, withExitHandoff: Boolean,
-        fallback: () -> Unit, onLaunched: () -> Unit,
-    ) {
-        val anchor = card.screenBounds
-        val options = try {
-            val location = IntArray(2)
-            decor.getLocationOnScreen(location)
-            val thumbnail = if (withExitHandoff) {
-                card.bitmap.withDisplayCorners(com.aritxonly.bdfun.ui.viewCornerRadiusPx(decor), decor.width)
-            } else card.bitmap
-            ActivityOptions.makeThumbnailScaleUpAnimation(
-                decor, thumbnail, anchor.left - location[0], anchor.top - location[1],
-            )
-        } catch (error: Exception) {
-            Log.w(TAG, "公开缩略图过渡创建失败", error)
-            fail("系统没给出动画选项", fallback)
-            return
-        }
-        // 公开缩略图转场由源页接手退场；厂商原生返回不携带通用退场标记。
-        if (withExitHandoff) OneTakeExit.putExtras(intent, activity, anchor)
-        trace("path=public-thumbnail")
-        launch(activity, intent, options, anchor, fallback, exitHandoff = withExitHandoff, onLaunched = onLaunched)
     }
 
     private fun privateOptions(

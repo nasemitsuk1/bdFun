@@ -24,9 +24,20 @@ internal class SpaceDynamicSearchStateHolder(
     val state = mutable.asStateFlow()
     private var offset = ""
     private val visited = mutableSetOf<String>()
+    private val likes = SpaceFeedLikeStateHolder { active }
     private var closed = false
     private val active get() = !closed && currentOwner()
     fun close() { closed = true }
+
+    /** 搜索结果里的动态也要能点赞：写回本列表的条目，不改正文分页。 */
+    suspend fun toggleLike(item: FeedItem): Outcome<Boolean>? {
+        val current = mutable.value.items.firstOrNull { it.id == item.id } ?: return null
+        return likes.toggle(current, repository::likeFeed) { updated ->
+            if (active) mutable.update { state ->
+                state.copy(items = state.items.map { if (it.id == updated.id) updated else it })
+            }
+        }
+    }
 
     suspend fun loadAll() {
         if (!active || mutable.value.loading || mutable.value.complete) return

@@ -32,7 +32,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ChatBubble(
-    message: ChatMessage,
+    message: ChatMessage, previews: ChatVideoPreviews,
     otherAvatar: String,
     myAvatar: String,
     emotes: Map<String, String> = emptyMap(),
@@ -68,7 +68,7 @@ internal fun ChatBubble(
             }
             val sharedVideo = message.sharedVideo
             if (sharedVideo != null) {
-                ChatSharedVideoCard(info = sharedVideo)
+                ChatSharedVideoCard(sharedVideo, previews) { onMenu(message) }
             } else if (message.card != null) {
                 ChatMessageCardContent(message.card!!)
             } else if (message.text.isNotBlank()) {

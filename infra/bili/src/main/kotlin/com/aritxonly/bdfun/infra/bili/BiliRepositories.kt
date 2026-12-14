@@ -31,7 +31,16 @@ class BiliCommentRepository(
 }
 
 class BiliPortraitFeedRepository(private val backend: BiliBackend) : PortraitFeedRepository {
-    override suspend fun load(cursor: Long) = biliOutcome { backend.api.portraitBatch(cursor) }
+    override suspend fun load(cursor: Long) =
+        loadPage(cursor, 1, java.util.UUID.randomUUID().toString(), 0L)
+
+    override suspend fun loadPage(cursor: Long, page: Int, sessionId: String, seedAid: Long) = biliOutcome {
+        backend.api.portraitBatch(cursor, page, sessionId, seedAid)
+    }
+
+    override suspend fun fallback(page: Int) = biliOutcome {
+        backend.api.recommend(page, web = false)
+    }
 }
 
 class BiliFeedRepository(

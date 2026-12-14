@@ -24,6 +24,10 @@ internal class GeneralSettingsStateHolder(
 
     private val autoCheckUpdateState = stateCell("autoCheckUpdateState", prefs.getBoolean("auto_check_update", true))
 
+    private val launchPortraitFeedState = stateCell("launchPortraitFeedState", prefs.getBoolean("launch_portrait_feed", false))
+
+    private val portraitModeDisabledState = stateCell("portraitModeDisabledState", prefs.getBoolean("portrait_mode_disabled", false))
+
     private val termsAckedVersionState = stateCell("termsAckedVersionState",
         prefs.getString("terms_acked_version", "").orEmpty(),
     )
@@ -99,6 +103,20 @@ internal class GeneralSettingsStateHolder(
         set(value) {
             autoCheckUpdateState.value = value
             prefs.edit().putBoolean("auto_check_update", value).apply()
+        }
+
+    override var launchPortraitFeed: Boolean
+        get() = launchPortraitFeedState.value
+        set(value) {
+            launchPortraitFeedState.value = value
+            prefs.edit().putBoolean("launch_portrait_feed", value).apply()
+        }
+
+    override var portraitModeDisabled: Boolean
+        get() = portraitModeDisabledState.value
+        set(value) {
+            portraitModeDisabledState.value = value
+            prefs.edit().putBoolean("portrait_mode_disabled", value).apply()
         }
 
     /** 新版开始页是否已经看过；装了这个版本的所有人都先看一次。 */

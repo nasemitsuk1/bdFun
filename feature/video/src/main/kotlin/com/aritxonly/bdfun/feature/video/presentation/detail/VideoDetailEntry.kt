@@ -25,6 +25,12 @@ fun VideoDetailEntry(
             holders.controllers.interaction, holders.metadata)
     }
     val (detail, selection, interaction, metadata) = collected
+    val portraitMode = LocalPortraitMode.current
+    LaunchedEffect(request.video.bvid, detail.error, detail.playError) {
+        if (portraitMode?.active == true && (detail.error != null || detail.playError != null)) {
+            portraitMode.failedVideo = request.video.bvid
+        }
+    }
     // 只更新当前标识；真正退出时仍由 Activity 清理读取缓存。
     LaunchedEffect(selection.bvid) { ports.publishBvid(selection.bvid) }
     // Tab 在 Activity 覆盖层里，拿不到 read.detail，评论数只能单向发布出去。

@@ -13,7 +13,7 @@ import com.aritxonly.bdfun.core.model.message.MessageSession
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal fun androidx.compose.foundation.lazy.LazyListScope.privateChatMessageItems(
-    content: com.aritxonly.bdfun.feature.message.application.PrivateChatUiState, session: MessageSession,
+    content: com.aritxonly.bdfun.feature.message.application.PrivateChatUiState, session: MessageSession, previews: ChatVideoPreviews,
 ) {
     itemsIndexed(content.messages.asReversed(), key = { _, message -> message.id }) { reversedIndex, message ->
         val originalIndex = content.messages.lastIndex - reversedIndex
@@ -33,7 +33,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.privateChatMessageIt
             )
         }
         ChatBubble(
-            message = message,
+            message = message, previews = previews,
             otherAvatar = session.avatar,
             myAvatar = content.myAvatar, emotes = content.emotes, talkerId = session.talkerId,
         )

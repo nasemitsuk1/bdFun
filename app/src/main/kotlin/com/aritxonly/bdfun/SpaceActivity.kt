@@ -56,70 +56,89 @@ class SpaceActivity : BdFunActivity() {
         val page = ViewModelProvider(this, viewModelFactory {
             initializer { SpacePageViewModel(AppGraph.spacePageResources(mid)) }
         })[SpacePageViewModel::class.java]
-        setContent {
-            val settings = AppGraph.settings
-            val chrome = remember { SpaceChromeState() }
-            val runtime = rememberSpaceScreenRuntime(mid, AppGraph.session.value, page.currentState(), AppGraph.libraryDependencies, route.submissions)
-            // 和设置页搜索同一套：底层内容上移 + 模糊 + 渐隐，搜索面板弹簧淡入。
-            val animations = settings.animationsEnabled
-            val searchProgress by androidx.compose.animation.core.animateFloatAsState(
-                targetValue = if (chrome.tools.search) 1f else 0f,
-                animationSpec = if (animations) {
-                    com.aritxonly.teakui.search.TeakSearchTransitionDefaults.spec()
-                } else {
-                    androidx.compose.animation.core.tween(0)
-                },
-                label = "space-search-underlay",
-            )
-            val searchAlpha by androidx.compose.animation.core.animateFloatAsState(
-                targetValue = if (chrome.tools.search) 0f else 1f,
-                animationSpec = androidx.compose.animation.core.tween(
-                    if (animations) com.aritxonly.teakui.search.TeakSearchTransitionDefaults.UnderlayAlphaMs else 0,
-                ),
-                label = "space-search-underlay-alpha",
-            )
-            com.aritxonly.teakui.navigation.TeakMorphMenuProvider {
-            val videoMorph = com.aritxonly.bdfun.ui.rememberVideoCardMorphMenuHandler(com.aritxonly.bdfun.ui.rememberVideoShareMorphItems())
-            androidx.compose.runtime.CompositionLocalProvider(com.aritxonly.bdfun.ui.LocalVideoCardMorphMenu provides videoMorph) {
+        setContent { SpacePageContent(mid, route, page, this@SpaceActivity) }
+    }
+}
+
+/** 页面组合从 onCreate 抽出来：主函数保持短小，满足尺寸审计的 80 行上限。 */
+@androidx.compose.runtime.Composable
+private fun SpacePageContent(
+    mid: Long,
+    route: com.aritxonly.bdfun.core.navigation.Route.Space,
+    page: SpacePageViewModel,
+    activity: SpaceActivity,
+) {
+    val settings = AppGraph.settings
+    val chrome = remember { SpaceChromeState() }
+    val dynamicMenu = remember { SpaceDynamicMenuState() }
+    val runtime = rememberSpaceScreenRuntime(
+        mid, AppGraph.session.value, page.currentState(), AppGraph.libraryDependencies, route.submissions,
+    )
+    val contentActions = remember(runtime) { SpaceContentActions(runtime, activity) }
+    // 和设置页搜索同一套：底层内容上移 + 模糊 + 渐隐，搜索面板弹簧淡入。
+    val animations = settings.animationsEnabled
+    val searchProgress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (chrome.tools.search) 1f else 0f,
+        animationSpec = if (animations) {
+            com.aritxonly.teakui.search.TeakSearchTransitionDefaults.spec()
+        } else {
+            androidx.compose.animation.core.tween(0)
+        },
+        label = "space-search-underlay",
+    )
+    val searchAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (chrome.tools.search) 0f else 1f,
+        animationSpec = androidx.compose.animation.core.tween(
+            if (animations) com.aritxonly.teakui.search.TeakSearchTransitionDefaults.UnderlayAlphaMs else 0,
+        ),
+        label = "space-search-underlay-alpha",
+    )
+    com.aritxonly.teakui.navigation.TeakMorphMenuProvider {
+        val videoMorph = com.aritxonly.bdfun.ui.rememberVideoCardMorphMenuHandler(
+            com.aritxonly.bdfun.ui.rememberVideoShareMorphItems(),
+        )
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.aritxonly.bdfun.ui.LocalVideoCardMorphMenu provides videoMorph,
+        ) {
             com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {
-            TeakActivityScaffold(
-                settings = settings,
-                onBack = { finish() },
-                options = ActivityPageOptions(
-                    showTopBar = false,
-                    limitContentWidth = false,
-                ),
-                // 搜索层是整页覆盖，唱片不该浮在搜索页上。
-                disc = com.aritxonly.bdfun.ui.ActivityDiscOptions(
-                    showBackgroundDisc = !chrome.tools.search,
-                ),
-                slots = ActivityPageSlots(
-                    overlay = {
-                        if (spaceUnderlayChromeVisible { searchProgress }) {
-                            androidx.compose.foundation.layout.Box(
-                                androidx.compose.ui.Modifier
-                                    .fillMaxSize()
-                                    .teakSearchUnderlay({ searchProgress }, { searchAlpha }),
-                            ) { SpaceTopChrome(chrome, onBack = { finish() }) }
-                        }
-                        SpaceSearchOverlay(runtime, chrome)
-                        SpaceToolsDialogs(runtime, chrome, onBlocked = { finish() })
-                    },
-                    menuOverlay = { SpaceToolsMenu(runtime, chrome) },
-                ),
-            ) {
-                androidx.compose.foundation.layout.Box(
-                    androidx.compose.ui.Modifier
-                        .fillMaxSize()
-                        .teakSearchUnderlay({ searchProgress }, { searchAlpha }),
+                TeakActivityScaffold(
+                    settings = settings,
+                    onBack = { activity.finish() },
+                    options = ActivityPageOptions(showTopBar = false, limitContentWidth = false),
+                    // 搜索层是整页覆盖，唱片不该浮在搜索页上。
+                    disc = com.aritxonly.bdfun.ui.ActivityDiscOptions(
+                        showBackgroundDisc = !chrome.tools.search,
+                    ),
+                    slots = ActivityPageSlots(
+                        overlay = {
+                            if (spaceUnderlayChromeVisible { searchProgress }) {
+                                androidx.compose.foundation.layout.Box(
+                                    androidx.compose.ui.Modifier.fillMaxSize()
+                                        .teakSearchUnderlay({ searchProgress }, { searchAlpha }),
+                                ) { SpaceTopChrome(chrome, onBack = { activity.finish() }) }
+                            }
+                            SpaceSearchOverlay(runtime, chrome)
+                            SpaceToolsDialogs(runtime, chrome, onBlocked = { activity.finish() })
+                        },
+                        menuOverlay = {
+                            SpaceToolsMenu(runtime, chrome)
+                            // 动态卡片的省略号菜单：和首页动态同一套，必须挂在采集层之外。
+                            SpaceDynamicMenuHost(dynamicMenu, contentActions::report)
+                        },
+                    ),
                 ) {
-                    SpaceScreen(runtime = runtime,
-                        onTitleChange = {}, chrome = chrome,
-                        onBarBlurFractionChange = {}, onBannerDarkChange = { chrome.bannerIsDark = it })
+                    androidx.compose.foundation.layout.Box(
+                        androidx.compose.ui.Modifier.fillMaxSize()
+                            .teakSearchUnderlay({ searchProgress }, { searchAlpha }),
+                    ) {
+                        SpaceScreen(
+                            runtime = runtime,
+                            onTitleChange = {}, chrome = chrome,
+                            onBarBlurFractionChange = {}, onBannerDarkChange = { chrome.bannerIsDark = it },
+                            dynamicMenu = dynamicMenu,
+                        )
+                    }
                 }
-            }
-            }
-            }
             }
         }
     }

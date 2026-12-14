@@ -16,8 +16,15 @@ internal fun mapRelationPage(data: JSONObject, relations: JSONObject?, isLoggedI
     val raw = data.optJSONArray("list").objects()
     val items = raw.mapNotNull { item ->
         val id = item.l("mid").takeIf { it > 0 } ?: return@mapNotNull null
-        RelationUser(id, item.s("uname"), avatar(item.s("face"), 160), item.s("sign"),
-            if (!isLoggedIn()) 0 else relations?.optJSONObject(id.toString())?.optInt("attribute", 0))
+        // /x/relation/relations 只返回有关系的 mid（attribute 2/6）；请求成功却没有这个 id，
+        // 说明当前账号与 ta 没有关系，应记 0（未关注）。只有请求本身失败时才保留 null（未知），
+        // 否则粉丝页会把绝大多数普通粉丝当成「查询关注」。
+        val attribute = when {
+            !isLoggedIn() -> 0
+            relations == null -> null
+            else -> relations.optJSONObject(id.toString())?.optInt("attribute", 0) ?: 0
+        }
+        RelationUser(id, item.s("uname"), avatar(item.s("face"), 160), item.s("sign"), attribute)
     }
     val total = data.optInt("total", 0)
     return RelationPage(items, total, relationNextPage(page, raw.size, total))

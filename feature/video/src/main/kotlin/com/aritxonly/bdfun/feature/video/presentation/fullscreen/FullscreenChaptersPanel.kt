@@ -26,8 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.core.model.video.VideoChapter
-import com.aritxonly.teakui.icons.AppGlyph
-import com.aritxonly.teakui.icons.LucideIcons
 import top.yukonga.miuix.kmp.basic.Switch
 
 @Composable
@@ -38,6 +36,7 @@ internal fun ChaptersPanel(
     onAlwaysVisibleChanged: (Boolean) -> Unit,
     onSelect: (Long) -> Unit,
     accentColor: Color,
+    playing: Boolean,
 ) {
     PanelCard(title = "章节", edgeToEdgeContent = true, headerActions = {
         Row(
@@ -88,7 +87,7 @@ internal fun ChaptersPanel(
                             Text("${formatPlayTime(chapter.startMs)} – ${formatPlayTime(chapter.endMs)}",
                                 color = Color.White.copy(alpha = 0.4f), fontSize = 10.sp)
                         }
-                        if (active) AppGlyph(LucideIcons.CirclePlay, accentColor, size = 16.dp, contentDescription = "播放中")
+                        if (active) CollectionPulse(accentColor, playing)
                     }
                 }
             }

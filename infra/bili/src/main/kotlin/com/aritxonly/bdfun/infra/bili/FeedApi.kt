@@ -176,16 +176,23 @@ internal suspend fun BiliApiContext.appRecommend(freshIndex: Int): List<VideoIte
     return mapped.items
 }
 
-/** 设备指纹类请求头：buvid 取本地 cookie，其余字段与 PiliPlus 固定值一致。 */
-internal suspend fun BiliApiContext.portraitBatch(cursor: Long) = withContext(Dispatchers.IO) {
+internal suspend fun BiliApiContext.portraitBatch(
+    cursor: Long, page: Int, sessionId: String, seedAid: Long,
+) = withContext(Dispatchers.IO) {
+    // Story 以 display_id 翻页。进入新的视频流时重新生成会话，不复用平板首页的固定请求头。
     val params = mutableMapOf(
-        "build" to "8000300", "mobi_app" to "android", "platform" to "android",
-        "device" to "android", "idx" to cursor.toString(),
+        "build" to "8430300", "mobi_app" to "android", "platform" to "android",
+        "device" to "android", "display_id" to page.toString(), "bvid" to "",
+        "statistics" to BILI_APP_STATISTICS, "c_locale" to "zh_CN",
     )
+    if (seedAid > 0) params["aid"] = seedAid.toString()
     signAppParams(params)
+    val headers = APP_HEADERS + mapOf("session_id" to sessionId, "buvid" to cookieJar.value("buvid3"))
     val data = dataRequest("/x/v2/feed/index/story", params, base = APP,
-        userAgent = BILI_APP_HD_UA, headers = appRecommendHeaders())
-    com.aritxonly.bdfun.infra.bili.mapper.readPortraitBatch(data, cursor)
+        userAgent = APP_UA, headers = headers)
+    val batch = com.aritxonly.bdfun.infra.bili.mapper.readPortraitBatch(data, cursor)
+    log("FEED", "story page=$page idx=$cursor next=${batch.cursor} raw=${data.optJSONArray("items")?.length()} kept=${batch.items.size}")
+    batch
 }
 
 internal fun BiliApiContext.appRecommendHeaders(): Map<String, String> = mapOf(

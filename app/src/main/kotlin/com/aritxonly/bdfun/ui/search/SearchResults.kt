@@ -49,8 +49,9 @@ internal fun SearchResults(
     // 菜单状态提升到页面：header（anchor）和形变宿主必须挂在同一个窗口里，而窗口按宽窄布局不同。
     val filterMenu = rememberSearchFilterMenuController(filterOpen, onFilterOpenChange)
     val filterMenuVisible = filterOpen || filterMenu.state.isOpen || filterMenu.keepAlive
-    // Tab 栏跟随手指方向收起/露出：往上滑隐藏，往下滑重新出现，减少对内容的遮挡。
-    val pageState = com.aritxonly.teakui.chrome.LocalTeakPageScrollState.current
+    // Tab 栏跟随手指方向收起/露出：用当前 Tab 自己的滚动状态，
+    // 不能读全局状态（四个列表共用一个会互相串味，切回视频时会被误判成上滑而收起）。
+    val pageState = presentation.scrollState(tab)
     val tabsAway = androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (wideResultsBar == null) pageState.scrollAway else 0f,
         animationSpec = androidx.compose.animation.core.tween(220),

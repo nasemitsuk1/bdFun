@@ -76,7 +76,13 @@ class MainActivity : BdFunActivity() {
         // 冷启动不再静默下载十几个节点的测速样本。
         if (savedInstanceState == null) checkUpdateOnStartup { startupUpdate.value = it }
         handleIntent(intent)
+        maybeEnterPortraitOnColdStart(savedInstanceState, intent)
         setContent {
+            val splashDark = when (settings.darkMode) {
+                1 -> false
+                2 -> true
+                else -> androidx.compose.foundation.isSystemInDarkTheme()
+            }
             val morphMenu = androidx.compose.runtime.remember {
                 com.aritxonly.teakui.navigation.TeakMorphMenuController()
             }
@@ -102,6 +108,7 @@ class MainActivity : BdFunActivity() {
                             onOpenUpdate = { startActivity(Intent(this@MainActivity, UpdateActivity::class.java)) },
                         )
                     }
+                    com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = splashDark)
                 }
             }
             }
@@ -144,6 +151,21 @@ class MainActivity : BdFunActivity() {
         }
     }
 
+    /**
+     * 「首次启动自动进入竖屏模式」：冷启动直接把竖屏信息流盖在首页之上。
+     * 首页仍在栈底，退出竖屏就回到首页；只在这个进程第一次创建时触发一次，
+     * 旋转重建、从竖屏返回、带外部链接启动都不会再自动进入。
+     */
+    private fun maybeEnterPortraitOnColdStart(savedInstanceState: Bundle?, intent: Intent?) {
+        if (savedInstanceState != null || portraitLaunched || !settings.launchPortraitFeed) return
+        // 竖屏模式被屏蔽时，冷启动也不再进入（连带不创建竖屏信息流）。
+        if (settings.portraitModeDisabled) return
+        val external = intent?.data != null || intent?.getStringExtra(Intent.EXTRA_TEXT) != null
+        if (external) return
+        portraitLaunched = true
+        startActivity(Intent(this, PortraitFeedActivity::class.java))
+    }
+
     private fun handleIntent(intent: Intent?) {
         if (com.aritxonly.bdfun.push.PushNotificationRouter.handleIntent(this, intent, ::openLink)) {
             return
@@ -181,5 +203,7 @@ class MainActivity : BdFunActivity() {
     private companion object {
         /** 进程级：Activity 旋转重建不重复读剪贴板；进程重启后重新检查一次。 */
         var clipboardChecked = false
+        /** 进程级：自动进入竖屏只做一次，退出竖屏回首页后不再弹回来。 */
+        var portraitLaunched = false
     }
 }

@@ -1,6 +1,8 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.settings.*
 import com.aritxonly.bdfun.feature.settings.application.IndexedSettingsStateHolder
@@ -16,8 +18,16 @@ internal fun IndexedSettingComponent(entry: Setting, value: SettingValue?, runti
     when (entry.type) {
         "switch", "boolean" -> {
             val checked = (value as? SettingValue.Flag)?.value ?: return
-            TeakSettingsSwitchRow(entry.title, entry.subtitle.orEmpty(), checked xor entry.inverted) {
-                updateIndexedSetting(controller, runtime, entry.prefName, SettingValue.Flag(it xor entry.inverted))
+            // 「竖屏模式屏蔽」开启后，视频详情的竖屏入口强制关闭并置灰，点了也不生效。
+            val blocked = entry.prefName == "show_portrait_entry" && runtime.settings.portraitModeDisabled
+            if (blocked) {
+                androidx.compose.foundation.layout.Box(Modifier.alpha(0.45f)) {
+                    TeakSettingsSwitchRow(entry.title, entry.subtitle.orEmpty(), false) {}
+                }
+            } else {
+                TeakSettingsSwitchRow(entry.title, entry.subtitle.orEmpty(), checked xor entry.inverted) {
+                    updateIndexedSetting(controller, runtime, entry.prefName, SettingValue.Flag(it xor entry.inverted))
+                }
             }
         }
         "dropdown", "select" -> IndexedDropdown(entry, value ?: entry.default, runtime, controller)

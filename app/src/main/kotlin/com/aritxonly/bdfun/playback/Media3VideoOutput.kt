@@ -20,6 +20,8 @@ import com.aritxonly.bdfun.infra.playback.Media3VideoHandoffOutput
 internal class Media3VideoOutput(
     context: Context,
     private val controller: Media3PlaybackController,
+    /** 0 自动 / 1 优先硬解 / 2 只用软解 / 3 只硬解；软解的输出缓冲不带 dataspace。 */
+    private val decoderMode: Int = 0,
 ) : VideoOutput, Media3VideoHandoffOutput {
     override val view = FrameLayout(context)
     private var visible: PlayerView? = null
@@ -57,10 +59,15 @@ internal class Media3VideoOutput(
     }
 
     private fun newView(player: Player, mode: PlaybackVideoOutputMode): PlayerView {
-        // 杜比视界通过 SurfaceView 直通，普通画质保留纹理变换和抓帧。
-        val layout = if (mode == PlaybackVideoOutputMode.DolbyVision) {
-            R.layout.teak_player_view_surface
-        } else R.layout.teak_player_view
+        // 统一走 SurfaceView：颜色交给硬件合成器按 dataspace 转换，和 PiliPlus/系统播放器一致。
+        // 原实现在普通画质用 TextureView（为了纹理变换/抓帧），但 GL 采样不做色彩空间转换
+        // （limited 不展开、BT.601/709 不换算），实测饱和度 0.364（PiliPlus 0.461）、
+        // 黑位抬升、整体发白过曝，见 issue #248。
+        // 例外：「只用软件解码」时 c2.android 的 YUV buffer 不带 dataspace，
+        // SurfaceView 的合成器会把它当错格式处理（绿屏），这条路径保留纹理表面。
+        val layout = if (decoderMode == 2 && mode != PlaybackVideoOutputMode.DolbyVision) {
+            R.layout.teak_player_view
+        } else R.layout.teak_player_view_surface
         return (LayoutInflater.from(view.context).inflate(layout, view, false) as PlayerView).apply {
             keepScreenOn = false
             setKeepContentOnPlayerReset(true)

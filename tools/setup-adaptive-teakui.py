@@ -15,10 +15,11 @@ UPSTREAM = 'https://github.com/AritxOnly/AdaptiveTeakUI.git'
 
 def apply_chip_drag_patch():
     """Keep unselected chip drags available for scrolling the strip."""
-    patch = ROOT / 'gradle/adaptive-teakui/selected-chip-drag.patch'
     command = ['git', '-C', TARGET, 'apply', '--ignore-space-change']
-    if subprocess.run(command + ['--reverse', '--check', patch], stderr=subprocess.DEVNULL).returncode:
-        subprocess.run(command + [patch], check=True)
+    for name in ('selected-chip-drag.patch', 'settings-glyph-shape.patch'):
+        patch = ROOT / 'gradle/adaptive-teakui' / name
+        if subprocess.run(command + ['--reverse', '--check', patch], stderr=subprocess.DEVNULL).returncode:
+            subprocess.run(command + [patch], check=True)
 
 
 def sync_sdk_location():

@@ -57,25 +57,10 @@ internal fun FollowCapsule(
     onClick: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
-    val shape = com.kyant.shapes.Capsule()
-    Box(
-        modifier = modifier
-            .height(34.dp)
-            .clip(shape)
-            .background(if (followed) colors.surfaceContainerHigh else colors.primary)
-            .clickable(interactionSource = null, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = when {
-                isSelf -> "编辑资料"
-                followed -> "已关注"
-                busy -> "处理中…"
-                else -> "+ 关注"
-            },
-            color = if (followed) colors.onBackgroundVariant else Color.White,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-        )
-    }
+    com.aritxonly.bdfun.design.FollowChip(
+        followed = followed, surface = colors.surfaceContainerHigh, accent = colors.primary,
+        secondary = colors.onBackgroundVariant, modifier = modifier.height(34.dp), enabled = !busy,
+        label = when { isSelf -> "编辑资料"; busy -> "处理中…"; followed -> "已关注"; else -> "关注" },
+        showIcon = !isSelf && !followed && !busy, onClick = onClick,
+    )
 }

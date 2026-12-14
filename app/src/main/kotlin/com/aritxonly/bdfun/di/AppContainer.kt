@@ -94,16 +94,13 @@ internal class AppContainer(
         api::danmaku,
         { detail -> api.cloudResumePositionMs(detail.aid, detail.cid, detail.duration) },
     )
-    private val bufferHistory by lazy {
-        com.aritxonly.bdfun.infra.storage.AndroidBufferHistoryStore(requireNotNull(context))
-    }
-    fun createPlaybackController(context: Context, decoderMode: Int): com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform =
-        com.aritxonly.bdfun.playback.AndroidVideoPlaybackPlatform(
+    private val bufferHistory by lazy { com.aritxonly.bdfun.infra.storage.AndroidBufferHistoryStore(requireNotNull(context)) }
+    fun createPlaybackController(context: Context, decoderMode: Int): com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform = com.aritxonly.bdfun.playback.AndroidVideoPlaybackPlatform(
             com.aritxonly.bdfun.infra.playback.Media3PlaybackController(context.applicationContext, decoderMode,
                 com.aritxonly.bdfun.core.domain.buffering.BufferSession(bufferHistory),
                 { (sessionController.identity.mid?.takeIf { it > 0 }?.toString().orEmpty()) to settings.adaptiveBuffering },
                 settings.loudnessEq,
-                if (BuildConfig.DEBUG) { message -> LogCollector.record("PLAYBACK_TRACE", message) } else null), mediaControls)
+                if (BuildConfig.DEBUG) { message -> LogCollector.record("PLAYBACK_TRACE", message) } else null), mediaControls, decoderMode)
     val recommendationOptimizer = createRecommendationOptimizer(context, presentationScope) {
         val identity = sessionController.identity
         (identity.mid?.takeIf { it > 0 }?.toString().orEmpty()) to identity.revision
@@ -172,12 +169,10 @@ internal class AppContainer(
     val homeFeedState: HomeFeedState get() = homeSlot.get().view
     // 首页「直播」「番剧」两段：与推荐页同一套壳，状态在各自 feature 下，接口走 infra 仓储。
     val livePageState by lazy {
-        com.aritxonly.bdfun.presentation.live.LivePageStateHolder(
-            com.aritxonly.bdfun.infra.bili.BiliLiveDiscoverRepository(api))
+        com.aritxonly.bdfun.presentation.live.LivePageStateHolder(com.aritxonly.bdfun.infra.bili.BiliLiveDiscoverRepository(api))
     }
     val bangumiPageState by lazy {
-        com.aritxonly.bdfun.presentation.pgc.BangumiPageStateHolder(
-            com.aritxonly.bdfun.infra.bili.BiliPgcDiscoverRepository(api))
+        com.aritxonly.bdfun.presentation.pgc.BangumiPageStateHolder(com.aritxonly.bdfun.infra.bili.BiliPgcDiscoverRepository(api))
     }
     // 首页「热门」段：单列表分页，接口与 PiliPlus 热门页一致。
     val popularPageState by lazy {
@@ -211,10 +206,9 @@ internal class AppContainer(
         )
     }
     /** 单榜全量页用：每次进页面建一个，退出即丢，不占进程缓存。 */
-    fun bangumiRankBoardState(rankId: Long, oid: String, title: String) =
-        com.aritxonly.bdfun.feature.pgc.application.BangumiRankBoardStateHolder(
-            com.aritxonly.bdfun.infra.bili.BiliPgcRankRepository(api),
-            com.aritxonly.bdfun.core.model.pgc.BangumiRankTab(rankId, title, oid))
+    fun bangumiRankBoardState(rankId: Long, oid: String, title: String) = com.aritxonly.bdfun.feature.pgc.application.BangumiRankBoardStateHolder(
+        com.aritxonly.bdfun.infra.bili.BiliPgcRankRepository(api),
+        com.aritxonly.bdfun.core.model.pgc.BangumiRankTab(rankId, title, oid))
 
     private val dynamicRepository by lazy {
         BiliFeedPageRepository({ type, offset, mid -> api.dynamicPage(type, offset, mid) }, api::dynamicPortal, api::dynamicUpList, api::likeFeed, api::reportDynamic)
@@ -253,6 +247,15 @@ internal class AppContainer(
         com.aritxonly.bdfun.feature.feed.application.FeedDetailStateHolder(dynamicDetailRepository, initial)
     private val privateChatDrafts = mutableMapOf<Triple<Long?, Long, Int>, String>()
     private val privateChatRepository = com.aritxonly.bdfun.infra.bili.BiliPrivateChatRepository(api)
+    fun friendShareSender(): suspend (Long, String, Long, Long) -> Boolean {
+        val owner = sessionController.identity
+        return send@ { mid, text, aid, epId ->
+            if (closed || owner.mid == null || sessionController.identity != owner) return@send false
+            val result = privateChatRepository.shareToFriend(mid, text, aid, epId)
+            result is com.aritxonly.bdfun.core.common.Outcome.Success && result.value
+        }
+    }
+
     fun privateChatStateHolder(session: MessageSession): com.aritxonly.bdfun.feature.message.application.PrivateChatStateHolder {
         val identity = sessionController.identity
         val key = Triple(identity.mid, session.talkerId, session.sessionType)

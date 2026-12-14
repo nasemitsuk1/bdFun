@@ -23,6 +23,8 @@ internal fun ColumnScope.SpaceDynamicSearchResults(runtime: SpaceScreenRuntime, 
     val state by controller.state.collectAsState()
     val ui = remember(controller) { SpaceDynamicSearchUiState() }
     val context = LocalContext.current
+    // 动态搜索结果是独立游标，点赞走同一套 state holder；这里复用空间页的动作做提示。
+    val contentActions = remember(runtime) { SpaceContentActions(runtime, context) }
     // 关闭搜索或切回视频会取消遍历；重新打开从已完成的游标续传。
     LaunchedEffect(controller, ui.retry) { controller.loadAll() }
     val feeds = remember(state.items, query) { filterSpaceDynamics(state.items, query) }
@@ -43,7 +45,7 @@ internal fun ColumnScope.SpaceDynamicSearchResults(runtime: SpaceScreenRuntime, 
                 actions = com.aritxonly.bdfun.ui.FeedCardActions(
                     onOpen = { navigateToFeed(context, feed) },
                     onOpenVideo = { navigateToVideo(context, it) },
-                    onLike = { navigateToFeed(context, feed) },
+                    onLike = { contentActions.likeSearched(feed) },
                     onComment = { navigateToFeed(context, feed) },
                     onRepost = { navigateToFeed(context, feed) }),
                 presentation = com.aritxonly.bdfun.ui.FeedCardPresentation(liked = feed.liked),

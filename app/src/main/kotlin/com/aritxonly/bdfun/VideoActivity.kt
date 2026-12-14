@@ -19,7 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 /** 视频详情：独立 Activity；评论页留在本 Activity 内，避免播放器被销毁。 */
-open class VideoActivity : OneTakeExitActivity() {
+open class VideoActivity : VendorTransitionActivity() {
     override val managesOrientationOnConfigurationChange = true
     internal val browsing by viewModels<com.aritxonly.bdfun.ui.VideoBrowsingViewModel>()
     private val pageState by lazy { AppGraph.videoPageState(lifecycleScope) }

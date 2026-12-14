@@ -8,6 +8,9 @@ data class PortraitBatch(val items: List<VideoItem>, val cursor: Long)
 
 fun interface PortraitFeedRepository {
     suspend fun load(cursor: Long): Outcome<PortraitBatch>
+    suspend fun loadPage(cursor: Long, page: Int, sessionId: String, seedAid: Long): Outcome<PortraitBatch> =
+        load(cursor)
+    suspend fun fallback(page: Int): Outcome<List<VideoItem>> = Outcome.Success(emptyList())
 }
 
 interface FeedRepository {

@@ -1,71 +1,51 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.teakui.teakContainerShape
-import com.aritxonly.bdfun.navigateToVideo
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.aritxonly.bdfun.core.model.video.VideoItem
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.aritxonly.bdfun.core.common.Outcome
+import com.aritxonly.bdfun.core.domain.VideoRepository
 import com.aritxonly.bdfun.core.model.message.SharedVideoInfo
+import com.aritxonly.bdfun.core.model.video.VideoItem
+import com.aritxonly.bdfun.core.model.video.VideoItemExtras
+import com.aritxonly.bdfun.ui.VideoGridCard
+
+/** 只补全进入可见区域的分享，缓存跟随当前私信会话销毁。 */
+internal class ChatVideoPreviews(private val repository: VideoRepository) {
+    private val items = android.util.LruCache<String, VideoItem>(64)
+
+    fun initial(info: SharedVideoInfo) = items[info.bvid] ?: VideoItem(
+        info.bvid, info.aid, info.title, info.cover, info.author, "", 0L,
+        info.play, info.danmaku, 0, 0L, VideoItemExtras(recommendationEpisodeId = info.epId),
+    )
+
+    suspend fun resolve(info: SharedVideoInfo): VideoItem? {
+        items[info.bvid]?.let { return it }
+        val result = if (info.epId > 0) repository.pgcEpisode(info.epId) else repository.videoDetail(info.bvid)
+        val detail = (result as? Outcome.Success)?.value ?: return null
+        return VideoItem(
+            detail.bvid, detail.aid, detail.title, detail.cover, detail.ownerName, detail.ownerFace,
+            detail.ownerMid, detail.play, detail.danmaku, detail.duration, detail.pubdate,
+            VideoItemExtras(cid = detail.cid, recommendationEpisodeId = info.epId),
+        ).also { items.put(info.bvid, it) }
+    }
+}
 
 @Composable
-internal fun ChatSharedVideoCard(info: SharedVideoInfo) {
+internal fun ChatSharedVideoCard(info: SharedVideoInfo, previews: ChatVideoPreviews, onLongClick: () -> Unit) {
     val context = LocalContext.current
-    val colors = MiuixTheme.colorScheme
-    Column(
-        modifier = Modifier
-            .width(240.dp)
-            .clip(teakContainerShape(14.dp))
-            .background(colors.surfaceContainerHigh)
-            .clickable(interactionSource = null, indication = null) {
-                navigateToVideo(
-                    context,
-                    VideoItem(
-                        bvid = info.bvid,
-                        aid = 0,
-                        title = info.title,
-                        cover = info.cover,
-                        ownerName = "",
-                        ownerFace = "",
-                        ownerMid = 0,
-                        play = info.play,
-                        danmaku = info.danmaku,
-                        duration = 0,
-                        pubdate = 0,
-                    ),
-                )
-            },
-    ) {
-        ChatSharedVideoCover(info)
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-            Text(
-                text = info.title,
-                color = colors.onBackground,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                maxLines = 2,
-            )
-            if (info.desc.isNotBlank() && info.desc != "-") {
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = info.desc,
-                    color = colors.onBackgroundVariant,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                )
-            }
+    key(previews, info.bvid) {
+        val video by produceState(previews.initial(info), info) {
+            previews.resolve(info)?.let { value = it }
         }
+        VideoGridCard(
+            video = video, onClick = { navigateToVideo(context, video) },
+            modifier = Modifier.width(240.dp), onLongClick = onLongClick,
+        )
     }
 }

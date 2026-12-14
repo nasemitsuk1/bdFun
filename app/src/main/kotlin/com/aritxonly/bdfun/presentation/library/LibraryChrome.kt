@@ -73,13 +73,13 @@ fun LibraryBatchOverlay() {
             visible = LibraryPageBus.batchVisible,
             selectedCount = LibraryPageBus.batchCount,
             actions = buildList {
-                val loading = LibraryPageBus.selectingAll
-                add(TeakBatchAction("all", if (loading) "加载中" else "全选", enabled = !loading))
+                // 全选只覆盖已加载的行，不再翻页，所以没有「加载中」这个中间态。
+                add(TeakBatchAction("all", "全选"))
                 add(
                     TeakBatchAction(
                         "delete",
                         "删除",
-                        enabled = !loading && LibraryPageBus.batchCount > 0,
+                        enabled = LibraryPageBus.batchCount > 0,
                         danger = true,
                     ),
                 )
@@ -88,14 +88,14 @@ fun LibraryBatchOverlay() {
                         TeakBatchAction(
                             "move",
                             "移动到",
-                            enabled = !loading && LibraryPageBus.batchCount > 0,
+                            enabled = LibraryPageBus.batchCount > 0,
                         ),
                     )
                     add(
                         TeakBatchAction(
                             "copy",
                             "复制到",
-                            enabled = !loading && LibraryPageBus.batchCount > 0,
+                            enabled = LibraryPageBus.batchCount > 0,
                         ),
                     )
                 }

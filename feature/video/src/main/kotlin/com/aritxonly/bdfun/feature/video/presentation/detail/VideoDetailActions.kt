@@ -282,7 +282,7 @@ class VideoDetailViewActions(
         } else {
             "https://www.bilibili.com/video/${d?.bvid ?: video.bvid}"
         }
-        host.share("${d?.title ?: video.title} $url")
+        host.share("${d?.title ?: video.title} $url", d?.aid ?: video.aid, if (d?.isPgc == true) d.epId else 0L)
         interactionController.recordShare()
     }
 

@@ -15,10 +15,11 @@ import com.aritxonly.bdfun.ui.MediaActionReceiver
 internal class AndroidVideoPlaybackPlatform(
     private val controller: Media3PlaybackController,
     private val registry: MediaControlsRegistry,
+    private val decoderMode: Int,
 ) : VideoPlaybackPlatform, PlaybackController by controller {
     override val userAgent = BiliBackend.UA
     override val videoOutputTarget = controller.videoOutputTarget
-    override fun createOutput(context: Context) = Media3VideoOutput(context, controller)
+    override fun createOutput(context: Context) = Media3VideoOutput(context, controller, decoderMode)
     override fun setVideoEnabled(enabled: Boolean) = controller.setVideoEnabled(enabled)
     override fun createMediaSession(
         context: Context, title: String, artist: String, artworkUrl: String?, shareUrl: String,

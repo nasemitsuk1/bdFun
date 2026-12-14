@@ -1,7 +1,6 @@
 package com.aritxonly.bdfun.ui
 
 import android.content.ClipData
-import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,46 +51,64 @@ private const val FeedMenuDismissDelayMs = 240L
  */
 @Composable
 internal fun FeedCardMenuHost(state: FeedState, onMessage: (String) -> Unit) {
+    FeedCardMenuHost(
+        item = state.menuItem,
+        menuState = state.menuState,
+        onDismiss = { state.menuItem = null; state.menuState = null },
+        onReport = { state.reportItem = it },
+        onMessage = onMessage,
+    )
+}
+
+/**
+ * 菜单本体：只有「当前条目 + 锚点」两个输入，空间动态页也直接复用同一份行与外壳。
+ * 自己留一份最近的锚点/条目，页面把 state 置空后宿主仍然在，收起动画才能播完。
+ */
+@Composable
+internal fun FeedCardMenuHost(
+    item: FeedItem?,
+    menuState: TeakMorphMenuState?,
+    onDismiss: () -> Unit,
+    onReport: (FeedItem) -> Unit,
+    onMessage: (String) -> Unit,
+) {
     var activeState by remember { mutableStateOf<TeakMorphMenuState?>(null) }
     var lastItem by remember { mutableStateOf<FeedItem?>(null) }
-    LaunchedEffect(state.menuState, state.menuItem) {
-        if (state.menuState != null) activeState = state.menuState
-        if (state.menuItem != null) lastItem = state.menuItem
+    LaunchedEffect(menuState, item) {
+        if (menuState != null) activeState = menuState
+        if (item != null) lastItem = item
     }
-    val menuState = activeState ?: return
-    val item = state.menuItem ?: lastItem
+    val panelState = activeState ?: return
+    val shownItem = item ?: lastItem
+    val panel = com.aritxonly.bdfun.ui.rememberSharePanel()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val clearMenu: () -> Unit = {
-        state.menuItem = null
-        state.menuState = null
-    }
     // 先收菜单再执行动作，和首页一致；动作执行失败也一定卸载宿主。
     val closeThen: (suspend () -> Unit) -> Unit = { after ->
-        menuState.close()
+        panelState.close()
         scope.launch {
             delay(FeedMenuDismissDelayMs)
             try {
                 after()
             } finally {
-                clearMenu()
+                onDismiss()
             }
         }
     }
     val autoplayOn = AppGraph.settings.dynamicAutoPlay
     val selfMid = AppGraph.session.value?.mid
     TeakMorphMenuHost(
-        state = menuState,
-        onDismiss = clearMenu,
+        state = panelState,
+        onDismiss = onDismiss,
         minWidth = 200.dp,
         maxWidth = 280.dp,
         maxHeight = 420.dp,
     ) { _ ->
-        FeedCardMenuRows(
-            item = item,
+        FeedCardMenuRows(panel,
+            item = shownItem,
             autoplayOn = autoplayOn,
-            canUnfollow = item != null && item.mid > 0L && item.mid != selfMid,
-            state = state,
+            canUnfollow = shownItem != null && shownItem.mid > 0L && shownItem.mid != selfMid,
+            onReport = onReport,
             context = context,
             onMessage = onMessage,
             closeThen = closeThen,
@@ -109,10 +126,11 @@ private class FeedMenuRow(
 
 @Composable
 private fun FeedCardMenuRows(
+    panel: com.aritxonly.bdfun.ui.SharePanel,
     item: FeedItem?,
     autoplayOn: Boolean,
     canUnfollow: Boolean,
-    state: FeedState,
+    onReport: (FeedItem) -> Unit,
     context: android.content.Context,
     onMessage: (String) -> Unit,
     closeThen: (suspend () -> Unit) -> Unit,
@@ -121,9 +139,9 @@ private fun FeedCardMenuRows(
         watchLaterRow(item, closeThen, onMessage),
         copyRow(item, context, closeThen, onMessage),
         autoplayRow(autoplayOn, closeThen, onMessage),
-        shareRow(item, context, closeThen),
+        shareRow(item, panel, closeThen),
         unfollowRow(item, canUnfollow, closeThen, onMessage),
-        reportRow(item, state, closeThen),
+        reportRow(item, onReport, closeThen),
     )
     rows.forEach { row ->
         TeakMenuItem(
@@ -183,20 +201,12 @@ private fun autoplayRow(
 
 private fun shareRow(
     item: FeedItem?,
-    context: android.content.Context,
+    panel: com.aritxonly.bdfun.ui.SharePanel,
     closeThen: (suspend () -> Unit) -> Unit,
 ) = FeedMenuRow(label = "分享", enabled = item != null) {
     closeThen {
         val target = item ?: return@closeThen
-        context.startActivity(
-            Intent.createChooser(
-                Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, feedDynamicLink(target))
-                },
-                "分享动态",
-            ),
-        )
+        panel.open(feedDynamicLink(target))
     }
 }
 
@@ -217,10 +227,10 @@ private fun unfollowRow(
 
 private fun reportRow(
     item: FeedItem?,
-    state: FeedState,
+    onReport: (FeedItem) -> Unit,
     closeThen: (suspend () -> Unit) -> Unit,
 ) = FeedMenuRow(label = "举报", enabled = item != null, danger = true) {
-    closeThen { state.reportItem = item }
+    closeThen { item?.let(onReport) }
 }
 
 /** 动态的网页地址：转发动态也用当前这条的 id，点开就是用户看到的那条。 */

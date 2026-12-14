@@ -39,10 +39,15 @@ internal class RelationFeedStateHolder(private val repository: RelationRepositor
             val result = repository.users(mid, fans, page, frequent)
             currentCoroutineContext().ensureActive()
             if (!current()) return
+            val rows = if (result is Outcome.Success && fans && isLoggedIn()) {
+                resolveFanPage(result.value.items)
+            } else null
+            currentCoroutineContext().ensureActive()
+            if (!current()) return
             mutable.update { current -> when (result) {
                 is Outcome.Success -> {
                     val previous = if (reset) emptyList() else current.items
-                    val merged = (previous + result.value.items).distinctBy { it.mid }
+                    val merged = (previous + (rows ?: result.value.items)).distinctBy { it.mid }
                     current.copy(items = merged, total = result.value.total,
                         nextPage = result.value.nextPage.takeUnless { !reset && merged.size == previous.size })
                 }
@@ -54,7 +59,21 @@ internal class RelationFeedStateHolder(private val repository: RelationRepositor
 
     private val lookups = kotlinx.coroutines.sync.Semaphore(2)
 
-    /** 批量接口可能省略单向粉丝。仅补查可见行，不能将查询失败当成未关注。 */
+    /** 缺失的粉丝关系随整页一次取回、一起提交；逐行补查会让关注按钮先后出现。 */
+    private suspend fun resolveFanPage(rows: List<RelationUser>): List<RelationUser> {
+        val missing = rows.filter { it.attribute == null && it.mid != owner }.map { it.mid }
+        if (missing.isEmpty() || !isLoggedIn()) return rows
+        val resolved = when (val result = repository.attributes(missing)) {
+            is Outcome.Success -> result.value
+            is Outcome.Failure -> return rows
+        }
+        return rows.map { row ->
+            if (row.attribute != null) row
+            else resolved[row.mid]?.let { attribute -> row.copy(attribute = attribute) } ?: row
+        }
+    }
+
+    /** 非粉丝列表只补查可见行。 */
     suspend fun resolveMissingRelation(id: Long) = lookups.withPermit {
         if (!current() || !isLoggedIn() || id == owner || id in state.value.busyUsers) return@withPermit
         val row = items.firstOrNull { it.mid == id } ?: return@withPermit

@@ -118,6 +118,8 @@ open class SettingsBindings internal constructor(
     override var showSearchHistory: Boolean by projection.property("showSearchHistoryState", { controller.showSearchHistory }, { controller.showSearchHistory = it })
     override var showSearchDiscovery: Boolean by projection.property("showSearchDiscoveryState", { controller.showSearchDiscovery }, { controller.showSearchDiscovery = it })
     override var autoCheckUpdate: Boolean by projection.property("autoCheckUpdateState", { controller.autoCheckUpdate }, { controller.autoCheckUpdate = it })
+    override var launchPortraitFeed: Boolean by projection.property("launchPortraitFeedState", { controller.launchPortraitFeed }, { controller.launchPortraitFeed = it })
+    override var portraitModeDisabled: Boolean by projection.property("portraitModeDisabledState", { controller.portraitModeDisabled }, { controller.portraitModeDisabled = it })
     override var onboardingAcked: Boolean by projection.property("onboardingAcked", { controller.onboardingAcked }, { controller.onboardingAcked = it })
     override var termsAckedVersion: String by projection.property("termsAckedVersionState", { controller.termsAckedVersion }, { controller.termsAckedVersion = it })
     override var lastSeenVersion: String by projection.property("lastSeenVersionState", { controller.lastSeenVersion }, { controller.lastSeenVersion = it })

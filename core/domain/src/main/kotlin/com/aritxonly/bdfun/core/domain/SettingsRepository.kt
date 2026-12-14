@@ -152,6 +152,13 @@ interface GeneralSettings {
     /** 搜索首页是否展示「搜索发现」板块（与热搜是两个独立开关）。 */
     var showSearchDiscovery: Boolean
     var autoCheckUpdate: Boolean
+    /** 冷启动直接进入竖屏模式（与长按首页进入的是同一个竖屏信息流）；退出后回首页。 */
+    var launchPortraitFeed: Boolean
+    /**
+     * 屏蔽所有竖屏模式相关功能：竖屏信息流/预加载不再创建、首页长按入口失效、
+     * 视频详情的「竖屏模式进入通道」强制关闭且置灰。
+     */
+    var portraitModeDisabled: Boolean
     var onboardingAcked: Boolean
     var termsAckedVersion: String
     var lastSeenVersion: String

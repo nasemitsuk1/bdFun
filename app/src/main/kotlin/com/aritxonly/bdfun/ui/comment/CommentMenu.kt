@@ -92,16 +92,10 @@ internal class CommentMenuStateHolder(
             )
         }
     }
-    fun share(item: CommentItem) {
+    fun share(item: CommentItem, panel: SharePanel) {
         if (!actions.isActive) return
         hide()
-        runCatching {
-            val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(android.content.Intent.EXTRA_TEXT, "${item.uname}：${item.message}\nhttps://www.bilibili.com/video/$bvid")
-            }
-            context.startActivity(android.content.Intent.createChooser(intent, "分享评论"))
-        }
+        panel.open("${item.uname}：${item.message}\nhttps://www.bilibili.com/video/$bvid")
     }
     fun report(item: CommentItem) {
         if (!actions.isActive) return
@@ -134,6 +128,7 @@ internal class CommentMenuStateHolder(
 
 @Composable
 internal fun CommentMenu(menu: CommentMenuStateHolder, myMid: Long) {
+    val panel = rememberSharePanel()
     val controller = LocalTeakMorphMenu.current
     val target = menu.target
     val state = menu.morphState
@@ -144,7 +139,7 @@ internal fun CommentMenu(menu: CommentMenuStateHolder, myMid: Long) {
         val morph = controller ?: return@LaunchedEffect
         morph.show(
             state = anchor,
-            items = commentMorphItems(menu, item, myMid),
+            items = commentMorphItems(menu, item, myMid, panel),
             onDismiss = menu::hide,
             showAnchorCopy = point == null,
             point = point,
@@ -155,12 +150,12 @@ internal fun CommentMenu(menu: CommentMenuStateHolder, myMid: Long) {
 }
 
 private fun commentMorphItems(
-    menu: CommentMenuStateHolder, target: CommentItem, myMid: Long,
+    menu: CommentMenuStateHolder, target: CommentItem, myMid: Long, panel: SharePanel,
 ): List<TeakMorphMenuItem> = buildList {
     add(TeakMorphMenuItem("回复") { menu.reply(target) })
     add(TeakMorphMenuItem("复制") { menu.copy(target, false) })
     add(TeakMorphMenuItem("自由复制") { menu.freeCopy(target) })
-    add(TeakMorphMenuItem("分享") { menu.share(target) })
+    add(TeakMorphMenuItem("分享") { menu.share(target, panel) })
     if (target.pictures.isNotEmpty()) {
         add(TeakMorphMenuItem("保存全部图片") { menu.savePictures(target) })
     }

@@ -19,7 +19,7 @@ internal fun Modifier.fullscreenPlayerShade(
     controlsOpacity: () -> Float,
     panelOpacity: () -> Float,
 ): Modifier = drawWithCache {
-    val topHeight = (if (portrait) 178.dp else 117.dp).toPx()
+    val topHeight = (if (portrait) 80.dp else 117.dp).toPx()
     val bottomHeight = (if (portrait) 270.dp else 124.dp).toPx()
     val screenHeight = size.height.coerceAtLeast(1f)
     val bandHeight = (topHeight + bottomHeight).div(0.9f).coerceAtLeast(screenHeight)

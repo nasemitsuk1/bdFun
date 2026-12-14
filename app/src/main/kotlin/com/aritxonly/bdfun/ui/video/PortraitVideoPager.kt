@@ -27,6 +27,12 @@ internal fun PortraitVideoPager(
     settings: SettingsBindings, isLoggedIn: () -> Boolean,
     directFeed: PortraitFeedStateHolder?, onExit: () -> Unit, content: @Composable () -> Unit,
 ) {
+    // 屏蔽竖屏模式：这一整块竖屏播放器（含信息流预加载、竖屏搜索入口）都不创建，
+    // 直接渲染原有横屏内容。
+    if (settings.portraitModeDisabled) {
+        content()
+        return
+    }
     val context = LocalContext.current
     val mode = remember(context) {
         PortraitMode(settings.bottomBarRaise) {
@@ -36,13 +42,26 @@ internal fun PortraitVideoPager(
             if (active) directExit = onExit
         }
     }
-    mode.showEntry = settings.showPortraitEntry
+    mode.showEntry = settings.showPortraitEntry && !settings.portraitModeDisabled
     val dependencies = LocalVideoPageState.current.dependencies
     val feed = directFeed ?: remember { PortraitFeedStateHolder(dependencies.portrait.preloader.feed) }
     val items by feed.items.collectAsState()
     var shown by remember { mutableIntStateOf(0) }
-    val pager = rememberPagerState { maxOf(1, items.size) }
+    val pager = rememberPagerState { maxOf(1, items.size + if (mode.active && !pip) 1 else 0) }
     val active = mode.active && !pip
+    var retry by remember { mutableIntStateOf(0) }
+    var appendFailed by remember { mutableStateOf(false) }
+    LaunchedEffect(active, mode.failedVideo, shown, items.size) {
+        val failed = mode.failedVideo
+        if (active && failed != null && items.getOrNull(shown)?.bvid == failed && mode.consecutiveFailures < 3) {
+            val next = shown + 1
+            if (next < items.size) {
+                mode.consecutiveFailures++
+                mode.failedVideo = null
+                pager.animateScrollToPage(next)
+            }
+        }
+    }
     // 拖动时只移动已预热的纹理。松手落定后再交接详情、手势和媒体会话。
     val page = pager.settledPage
     LaunchedEffect(mode.active, video.bvid) {
@@ -55,8 +74,8 @@ internal fun PortraitVideoPager(
     }
     val preparationScope = androidx.compose.runtime.rememberCoroutineScope()
     if (active) {
-        PortraitPagination(feed, shown, items, settings, cellular, mode, isLoggedIn(), preparationScope)
-        LaunchedEffect(page) {
+        PortraitPagination(feed, shown, page, items, settings, cellular, mode, isLoggedIn(), preparationScope, retry) { appendFailed = it }
+        LaunchedEffect(page, items.size) {
             if (shown != page) {
                 val target = items.getOrNull(page) ?: return@LaunchedEffect
                 mode.foreground?.pause()
@@ -70,36 +89,33 @@ internal fun PortraitVideoPager(
     CompositionLocalProvider(LocalPortraitMode provides mode) {
         VerticalPager(state = pager, modifier = Modifier.fillMaxSize(),
             pageNestedScrollConnection = remember { object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {} },
-            userScrollEnabled = active && mode.detailTab == null && !mode.blocked,
+            userScrollEnabled = active && mode.detailTab == null &&
+                (!mode.blocked || mode.failedVideo == items.getOrNull(shown)?.bvid && mode.failedVideo != null),
             beyondViewportPageCount = if (active) 1 else 0,
         ) { index ->
             if (active && kotlin.math.abs(index - shown) > 1) return@VerticalPager
-            PortraitPage(
-                items.getOrNull(index), mode, active, index == shown, video.bvid, settings, content,
-            )
+            if (active && index == items.size) {
+                Box(Modifier.fillMaxSize().background(Color.Black).clickable { retry++ }, contentAlignment = Alignment.Center) {
+                    Text(if (appendFailed) "加载失败，点击重试" else "正在加载…", color = Color.White)
+                }
+            } else {
+                PortraitPage(items.getOrNull(index), mode, active, index == shown, video.bvid, settings, content)
+            }
         }
     }
 }
 
 @Composable
 private fun PortraitPagination(
-    feed: PortraitFeedStateHolder, page: Int, items: List<VideoItem>,
+    feed: PortraitFeedStateHolder, page: Int, settledPage: Int, items: List<VideoItem>,
     settings: SettingsBindings, cellular: () -> Boolean, mode: PortraitMode, loggedIn: Boolean, scope: kotlinx.coroutines.CoroutineScope,
+    retry: Int, onFailure: (Boolean) -> Unit,
 ) {
-    var failed by remember { mutableStateOf(false) }
-    var retry by remember { mutableIntStateOf(0) }
     val nearEnd = items.size - page <= 3
-    LaunchedEffect(nearEnd, retry, items.size) {
+    LaunchedEffect(nearEnd, retry, items.size, settledPage == items.size) {
         if (nearEnd && items.isNotEmpty()) {
-            failed = false
-            failed = !feed.append()
-        }
-    }
-    if (failed && page == items.lastIndex) {
-        Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 52.dp).then(Modifier.zIndex(20f)),
-            contentAlignment = Alignment.Center) {
-            Text("加载失败，点击重试", Modifier.background(Color.Black.copy(.6f))
-                .clickable { retry++ }.padding(10.dp), color = Color.White)
+            onFailure(false)
+            onFailure(!feed.append())
         }
     }
     val dependencies = LocalVideoPageState.current.dependencies

@@ -84,7 +84,7 @@ private fun DonationMethods(pager: PagerState, select: (Int) -> Unit) {
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val padding = with(density) {
-            ((constraints.maxWidth - gap.roundToPx() - labelsWidth).coerceAtLeast(0) / 4).toDp()
+            (((constraints.maxWidth - gap.roundToPx() - labelsWidth).coerceAtLeast(0) / 4).toDp() - 12.dp).coerceAtLeast(0.dp)
         }
         val progress = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
         MiuixTheme(colors = colors.copy(primary = lerp(WeChatGreen, AlipayBlue, progress))) {
@@ -92,8 +92,9 @@ private fun DonationMethods(pager: PagerState, select: (Int) -> Unit) {
                 chips = donationChips,
                 selectedKey = pager.targetPage,
                 onSelect = { select(it.key as Int) },
-                height = 42.dp,
+                height = 40.dp,
                 horizontalPadding = padding,
+                contentStartPadding = 24.dp,
                 spacing = gap,
                 fontSize = fontSize,
                 elasticTravel = true,

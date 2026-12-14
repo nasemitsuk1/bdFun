@@ -123,13 +123,17 @@ internal fun rememberAboutAnimationTime(animationsEnabled: Boolean): androidx.co
     val time = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(animationsEnabled) {
         if (!animationsEnabled) return@LaunchedEffect
+        // 页面入场时复用静态首帧，避免同时重绘多层全屏渐变。
+        kotlinx.coroutines.delay(350)
         var previous = 0L
         while (true) {
             withFrameNanos { frameTime ->
-                if (previous != 0L) {
+                if (previous == 0L) {
+                    previous = frameTime
+                } else if (frameTime - previous >= 33_000_000L) {
                     time.floatValue += (frameTime - previous) / 1_000_000_000f
+                    previous = frameTime
                 }
-                previous = frameTime
             }
         }
     }

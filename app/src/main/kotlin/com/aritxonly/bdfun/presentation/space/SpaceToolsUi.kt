@@ -2,7 +2,6 @@ package com.aritxonly.bdfun
 
 import com.aritxonly.bdfun.openInAppWebPage
 
-import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,14 +35,12 @@ internal fun SpaceToolsMenu(runtime: SpaceScreenRuntime, chrome: SpaceChromeStat
     val state by controller.state.collectAsState()
     val content = runtime.content
     val context = LocalContext.current
+    val panel = com.aritxonly.bdfun.ui.rememberSharePanel()
     TeakMorphMenuHost(chrome.morphMenu, minWidth = 168.dp, maxWidth = 216.dp, maxHeight = 420.dp) { dismiss ->
         // 分享放最上面；拉黑/举报是危险操作，统一红色。
         TeakMenuItem(text = "分享", onClick = {
             dismiss {
-                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "https://space.bilibili.com/${content.mid}")
-                }, "分享空间"))
+                panel.open("https://space.bilibili.com/${content.mid}")
             }
         })
         if (!content.isSelf) TeakMenuItem(

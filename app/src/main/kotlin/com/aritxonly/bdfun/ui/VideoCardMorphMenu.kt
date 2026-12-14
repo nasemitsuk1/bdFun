@@ -59,7 +59,8 @@ internal fun rememberVideoCardMorphMenuHandler(
 internal fun rememberVideoShareMorphItems(): (VideoItem) -> List<TeakMorphMenuItem> {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    return remember(context, scope) {
+    val panel = rememberSharePanel()
+    return remember(context, scope, panel) {
         { video ->
             listOf(
                 TeakMorphMenuItem("添加至稍后再看") {
@@ -72,19 +73,7 @@ internal fun rememberVideoShareMorphItems(): (VideoItem) -> List<TeakMorphMenuIt
                     }
                 },
                 TeakMorphMenuItem("分享") {
-                    runCatching {
-                        val intent = android.content.Intent(android.content.Intent.ACTION_SEND)
-                            .apply {
-                                type = "text/plain"
-                                putExtra(
-                                    android.content.Intent.EXTRA_TEXT,
-                                    "${video.title}\nhttps://www.bilibili.com/video/${video.bvid}",
-                                )
-                            }
-                        context.startActivity(
-                            android.content.Intent.createChooser(intent, "分享视频"),
-                        )
-                    }
+                    panel.open("${video.title}\nhttps://www.bilibili.com/video/${video.bvid}", video.aid)
                 },
             )
         }

@@ -33,9 +33,9 @@ internal fun RelationFeedList(runtime: RelationScreenRuntime) {
     val frequent = order.frequent
     val currentMid = runtime.currentMid
     val onOpenSpace = runtime.onOpenSpace
-    val classic = TeakUiStyle.isClassic
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = TeakUiStyle.design.contentInset(12.dp), end = TeakUiStyle.design.contentInset(12.dp),
+        // 和消息页会话列表一致：左右 16dp 由列表统一给，行内不再加边距。
+        contentPadding = PaddingValues(start = TeakUiStyle.design.contentInset(16.dp), end = TeakUiStyle.design.contentInset(16.dp),
             top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
     ) {
@@ -44,14 +44,14 @@ internal fun RelationFeedList(runtime: RelationScreenRuntime) {
             TeakPagerTabs(options = listOf("最近关注", "最常访问"), selected = if (frequent) 1 else 0,
                 onSelect = { order.frequent = it == 1 }, itemWidth = 96.dp,
                 plain = false, backdrop = null,
-                modifier = Modifier.padding(start = if (classic) 12.dp else 0.dp, bottom = 12.dp))
+                modifier = Modifier.padding(bottom = 12.dp))
         }
         if (state.total > 0) item("total") {
             Text("共 ${state.total} 人", color = colors.onBackgroundVariant, fontSize = 13.sp,
-                modifier = Modifier.padding(start = 12.dp, bottom = 12.dp))
+                modifier = Modifier.padding(bottom = 12.dp))
         }
         itemsIndexed(state.items, key = { _, user -> user.mid }) { _, user ->
-            if (user.attribute == null && user.mid != currentMid) {
+            if (!fans && user.attribute == null && user.mid != currentMid) {
                 LaunchedEffect(controller, user.mid, state.loading) {
                     if (!state.loading) controller.resolveMissingRelation(user.mid)
                 }

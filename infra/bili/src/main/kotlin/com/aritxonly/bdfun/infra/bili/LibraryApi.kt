@@ -174,6 +174,19 @@ internal suspend fun BiliApiContext.followUser(mid: Long, follow: Boolean): Bool
 }
 
 /**
+ * 批量关系：一次取回多个 mid 的关注状态，与搜索结果页走同一个接口。
+ * 返回里缺失的 mid 不补 0，调用方保留未知状态，避免把没查到的粉丝当成未关注。
+ */
+internal suspend fun BiliApiContext.relations(mids: Collection<Long>): Map<Long, Int> = withContext(Dispatchers.IO) {
+    val ids = mids.distinct()
+    if (!isLoggedIn || ids.isEmpty()) return@withContext emptyMap()
+    cancellableCatching {
+        val data = dataRequest("/x/relation/relations", mapOf("fids" to ids.joinToString(",")))
+        ids.mapNotNull { mid -> data.optJSONObject(mid.toString())?.optInt("attribute")?.let { mid to it } }.toMap()
+    }.getOrDefault(emptyMap())
+}
+
+/**
  * 当前登录用户与 [mid] 的关系。返回 attribute：
  * 0 未关注、2 已关注、6 互关、128 拉黑；未登录或失败返回 null。
  */

@@ -36,16 +36,27 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.spaceFeedItems(
         item(key = "dynamic-empty") { SpaceEmpty("暂无动态") }
     } else {
         items(dynamics, key = { "dynamic-${it.id}" }) { item ->
+            // 每张卡独立锚点：省略号从自己的图标长出来，和首页动态完全同一套菜单。
+            val cardMenu = androidx.compose.runtime.remember(item.id) {
+                com.aritxonly.teakui.navigation.TeakMorphMenuState()
+            }
             FeedCard(
                 item = item,
                 actions = com.aritxonly.bdfun.ui.FeedCardActions(
                     onOpen = { navigateToFeed(context, item) },
                     onOpenVideo = { navigateToVideo(context, it) },
-                    onLike = {},
+                    // 和首页动态一致：点赞就地操作，转发进详情页再选转发。
+                    onLike = { actions.onLike(item) },
                     onComment = { navigateToFeed(context, item) },
-                    onRepost = {}
+                    onRepost = { navigateToFeed(context, item) },
+                    moreMorphState = cardMenu,
+                    onMore = { actions.feedMenu.onMore(item, cardMenu) },
+                    // 和首页动态一致：长按卡片也从手指位置长出同一个菜单。
+                    onLongPressRect = { rect ->
+                        actions.feedMenu.onLongPress(item, androidx.compose.ui.geometry.Offset(rect.left, rect.top))
+                    },
                 ),
-                presentation = com.aritxonly.bdfun.ui.FeedCardPresentation(liked = false),
+                presentation = com.aritxonly.bdfun.ui.FeedCardPresentation(liked = item.liked),
                 modifier = Modifier
                     .then(tabEnterModifier)
                     .padding(horizontal = 12.dp, vertical = 5.dp),

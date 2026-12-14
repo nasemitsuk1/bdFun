@@ -192,6 +192,36 @@ class SpaceStateHolderTest {
         assertEquals(1, source.requests.size)
     }
 
+    @Test fun dynamicLikeCountsImmediatelyAndRollsBackOnFailure() = runBlocking {
+        val source = Fake().apply { likeResult = Outcome.Failure(AppError.Unknown("风控")) }
+        val item = dynamic("d1")
+        source.dynamicResult = Outcome.Success(FeedPage(listOf(item), "", false))
+        val holder = SpaceStateHolder(1, source); holder.load(false, true)
+        assertTrue(holder.toggleLike(item) is Outcome.Failure)
+        assertEquals(false, holder.state.value.dynamics.items.single().liked)
+        assertEquals(0, holder.state.value.dynamics.items.single().like)
+        source.likeResult = Outcome.Success(true)
+        assertEquals(Outcome.Success(true), holder.toggleLike(holder.state.value.dynamics.items.single()))
+        assertEquals(true, holder.state.value.dynamics.items.single().liked)
+        assertEquals(1, holder.state.value.dynamics.items.single().like)
+        assertEquals(listOf("d1" to true, "d1" to true), source.likeCalls)
+    }
+
+    @Test fun dynamicLikeIgnoresConcurrentClicksAndClosedPage() = runBlocking {
+        val source = Fake()
+        val item = dynamic("d1")
+        source.dynamicResult = Outcome.Success(FeedPage(listOf(item), "", false))
+        source.likeGate = CompletableDeferred()
+        val holder = SpaceStateHolder(1, source); holder.load(false, true)
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { holder.toggleLike(item) }
+        assertNull(holder.toggleLike(item))
+        assertEquals(1, source.likeCalls.size)
+        source.likeGate!!.complete(Unit); job.join()
+        holder.close()
+        assertNull(holder.toggleLike(holder.state.value.dynamics.items.single()))
+        assertEquals(1, source.likeCalls.size)
+    }
+
     private fun video(id: Long) = VideoItem("BV$id", id, "标题", "", "UP", "", 1, 0, 0, 1, 0)
     private fun dynamic(id: String) = FeedItem(
         id = id,
@@ -241,6 +271,19 @@ class SpaceStateHolderTest {
             return Outcome.Success(videos)
         }
         override suspend fun follow(mid: Long, followed: Boolean): Outcome<Boolean> { visit("follow"); followGate?.await(); return followResult }
+        var likeResult: Outcome<Boolean> = Outcome.Success(true)
+        var likeGate: CompletableDeferred<Unit>? = null
+        val likeCalls = mutableListOf<Pair<String, Boolean>>()
+        override suspend fun likeFeed(id: String, liked: Boolean): Outcome<Boolean> {
+            visit("like:$id:$liked"); likeCalls += id to liked; likeGate?.await(); return likeResult
+        }
+        var reportResult: Outcome<Unit> = Outcome.Success(Unit)
+        val reports = mutableListOf<Triple<String, Long, com.aritxonly.bdfun.core.domain.DynamicReportReason>>()
+        override suspend fun reportDynamic(
+            dynamicId: String, accusedMid: Long, reason: com.aritxonly.bdfun.core.domain.DynamicReportReason,
+        ): Outcome<Unit> {
+            visit("report:$dynamicId"); reports += Triple(dynamicId, accusedMid, reason); return reportResult
+        }
     }
 
     @Test fun bootstrapFallsBackToSeparateVideoFeedAndResolvesMutualFollow() = runBlocking {

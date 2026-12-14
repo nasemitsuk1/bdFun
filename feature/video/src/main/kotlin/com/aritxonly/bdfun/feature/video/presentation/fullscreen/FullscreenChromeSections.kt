@@ -207,8 +207,11 @@ internal fun FullscreenHeaderActions(info: FullscreenPlayerInfo, actions: Fullsc
             },
         )
         Spacer(Modifier.width(16.dp))
-        IconOnlyAction(
-            icon = teakIcons.Share,
+        BadgeStatAction(
+            accentColor = appearance.accentColor,
+            icon = rememberVectorPainter(teakIcons.Share),
+            count = info.shareCount,
+            countYOffset = 8.dp,
             xOffset = 1.dp,
             onClick = actions.onShare,
         )

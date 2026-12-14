@@ -25,11 +25,11 @@ internal fun VideoActivity.discardTransitionParents() {
         if (parent.isDestroyed) break
         link = parent.browsing.transitionParent
         parent.browsing.transitionParent = null
-        if (!parent.isFinishing) parent.finishWithoutOneTake()
+        if (!parent.isFinishing) parent.finishWithoutVendorTransition()
     }
 }
 
 internal fun VideoActivity.finishBrowsingReplacement() {
     discardTransitionParents()
-    finishWithoutOneTake()
+    finishWithoutVendorTransition()
 }

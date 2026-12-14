@@ -34,7 +34,7 @@ fun PortraitPreview(
         shareCount = detail?.share ?: -1L, coins = detail?.coin ?: -1L, coined = detail?.coined == true,
         folders = emptyList(), folderIds = emptySet(), loggedIn = false,
     )
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().fullscreenPlayerShade(true, FullscreenPanel.None, { 1f }, { 0f })) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             PlayerIconButton({}, 44.dp) { AppGlyph(teakBackIcon(), Color.White, size = 22.dp) }
             val viewers = meta?.onlineText.orEmpty().ifBlank {

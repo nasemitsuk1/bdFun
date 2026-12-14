@@ -16,6 +16,8 @@ class PortraitMode(val bottomLift: Boolean, val search: () -> Unit) {
     var detailTab by mutableStateOf<Int?>(null)
     var active by mutableStateOf(false)
     var bufferReady by mutableStateOf(false)
+    var failedVideo by mutableStateOf<String?>(null)
+    var consecutiveFailures = 0
     var blocked by mutableStateOf(false)
 }
 

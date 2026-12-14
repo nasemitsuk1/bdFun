@@ -9,7 +9,6 @@ import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.feature.library.application.*
 
 internal class LibraryPresentationStateHolder(chrome: PageChromePresentationState) {
-    var selectAllJob: kotlinx.coroutines.Job? = null
     var consumedScrollTop by mutableIntStateOf(chrome.scrollTopRequest)
     var consumedBatch by mutableIntStateOf(chrome.batchRequest)
     var consumedSearch by mutableIntStateOf(chrome.searchRequest)

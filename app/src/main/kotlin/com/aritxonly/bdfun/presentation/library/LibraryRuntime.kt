@@ -62,45 +62,10 @@ internal class LibraryRuntime(
     }
     fun batchAction(key: String) {
         if (key == "all") {
-            if (presentation.selectAllJob?.isActive == true) return
-            val mode = currentMode
-            val interactionSnapshot = interaction.state.value
-            val initial = data.state.value
-            val revision = if (mode == 0) initial.favorites.revision else initial.history.revision
-            fun stillValid(): Boolean {
-                val state = data.state.value
-                val currentRevision = if (mode == 0) state.favorites.revision else state.history.revision
-                return data.isActive && currentMode == mode && interaction.state.value == interactionSnapshot &&
-                    (mode == 2 || currentRevision == revision)
-            }
-            presentation.selectAllJob = scope.launch {
-                chrome.selectingAll = true
-                val result = try {
-                    completeLibrarySelection(
-                        mode = mode, state = { data.state.value }, isValid = ::stillValid,
-                        awaitIdle = {
-                            data.state.first { next -> !data.isActive || (next.loading[mode] != true &&
-                                when (mode) { 0 -> !next.favorites.loadingMore; 1 -> !next.history.loadingMore; else -> true }) }
-                        },
-                        loadMore = { if (mode == 0) data.loadMoreFolders() else data.loadMoreHistory(includeStats = false) },
-                    )
-                } finally {
-                    chrome.selectingAll = false
-                }
-                when (result) {
-                    LibrarySelectAllResult.Complete -> interaction.batchAction("all", mode, data.state.value)
-                    LibrarySelectAllResult.Invalidated -> Unit
-                    LibrarySelectAllResult.Busy -> context.showToast("正在处理批量操作，请稍候")
-                    LibrarySelectAllResult.Failed -> context.showToast("加载失败，全选已取消，请重试")
-                    LibrarySelectAllResult.Stalled -> context.showToast("加载未完成，全选已取消")
-                    LibrarySelectAllResult.Limit -> context.showToast("加载页数过多，全选已取消")
-                }
-            }
+            // 只全选已经加载出来的那一部分：以前这里会先把所有分页翻完再全选，
+            // 历史/收藏几千条时会长时间卡住，删除还会把没看过的整页也一起清掉。
+            interaction.batchAction("all", currentMode, data.state.value)
             return
-        }
-        if (presentation.selectAllJob?.isActive == true) {
-            if (key == "cancel") presentation.selectAllJob?.cancel()
-            else { context.showToast("正在加载全部视频，请稍候"); return }
         }
         val selected = interaction.batchAction(key, currentMode, data.state.value) ?: return
         val folderId = data.state.value.favorites.let { it.folders.getOrNull(it.index)?.id }

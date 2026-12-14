@@ -16,6 +16,9 @@ internal fun PrivateChatMessageList(
     content: com.aritxonly.bdfun.feature.message.application.PrivateChatUiState, session: MessageSession,
     listState: LazyListState, onHistory: () -> Unit,
 ) {
+    val previews = androidx.compose.runtime.remember(session.talkerId, AppGraph.session.identity) {
+        ChatVideoPreviews(AppGraph.videoRepository)
+    }
     LazyColumn(
         state = listState,
         reverseLayout = true,
@@ -30,7 +33,7 @@ internal fun PrivateChatMessageList(
         ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        privateChatMessageItems(content, session)
+        privateChatMessageItems(content, session, previews)
         privateChatHistoryItem(content, onHistory)
 
     }

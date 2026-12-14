@@ -8,7 +8,7 @@ import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.MainActivity
 
 private class AndroidVideoDetailActionHost(
-    private val context: Context, private val page: VideoPagePresentationState,
+    private val sharePanel: SharePanel, private val context: Context, private val page: VideoPagePresentationState,
 ) : VideoDetailActionHost {
     override val settings get() = page.settings
     override val downloads get() = page.dependencies.downloads
@@ -16,13 +16,7 @@ private class AndroidVideoDetailActionHost(
         get() = page.danmakuProgressMs
         set(value) { page.danmakuProgressMs = value }
     override fun showToast(text: String) = context.showToast(text)
-    override fun share(text: String) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, text)
-        }
-        context.startActivity(Intent.createChooser(intent, "分享视频"))
-    }
+    override fun share(text: String, aid: Long, epId: Long) = sharePanel.open(text, aid, epId)
     override fun requestHandOff() = page.dependencies.background.requestHandOff()
     override fun openHome() {
         // 主界面可能被多层视频页盖住（相关推荐连开），用 CLEAR_TOP 一次清到主壳。
@@ -39,4 +33,4 @@ private class AndroidVideoDetailActionHost(
 
 @Composable
 internal fun videoDetailActionHost(): VideoDetailActionHost =
-    AndroidVideoDetailActionHost(LocalContext.current, LocalVideoPageState.current)
+    AndroidVideoDetailActionHost(rememberSharePanel(), LocalContext.current, LocalVideoPageState.current)

@@ -39,6 +39,17 @@ class BiliPrivateChatRepository(private val backend: BiliBackend) : PrivateChatR
         if (backend.api.webOnlyIm) backend.api.sendPrivateMessage(session.talkerId, "", session.sessionType, content)
         else backend.api.imSend(session.talkerId, content, 2)
     }
+    suspend fun shareToFriend(mid: Long, text: String, aid: Long, epId: Long) = privateChatOutcome("分享失败") {
+        val web = backend.api.webOnlyIm
+        if (epId > 0 || aid > 0) {
+            val card = JSONObject().put("source", if (epId > 0) 16 else 5)
+                .put("id", if (epId > 0) epId else aid).toString()
+            if (web) backend.api.sendPrivateMessage(mid, "", shareContent = card)
+            else backend.api.imSend(mid, card, 7)
+        } else if (web) backend.api.sendPrivateMessage(mid, text)
+        else backend.api.imSend(mid, JSONObject().put("content", text).toString())
+    }
+
     override suspend fun sendText(session: MessageSession, text: String) = privateChatOutcome("发送失败，请稍后重试") {
         if (backend.api.webOnlyIm) backend.api.sendPrivateMessage(session.talkerId, text, session.sessionType)
         else backend.api.imSend(session.talkerId, JSONObject().put("content", text).toString())

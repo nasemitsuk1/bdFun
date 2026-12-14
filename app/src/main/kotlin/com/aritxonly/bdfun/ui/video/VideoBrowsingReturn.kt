@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.snapshotFlow
-import com.aritxonly.bdfun.OneTakeExit
 import com.aritxonly.bdfun.VideoActivity
 import com.aritxonly.bdfun.discardTransitionParents
 import com.aritxonly.bdfun.finishBrowsingReplacement
@@ -71,14 +70,7 @@ internal fun navigateBackInVideoSession(
             fallback()
         }
     }
-    val rect = anchor?.let { Rect(it.left, it.top, it.right, it.bottom) }
-    if (rect == null || !OneTakeExit.beginBrowsingReturn(activity, rect) { captured ->
-            if (captured) {
-                activity.discardTransitionParents()
-                fallback()
-            } else systemReturn()
-        }
-    ) systemReturn()
+    systemReturn()
 }
 
 private fun VideoReturnAnchor.matchesWindow(activity: VideoActivity): Boolean {

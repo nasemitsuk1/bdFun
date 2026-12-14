@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun
 
 import com.aritxonly.bdfun.presentation.common.PageClickSpec
+import com.aritxonly.bdfun.core.common.messageOr
 import com.aritxonly.bdfun.core.model.user.SpaceSeason
 import com.aritxonly.bdfun.ui.showToast
 import kotlinx.coroutines.launch
@@ -75,5 +76,38 @@ internal class SpaceContentActions(private val runtime: SpaceScreenRuntime, priv
         if (isSelf) context.showToast("编辑资料暂未接入")
         else if (!loggedIn) context.showToast("请先登录")
         else if (!followBusy) scope.launch { controller.toggleFollow()?.let { context.showToast(it) } }
+    }
+
+    /** 动态 Tab 的点赞：和首页动态一致，由 state holder 做乐观更新与回滚。 */
+    fun like(item: com.aritxonly.bdfun.core.model.feed.FeedItem) {
+        if (!loggedIn) { context.showToast("请先登录"); return }
+        scope.launch { reportLike(controller.toggleLike(item)) }
+    }
+
+    /** 「动态搜索」结果列表是另一份游标，点赞写回它自己的列表。 */
+    fun likeSearched(item: com.aritxonly.bdfun.core.model.feed.FeedItem) {
+        if (!loggedIn) { context.showToast("请先登录"); return }
+        scope.launch { reportLike(controller.tools.dynamics.toggleLike(item)) }
+    }
+
+    private fun reportLike(result: com.aritxonly.bdfun.core.common.Outcome<Boolean>?) {
+        when (result) {
+            is com.aritxonly.bdfun.core.common.Outcome.Success -> context.showToast(if (result.value) "点赞成功" else "已取消赞")
+            is com.aritxonly.bdfun.core.common.Outcome.Failure -> context.showToast("点赞失败")
+            null -> Unit
+        }
+    }
+
+    /** 动态菜单里的举报：和首页动态同一套理由，提交后按原提示弹出结果。 */
+    fun report(item: com.aritxonly.bdfun.core.model.feed.FeedItem, reason: com.aritxonly.bdfun.core.domain.DynamicReportReason) {
+        if (!loggedIn) { context.showToast("请先登录"); return }
+        scope.launch {
+            when (val result = controller.reportDynamic(item, reason)) {
+                is com.aritxonly.bdfun.core.common.Outcome.Success -> context.showToast("举报已提交")
+                is com.aritxonly.bdfun.core.common.Outcome.Failure ->
+                    context.showToast(result.error.messageOr("举报失败"))
+                null -> Unit
+            }
+        }
     }
 }

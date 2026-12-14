@@ -90,6 +90,9 @@ class LibraryResponseMapperTest {
         assertEquals(0, result.items.last().attribute)
         assertEquals(2, result.nextPage)
         assertNull(mapRelationPage(data, null, { true }, 1).items.first().attribute)
+        // 批量关系接口只为有关系的 mid 返回条目：成功响应里缺失的 id 就是未关注，不再是未知。
+        val single = JSONObject().put("list", JSONArray().put(JSONObject().put("mid", 7)))
+        assertEquals(0, mapRelationPage(single, JSONObject(), { true }, 1).items.single().attribute)
         assertEquals(20, mapFollowings(data).size)
         assertEquals(0, mapRelationAttribute(JSONObject()))
         assertEquals(4L to 5L, mapRelationStat(JSONObject("""{"following":4,"follower":5}""")))

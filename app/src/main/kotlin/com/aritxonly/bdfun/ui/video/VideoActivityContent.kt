@@ -256,10 +256,9 @@ private fun rememberRelatedVideoTransition(
         } else {
             opening = true
             TeakOneTake.openBrowsingVideo(
-                activity, bounds, radius, next, useWindowThumbnail = true,
+                activity, bounds, radius, next, useNativeReturn = true,
                 // 播完推荐叠在黑色播放器上，普通相关推荐则叠在详情页底色上。
                 foregroundColor = if (fromPlaybackEnd) android.graphics.Color.BLACK else activity.oneTakeWindowBackgroundColor(),
-                drawFallback = fromPlaybackEnd,
             ) {
                 opening = false
                 if (!activity.isFinishing) onOpen(next)

@@ -1,8 +1,6 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.core.common.formatDuration
-import com.aritxonly.teakui.icons.AppGlyph
-import com.aritxonly.teakui.icons.LucideIcons
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,6 +36,7 @@ internal fun EpisodesPanel(
     actions: FullscreenActions,
     onClose: () -> Unit,
     accentColor: Color,
+    playing: Boolean,
 ) {
 
     PanelCard(title = "选集", edgeToEdgeContent = true) {
@@ -103,7 +102,7 @@ internal fun EpisodesPanel(
                         )
                     }
                     if (active) {
-                        AppGlyph(LucideIcons.CirclePlay, accentColor, size = 16.dp, contentDescription = "播放中")
+                        CollectionPulse(accentColor, playing)
                     }
                 }
             }

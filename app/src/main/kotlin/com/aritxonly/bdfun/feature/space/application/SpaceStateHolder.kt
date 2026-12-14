@@ -2,6 +2,7 @@ package com.aritxonly.bdfun.feature.space.application
 
 import com.aritxonly.bdfun.core.common.*
 import com.aritxonly.bdfun.core.domain.SpaceRepository
+import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.aritxonly.bdfun.core.model.user.SpaceSeason
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -243,6 +244,29 @@ internal class SpaceStateHolder(
                 else result.value.items, offset = result.value.offset, end = !result.value.hasMore || result.value.offset.isBlank())
             is Outcome.Failure -> it.dynamics.copy(end = true, error = result.error.messageOr("动态加载失败"))
         }) }
+    }
+
+    private val likes = SpaceFeedLikeStateHolder { active }
+
+    /** 动态 Tab 的点赞：和首页动态同一套乐观更新/回滚，条目计数直接写回列表。 */
+    suspend fun toggleLike(item: FeedItem): Outcome<Boolean>? {
+        val current = mutable.value.dynamics.items.firstOrNull { it.id == item.id } ?: return null
+        return likes.toggle(current, repository::likeFeed) { updated ->
+            if (active) mutable.update { state ->
+                state.copy(dynamics = state.dynamics.copy(items = state.dynamics.items.map {
+                    if (it.id == updated.id) updated else it
+                }))
+            }
+        }
+    }
+
+    /** 举报动态：和首页动态同一套菜单，目标走空间仓储的同一条举报接口。 */
+    suspend fun reportDynamic(item: FeedItem, reason: com.aritxonly.bdfun.core.domain.DynamicReportReason): Outcome<Unit>? {
+        if (!active) return null
+        val result = repository.reportDynamic(item.id, item.mid, reason)
+        currentCoroutineContext().ensureActive()
+        if (!active) return null
+        return result
     }
 
     suspend fun toggleFollow(): String? {

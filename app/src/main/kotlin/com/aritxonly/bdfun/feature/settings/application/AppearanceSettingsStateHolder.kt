@@ -221,7 +221,7 @@ internal class AppearanceSettingsStateHolder(
     override var colorStyle: Int
         get() = colorStyleState.value
         set(value) {
-            colorStyleState.value = value.coerceIn(0, 1)
+            colorStyleState.value = value.coerceIn(0, 3)
             prefs.edit().putInt("color_style", colorStyleState.value).apply()
         }
 

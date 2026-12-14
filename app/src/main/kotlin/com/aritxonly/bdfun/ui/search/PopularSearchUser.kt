@@ -34,15 +34,15 @@ internal fun LazyGridScope.popularSearchUserItems(
     item(key = "popular-users", span = { GridItemSpan(maxLineSpan) }) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (users.isEmpty()) Spacer(Modifier.height(1.dp))
-            users.forEach { user ->
-                androidx.compose.runtime.key(user.mid) { PopularSearchUser(user, onOpenUser, onOpenVideo) }
+            users.forEachIndexed { index, user ->
+                androidx.compose.runtime.key(user.mid) { PopularSearchUser(user, onOpenUser, onOpenVideo, index == users.lastIndex) }
             }
         }
     }
 }
 
 @Composable
-private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit, onOpenVideo: (VideoItem) -> Unit) {
+private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit, onOpenVideo: (VideoItem) -> Unit, last: Boolean) {
     val colors = MiuixTheme.colorScheme
     val context = androidx.compose.ui.platform.LocalContext.current
     Column(Modifier.fillMaxWidth()) {
@@ -78,12 +78,30 @@ private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 user.relatedVideos.take(3).forEach { video ->
-                    VideoGridCard(video, { onOpenVideo(video) }, modifier = Modifier.weight(1f), metadata = VideoGridMetadata.Date)
+                    Box(Modifier.weight(1f)) {
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
+                                density.density * (2f / 3f), density.fontScale,
+                            ),
+                        ) {
+                            VideoGridCard(video, { onOpenVideo(video) }, metadata = VideoGridMetadata.Date)
+                        }
+                    }
                 }
                 repeat((3 - user.relatedVideos.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
             }
         }
-        Row(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) { com.aritxonly.bdfun.navigateToSubmissions(context, user.mid) }.padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        // 链接行上下留白都按 18dp 对齐，量的是真实可见边缘：
+        // 上方是「卡片底边 → 文字」，取 top = 18dp；
+        // 下方分两种：后面接下一个 UP 时,行距 12dp + bottom 6dp = 18dp；
+        // 最后一个 UP 后面是结果行,行本身还有 6dp 内边距，所以 bottom 取 0,否则会多出 6dp。
+        Row(
+            Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) {
+                com.aritxonly.bdfun.navigateToSubmissions(context, user.mid)
+            }.padding(top = 18.dp, bottom = if (last) 0.dp else 6.dp),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text("查看全部${user.videos}个视频", color = colors.onBackgroundVariant, fontSize = 12.sp)
             Spacer(Modifier.width(4.dp))
             AppGlyph(teakIcons.ArrowRight, colors.onBackgroundVariant, size = 12.dp)
@@ -100,11 +118,11 @@ internal fun SearchFollowButton(user: SearchUser) {
         mutableStateOf(user.followed == true)
     }
     var busy by remember(user.mid) { mutableStateOf(false) }
-    Box(Modifier.widthIn(min = 76.dp).height(36.dp).clip(ContinuousCornerShape(50.dp))
-        .background(if (followed) colors.surfaceContainerHigh else BrandPink)
-        .clickable(interactionSource = null, indication = null, enabled = !busy) {
+    com.aritxonly.bdfun.design.FollowChip(
+        followed = followed, surface = colors.surfaceContainerHigh, accent = BrandPink,
+        secondary = colors.onBackgroundVariant, enabled = !busy, onClick = {
             busy = true
-            scope.launch {
+        scope.launch {
                 val target = !followed
                 try {
                     when (AppGraph.videoActions.follow(user.mid, target)) {
@@ -114,8 +132,6 @@ internal fun SearchFollowButton(user: SearchUser) {
                     }
                 } finally { busy = false }
             }
-        }.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-        Text(if (followed) "已关注" else "+ 关注", color = if (followed) colors.onBackgroundVariant
-            else androidx.compose.ui.graphics.Color.White, fontSize = 12.sp)
-    }
+        },
+    )
 }

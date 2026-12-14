@@ -32,7 +32,12 @@ internal fun mapPrivateMessagePage(data: JSONObject, own: Long, before: Long?): 
                 ?: message.l("msg_time"),
             text = text,
             card = card, withdrawn = withdrawn, type = type, source = message.optInt("msg_source"),
-            sharedVideo = decodeSharedVideo(text),
+            sharedVideo = when {
+                withdrawn -> null
+                type == 1 -> decodeSharedVideo(text)
+                type == 7 || type == 11 -> content?.let { sharedVideoSnapshot(it, type) }
+                else -> null
+            },
             imageUrl = image,
             isMine = message.l("sender_uid") == own,
         )
@@ -40,4 +45,25 @@ internal fun mapPrivateMessagePage(data: JSONObject, own: Long, before: Long?): 
     val next = data.optString("min_seqno").toLongOrNull() ?: 0L
     return ChatMessagePage(items, sessionContinuation(before ?: 0L, next, data.optInt("has_more") == 1),
         data.optJSONArray("e_infos").objects().associate { it.s("text") to it.s("gif_url").ifBlank { it.s("url") } })
+}
+
+private fun sharedVideoSnapshot(value: JSONObject, type: Int): SharedVideoInfo? {
+    val source = if (type == 11) 5 else value.optInt("source")
+    if (source != 5 && source != 16) return null
+    val id = if (type == 7) value.optLong("id") else 0L
+    val aid = if (source == 5) id else 0L
+    val epId = if (source == 16) id else 0L
+    val bvid = when {
+        epId > 0 -> "ep$epId"
+        source == 16 -> return null
+        value.s("bvid").startsWith("BV") -> value.s("bvid")
+        aid > 0 -> com.aritxonly.bdfun.infra.bili.biliAidToBvid(aid)
+        else -> return null
+    }
+    return SharedVideoInfo(
+        bvid, value.s("title").ifBlank { "视频" },
+        value.s("cover").ifBlank { value.s("thumb") }.ifBlank { value.s("pic_url") },
+        value.optLong("view"), value.optLong("danmaku"), value.s("desc"),
+        aid, epId, value.s("author"),
+    )
 }

@@ -30,6 +30,7 @@ fun BindPlayerObserver(
     val latestInfo by rememberUpdatedState(info)
     val latestQuality by rememberUpdatedState(quality)
     val slot = LocalPortraitSlot.current
+    val portraitMode = LocalPortraitMode.current
     DisposableEffect(playback) {
         slot?.attach()
         val listener = object : PlaybackController.Listener {
@@ -43,6 +44,10 @@ fun BindPlayerObserver(
 
             override fun onPlayingChanged(isPlaying: Boolean) {
                 onPlayStateChanged(isPlaying)
+                if (isPlaying && portraitMode?.active == true) {
+                    portraitMode.consecutiveFailures = 0
+                    portraitMode.failedVideo = null
+                }
             }
 
             override fun onPhaseChanged(state: PlaybackPhase) {
@@ -63,7 +68,8 @@ fun BindPlayerObserver(
             }
 
             override fun onError(error: PlaybackFailure) {
-                handlePlayerError(diagnostics.toast, error, latestQuality, latestInfo, ui, diagnostics.log)
+                val terminal = handlePlayerError(diagnostics.toast, error, latestQuality, latestInfo, ui, diagnostics.log)
+                if (terminal && portraitMode?.active == true) portraitMode.failedVideo = latestBvid
             }
         }
         playback.addListener(listener)
@@ -100,7 +106,7 @@ private fun handlePlayerError(
     latestInfo: com.aritxonly.bdfun.core.model.video.PlayInfo?,
     ui: VideoPlayerUiStateHolder,
     log: (String, String) -> Unit,
-) {
+): Boolean {
     var usingOriginal by ui.usingOriginal
     var usingFallback by ui.usingFallback
     log(
@@ -111,7 +117,7 @@ private fun handlePlayerError(
     )
     if (com.aritxonly.bdfun.core.domain.isTransientPlaybackNetworkFailure(error.code)) {
         toast("网络连接中断，请检查网络后重试")
-        return
+        return true
     }
     // 原始音视频地址与当前地址相同时，重复 prepare 会被去重，直接进入兼容流恢复。
     val sameSource = com.aritxonly.bdfun.core.domain.resolvePlaybackSourceUrls(
@@ -126,7 +132,11 @@ private fun handlePlayerError(
         PlaybackRecoveryAction.Fail -> {
             val request = ui.requestCompatibility
             if (!usingFallback && latestInfo?.qualities?.isNotEmpty() == true && request != null) request()
-            else toast("播放失败，请尝试切换清晰度")
+            else {
+                toast("播放失败，请尝试切换清晰度")
+                return true
+            }
         }
     }
+    return false
 }

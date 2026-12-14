@@ -93,16 +93,16 @@ internal suspend fun BiliApiContext.privateMessagePage(
 /** 发送一条纯文本私信。 */
 
 internal suspend fun BiliApiContext.sendPrivateMessage(talkerId: Long, text: String, sessionType: Int = 1,
-    imageContent: String? = null): Boolean =
+    imageContent: String? = null, shareContent: String? = null): Boolean =
     withContext(Dispatchers.IO) {
-        if ((text.isBlank() && imageContent == null) || csrf.isBlank()) return@withContext false
+        if ((text.isBlank() && imageContent == null && shareContent == null) || csrf.isBlank()) return@withContext false
         val now = System.currentTimeMillis() / 1000L
-        val content = imageContent ?: JSONObject().put("content", text).toString()
+        val content = shareContent ?: imageContent ?: JSONObject().put("content", text).toString()
         val params = mapOf(
             "msg[sender_uid]" to mid.toString(),
             "msg[receiver_id]" to talkerId.toString(),
             "msg[receiver_type]" to sessionType.toString(),
-            "msg[msg_type]" to if (imageContent != null) "2" else "1",
+            "msg[msg_type]" to when { shareContent != null -> "7"; imageContent != null -> "2"; else -> "1" },
             "msg[msg_status]" to "0",
             "msg[dev_id]" to java.util.UUID.randomUUID().toString(),
             "msg[timestamp]" to now.toString(),

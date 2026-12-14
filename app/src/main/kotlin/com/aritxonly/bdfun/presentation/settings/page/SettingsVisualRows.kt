@@ -36,7 +36,7 @@ internal fun DeveloperRow(
             modifier = Modifier.size(42.dp).clip(CircleShape).background(colors.surfaceContainerHigh),
         )
         top.yukonga.miuix.kmp.basic.Text(name, modifier = Modifier.weight(1f),
-            color = colors.onSurface, fontSize = 16.sp)
+            color = colors.onSurface, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
         AppGlyph(teakIcons.ChevronForward, colors.onBackgroundVariant, size = 18.dp)
     }
 }

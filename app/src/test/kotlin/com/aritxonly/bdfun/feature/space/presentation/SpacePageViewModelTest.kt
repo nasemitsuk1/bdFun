@@ -29,6 +29,10 @@ class SpacePageViewModelTest {
         override suspend fun shop(mid: Long): Outcome<List<SpaceShopItem>> = error("unused")
         override suspend fun collection(mid: Long, collection: SpaceSeason): Outcome<List<VideoItem>> = error("unused")
         override suspend fun follow(mid: Long, followed: Boolean): Outcome<Boolean> = error("unused")
+        override suspend fun likeFeed(id: String, liked: Boolean): Outcome<Boolean> = error("unused")
+        override suspend fun reportDynamic(
+            dynamicId: String, accusedMid: Long, reason: com.aritxonly.bdfun.core.domain.DynamicReportReason,
+        ): Outcome<Unit> = error("unused")
     }
     private var identity = SessionIdentity(1, 1)
     private var factories = 0

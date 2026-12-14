@@ -32,7 +32,8 @@ internal fun Modifier.homePortraitHold(count: Int, accessory: Dp = 0.dp, enabled
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    if (!enabled) return this
+    // 屏蔽竖屏模式时连手势都不挂：长按首页不会有任何反应，也不创建竖屏页。
+    if (!enabled || AppGraph.settings.portraitModeDisabled) return this
     return pointerInput(count, accessory, rtl, lifecycle) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)

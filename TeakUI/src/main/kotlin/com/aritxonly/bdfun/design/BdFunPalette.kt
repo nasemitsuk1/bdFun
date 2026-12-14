@@ -12,8 +12,22 @@ object BdFunPalette {
     val AcPinkDeep = Color(0xFFE45C82)
     val HyperBlue = Color(0xFF3482FF)
     val HyperBlueDeep = Color(0xFF1D63D8)
-    fun brand(style: Int): Color = if (style == 1) HyperBlue else AcPink
-    fun brandDeep(style: Int): Color = if (style == 1) HyperBlueDeep else AcPinkDeep
+    val XmOrange = Color(0xFFFF7E00)
+    val XmOrangeDeep = Color(0xFFD96A00)
+    val OpGreen = Color(0xFF006B33)
+    val OpGreenDeep = Color(0xFF00522A)
+    fun brand(style: Int): Color = when (style) {
+        1 -> HyperBlue
+        2 -> XmOrange
+        3 -> OpGreen
+        else -> AcPink
+    }
+    fun brandDeep(style: Int): Color = when (style) {
+        1 -> HyperBlueDeep
+        2 -> XmOrangeDeep
+        3 -> OpGreenDeep
+        else -> AcPinkDeep
+    }
     fun pageBackground(dark: Boolean): Color = if (dark) Color.Black else Color(0xFFF3F3F3)
 }
 

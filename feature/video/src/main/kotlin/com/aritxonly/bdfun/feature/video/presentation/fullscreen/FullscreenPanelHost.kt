@@ -72,10 +72,10 @@ internal fun FullscreenPanelHost(
                 FullscreenPanel.Favorite -> FavoritePanel(info, actions, onClose, accentColor)
                 FullscreenPanel.More -> MorePanel(info, playback, actions, onClose, accentColor)
                 FullscreenPanel.Danmaku -> DanmakuPanel(info, onClose, danmakuSettings)
-                FullscreenPanel.Episodes -> EpisodesPanel(info, actions, onClose, accentColor)
+                FullscreenPanel.Episodes -> EpisodesPanel(info, actions, onClose, accentColor, playback.playing)
                 FullscreenPanel.Chapters -> ChaptersPanel(info.chapters, playback.positionMs,
                     playback.chapterProgress.alwaysVisible, playback.chapterProgress.onAlwaysVisibleChanged,
-                    { actions.onSeek(it); onClose() }, accentColor)
+                    { actions.onSeek(it); onClose() }, accentColor, playback.playing)
                 FullscreenPanel.Speed -> SpeedPanel(playback, actions, onClose, accentColor, portrait)
                 FullscreenPanel.Quality -> QualityPanel(playback, actions, onClose, accentColor)
                 FullscreenPanel.Cache -> CachePanel(playback, actions, onClose, accentColor)

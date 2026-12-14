@@ -8,6 +8,7 @@ internal fun SpaceScreen(
     runtime: SpaceScreenRuntime,
     onTitleChange: (String) -> Unit, onBarBlurFractionChange: (Float) -> Unit,
     onBannerDarkChange: (Boolean) -> Unit, chrome: SpaceChromeState,
+    dynamicMenu: SpaceDynamicMenuState,
 ) {
     val context = LocalContext.current
     val content = runtime.content
@@ -21,6 +22,8 @@ internal fun SpaceScreen(
     SpacePaginationEffects(runtime, scroll, contentActions)
     SpacePagerSyncEffects(content, scroll, scrollActions)
     val actions = SpaceScreenActions(context, scrollActions::selectTab, contentActions::loadCollection,
-        contentActions::loadArticles, contentActions::playAll, contentActions::videoOrder, contentActions::follow, scrollActions::applyPageDrag)
+        contentActions::loadArticles, contentActions::playAll, contentActions::videoOrder, contentActions::follow,
+        scrollActions::applyPageDrag, contentActions::like, contentActions::likeSearched,
+        SpaceFeedMenuActions(dynamicMenu::open, dynamicMenu::longPress, contentActions::report))
     SpaceScreenBody(content, scroll.layout, actions)
 }

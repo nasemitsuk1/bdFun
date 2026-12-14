@@ -87,10 +87,10 @@ internal fun MineProfileCard(shown: UserProfile, cardShape: androidx.compose.ui.
                 AvatarAccent(outerSize = 76.dp)
             }
             Spacer(Modifier.weight(1f))
-            TeakSlotButton(onClick = { navigation.onOpenSpace(shown.mid) }, cornerRadius = 16.dp, minWidth = 0.dp,
+            TeakSlotButton(onClick = { navigation.onOpenSpace(shown.mid) }, modifier = Modifier.height(32.dp), cornerRadius = 16.dp, minWidth = 0.dp,
                 colors = ButtonDefaults.buttonColors(color = colors.surfaceContainerHigh, contentColor = colors.onBackground),
-                minHeight = 32.dp, insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
-                Text("个人空间 ↗", fontSize = 11.sp, color = colors.onBackground)
+                minHeight = 32.dp, insideMargin = PaddingValues(horizontal = 16.dp)) {
+                Text("个人空间 ↗", fontSize = 11.7.sp, maxLines = 1, color = colors.onBackground)
             }
         }
         Spacer(Modifier.height(12.dp))
