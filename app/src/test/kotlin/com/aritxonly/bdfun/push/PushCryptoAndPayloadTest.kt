@@ -70,4 +70,19 @@ class PushCryptoAndPayloadTest {
         assertEquals("https://push.nasemitsuki.dpdns.org", ok.config.fcmRelayUrl)
         assertEquals(PushChannelMode.FCM_RELAY, ok.config.suggestedMode)
     }
+
+    @Test
+    fun normalizesLegacyBilipaiBrandInTitleAndBodyToBilibili() {
+        val key = PushCrypto.generateKeyBase64()
+        val now = 1_750_000_000L
+        val plainJson = """{"v":1,"id":"p2","type":"message","title":"BiliPai 推送通知","body":"点击打开 bilipai 查看回复、点赞或私信详情","url":"bdfun://inbox","ts":$now}"""
+            .toByteArray(Charsets.UTF_8)
+
+        val decoded = PushPayloadParser.parse(plainJson, key, allowPlaintext = true, nowEpochSeconds = now)
+        assertTrue(decoded is PushDecodeResult.Success)
+        val success = decoded as PushDecodeResult.Success
+        assertEquals("bilibili 推送通知", success.payload.title)
+        assertEquals("点击打开 bilibili 查看回复、点赞或私信详情", success.payload.body)
+        assertEquals("bdfun://inbox", success.payload.url)
+    }
 }

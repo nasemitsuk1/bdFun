@@ -85,6 +85,10 @@ object PushPayloadParser {
     )
 
     private val ALLOWED_IMAGE_DOMAIN_SUFFIXES = listOf("hdslb.com", "bilivideo.com", "bilibili.com")
+    private val LEGACY_BRAND_REGEX = Regex("bilipai", RegexOption.IGNORE_CASE)
+
+    private fun normalizeLegacyBrandText(raw: String): String =
+        raw.replace(LEGACY_BRAND_REGEX, "bilibili")
 
     fun parse(
         rawBytes: ByteArray,
@@ -146,9 +150,9 @@ object PushPayloadParser {
     private fun parseInnerObject(inner: JSONObject, wasEncrypted: Boolean, nowEpochSeconds: Long): PushDecodeResult {
         val version = inner.optInt("v", PushCrypto.PUSH_PROTOCOL_VERSION)
         if (version != PushCrypto.PUSH_PROTOCOL_VERSION) return PushDecodeResult.Rejected("unsupported_payload_version")
-        val title = inner.optString("title", "").trim().take(MAX_TITLE_LENGTH)
+        val title = normalizeLegacyBrandText(inner.optString("title", "").trim()).take(MAX_TITLE_LENGTH)
         if (title.isEmpty()) return PushDecodeResult.Rejected("missing_title")
-        val body = inner.optString("body", "").trim().take(MAX_BODY_LENGTH)
+        val body = normalizeLegacyBrandText(inner.optString("body", "").trim()).take(MAX_BODY_LENGTH)
         val rawId = inner.optString("id", "").trim().take(MAX_ID_LENGTH)
         val ts = inner.optLong("ts", 0L)
 
