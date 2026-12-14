@@ -18,7 +18,6 @@ internal fun CommentRowFooter(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         CommentRowMetadata(item, actions.onReply)
-        Spacer(Modifier.weight(1f))
         Spacer(Modifier.width(12.dp))
         // 点赞：整体略上移
         CommentRowLike(liked, like, actions.onLike)

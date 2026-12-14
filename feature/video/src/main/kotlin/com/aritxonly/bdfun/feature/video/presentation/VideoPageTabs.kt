@@ -27,7 +27,6 @@ import com.aritxonly.teakui.navigation.TeakTabIndicatorStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 
@@ -69,7 +68,8 @@ fun androidx.compose.foundation.layout.BoxScope.VideoPageTabs(
         }
     val tabsRow: @Composable () -> Unit = {
         Row(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
                 .padding(top = if (splitPanes) statusBarDp else 0.dp)
                 .height(VideoTabRowHeight)
                 .padding(
@@ -86,7 +86,6 @@ fun androidx.compose.foundation.layout.BoxScope.VideoPageTabs(
                     alignment = LineHeightStyle.Alignment.Center,
                     trim = LineHeightStyle.Trim.Both,
                 ),
-                baselineShift = BaselineShift(0.12f),
             )
             Box {
                 CompositionLocalProvider(LocalTextStyle provides centeredTabTextStyle) {
