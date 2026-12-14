@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,8 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,17 +40,7 @@ internal fun CommentComposerBody(
                 val query = content.snapshot.inlineMentionQuery
                 InlineCommentMentionArea(query != null, query.orEmpty(), actions::selectMention)
             },
-            collapsedAction = collapsedAction ?: {
-                val iconTint = if (MiuixTheme.colorScheme.onBackground.luminance() > 0.5f) Color.White else Color.Black
-                com.aritxonly.teakui.material.TeakGlassIconButton(
-                    onClick = actions::toggleEmojiFromBar, size = 46.dp,
-                    recipe = material.recipe, backdrop = material.backdrop,
-                ) {
-                    com.aritxonly.teakui.icons.AppGlyph(
-                        teakIcons.drawables.FaceGrinning,
-                        iconTint, size = 19.dp)
-                }
-            },
+            collapsedAction = collapsedAction,
             toolbar = { ExpandedCommentActions(content, actions, showSyncToDynamic) },
             onPickEmoji = actions::pickEmoji,
             status = {

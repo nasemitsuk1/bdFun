@@ -38,7 +38,11 @@ private fun scrolledEnough(index: Int, offset: Int): Boolean =
     index >= 3 || (index == 2 && offset > 0)
 
 @Composable
-fun BoxScope.ScrollTopButton(settings: SettingsBindings, bottomObstruction: androidx.compose.ui.unit.Dp = 0.dp) {
+fun BoxScope.ScrollTopButton(
+    settings: SettingsBindings,
+    bottomObstruction: androidx.compose.ui.unit.Dp = 0.dp,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 12.dp,
+) {
     val ScrollTopBus = LocalPageChromeState.current
 
     val action = ScrollTopBus.action
@@ -58,8 +62,8 @@ fun BoxScope.ScrollTopButton(settings: SettingsBindings, bottomObstruction: andr
             .align(if (start) Alignment.BottomStart else Alignment.BottomEnd)
             // Keep at least 20dp above the actual bottom controls, including short landscape windows.
             .padding(
-                start = if (start) 12.dp else 0.dp,
-                end = if (start) 0.dp else 12.dp,
+                start = if (start) horizontalPadding else 0.dp,
+                end = if (start) 0.dp else horizontalPadding,
                 bottom = bottomPadding,
             ),
         enter = fadeIn(tween(180)),

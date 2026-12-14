@@ -14,10 +14,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teakui.LocalTeakThemeMode
 import com.aritxonly.teakui.ThemeMode
@@ -26,6 +35,8 @@ import com.aritxonly.teakui.navigation.LocalTeakDockLabelsVisible
 import com.aritxonly.teakui.AdaptiveDockItem
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.teakui.interaction.blockTouches
+
+internal val LocalBottomButtonEdgePaddingCallback = staticCompositionLocalOf<(Dp?) -> Unit> { {} }
 
 @Composable
 internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
@@ -46,6 +57,19 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
         TeakFloatingTabBarDefaults.DockHorizontalPadding * 2
     val maximumGroupWidth = maximumDockWidth + (if (hasSearch) slotHeight + detachedSpacing else 0.dp)
     val selectedColor = if (hasSearch) Color(0xFFFB7299) else visual.barSelectedColor
+    val horizontalPadding = if (wideFold) 12.dp else 16.dp
+    val density = LocalDensity.current
+    val onEdgePaddingChange = LocalBottomButtonEdgePaddingCallback.current
+    var boxWidthPx by remember { mutableIntStateOf(0) }
+    var rowWidthPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(hasSearch, horizontalPadding, boxWidthPx, rowWidthPx) {
+        if (!hasSearch) {
+            onEdgePaddingChange(null)
+        } else if (boxWidthPx > 0 && rowWidthPx > 0) {
+            val sideGap = with(density) { ((boxWidthPx - rowWidthPx).coerceAtLeast(0) / 2f).toDp() }
+            onEdgePaddingChange(horizontalPadding + sideGap)
+        }
+    }
     Column(
         modifier = Modifier
             .align(Alignment.BottomCenter)
@@ -57,9 +81,9 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
             .blockTouches(visual.tabBarCovered)
             .navigationBarsPadding()
             .padding(
-                start = if (wideFold) 12.dp else 16.dp,
+                start = horizontalPadding,
                 top = 12.dp,
-                end = if (wideFold) 12.dp else 16.dp,
+                end = horizontalPadding,
                 bottom = if (settings.bottomBarRaise) {
                     bottomSpacing + TeakChromeDefaults.RaisedBottomBarExtra
                 } else {
@@ -73,11 +97,16 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
         ) {
             if (hasSearch) {
                 androidx.compose.foundation.layout.Box(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { boxWidthPx = it.width },
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(
-                        modifier = Modifier.wrapContentWidth().widthIn(max = maximumGroupWidth),
+                        modifier = Modifier
+                            .wrapContentWidth()
+                            .widthIn(max = maximumGroupWidth)
+                            .onSizeChanged { rowWidthPx = it.width },
                         horizontalArrangement = Arrangement.spacedBy(detachedSpacing),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

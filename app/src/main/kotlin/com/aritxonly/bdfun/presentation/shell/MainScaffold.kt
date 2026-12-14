@@ -11,11 +11,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.aritxonly.bdfun.ui.ScrollTopButton
 import com.aritxonly.bdfun.ui.showToast
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.graphicsLayer
 import com.aritxonly.teakui.search.teakSearchUnderlay
@@ -41,6 +44,7 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
     val floatingBottomSpacing = if (isWideFoldTopBar()) 0.dp else 4.dp
     val bottomDockHeight = TeakFloatingTabBarDefaults.CurrentHeight +
         if (!wideNavigation && !TeakUiStyle.current.layout.edgeNavigation) -6.dp else 0.dp
+    val bottomButtonEdgePadding = remember { mutableStateOf<Dp?>(null) }
     TeakRootLayerPage(
         backdrop = backdrop,
         modifier = modifier
@@ -77,6 +81,15 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
             }
 
             Box(Modifier.fillMaxSize().then(underlay)) {
+                val hasBottomSearch = !wideNavigation &&
+                    !TeakUiStyle.current.layout.edgeNavigation &&
+                    TeakUiStyle.current.layout.hasBottomSearch
+                val scrollTopHorizontalPadding = if (hasBottomSearch) {
+                    val edge = bottomButtonEdgePadding.value ?: 16.dp
+                    (edge + (bottomDockHeight - 40.dp) / 2).coerceAtLeast(12.dp)
+                } else {
+                    12.dp
+                }
                 ScrollTopButton(
                     settings,
                     bottomObstruction = if (ui.showSearch || shell.bottom.showBottomSearch) 0.dp else
@@ -85,6 +98,7 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
                         settings.bottomBarRaise -> floatingBottomSpacing + TeakChromeDefaults.RaisedBottomBarExtra
                         else -> floatingBottomSpacing
                     },
+                    horizontalPadding = scrollTopHorizontalPadding,
                 )
 
                 MainSearchLayer(settings, shell)
@@ -102,7 +116,11 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
                 scaleX = 1f - 0.4f * progress
                 scaleY = scaleX
                 alpha = 1f - progress
-        }) { MainShellNavigation(settings, shell, dark) }
+        }) {
+            CompositionLocalProvider(LocalBottomButtonEdgePaddingCallback provides { bottomButtonEdgePadding.value = it }) {
+                MainShellNavigation(settings, shell, dark)
+            }
+        }
         MainBottomSearchLayer(settings, shell)
         // 菜单独立于玻璃采样层，绘制在底栏之上。
         val menuContext = androidx.compose.ui.platform.LocalContext.current

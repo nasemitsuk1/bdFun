@@ -30,7 +30,7 @@ internal fun CommentEditorSheet(
     expanded: Boolean, showEmoji: Boolean, bottomRaise: Dp, modifier: Modifier = Modifier,
     trigger: @Composable () -> Unit,
     field: @Composable () -> Unit,
-    collapsedAction: @Composable () -> Unit,
+    collapsedAction: (@Composable () -> Unit)?,
     toolbar: @Composable () -> Unit,
     onPickEmoji: (String) -> Unit,
     status: @Composable () -> Unit,
@@ -59,8 +59,10 @@ internal fun CommentEditorSheet(
             Row(Modifier.fillMaxWidth().padding(bottom = nav + bottomRaise + 8.dp, start = 16.dp, end = 16.dp, top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { trigger() }
-                Spacer(Modifier.width(8.dp))
-                collapsedAction()
+                if (collapsedAction != null) {
+                    Spacer(Modifier.width(8.dp))
+                    collapsedAction()
+                }
             }
         }
         if (expanded || (retained && ime > nav)) {
