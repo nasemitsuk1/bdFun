@@ -210,36 +210,46 @@ internal suspend fun BiliApiContext.spaceCollectionArchives(
     collection: SpaceSeason,
 ): List<VideoItem> = withContext(Dispatchers.IO) {
     cancellableCatching {
-        val data = if (collection.isSeries) {
-            dataRequest(
-                "/x/series/archives",
-                mapOf(
-                    "mid" to mid.toString(),
-                    "series_id" to collection.id.toString(),
-                    "only_normal" to "true",
-                    "sort" to "desc",
-                    "pn" to "1",
-                    "ps" to "30",
-                    "web_location" to "333.1387",
-                ),
-                referer = "https://space.bilibili.com/$mid",
-            )
-        } else {
-            dataRequest(
-                "/x/polymer/web-space/seasons_archives_list",
-                mapOf(
-                    "mid" to mid.toString(),
-                    "season_id" to collection.id.toString(),
-                    "page_num" to "1",
-                    "page_size" to "30",
-                    "sort_reverse" to "false",
-                    "web_location" to "333.1387",
-                ),
-                referer = "https://space.bilibili.com/$mid",
-            )
+        val result = mutableListOf<VideoItem>()
+        val seen = hashSetOf<String>()
+        var page = 1
+        while (true) {
+            val data = if (collection.isSeries) {
+                dataRequest(
+                    "/x/series/archives",
+                    mapOf(
+                        "mid" to mid.toString(),
+                        "series_id" to collection.id.toString(),
+                        "only_normal" to "true",
+                        "sort" to "desc",
+                        "pn" to page.toString(),
+                        "ps" to "30",
+                        "web_location" to "333.1387",
+                    ),
+                    referer = "https://space.bilibili.com/$mid",
+                )
+            } else {
+                dataRequest(
+                    "/x/polymer/web-space/seasons_archives_list",
+                    mapOf(
+                        "mid" to mid.toString(),
+                        "season_id" to collection.id.toString(),
+                        "page_num" to page.toString(),
+                        "page_size" to "30",
+                        "sort_reverse" to "false",
+                        "web_location" to "333.1387",
+                    ),
+                    referer = "https://space.bilibili.com/$mid",
+                )
+            }
+            val batch = mapSpaceArchives(data, mid)
+            val before = result.size
+            result.addAll(batch.filter { seen.add(it.bvid) })
+            if (batch.isEmpty() || result.size == before) break
+            page++
         }
-        mapSpaceArchives(data, mid)
-    }.getOrDefault(emptyList())
+        result
+    }.getOrThrow()
 }
 
 /** 空间投稿（按发布时间，分页）。 */

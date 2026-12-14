@@ -24,6 +24,13 @@ internal class PlaybackSettingsStateHolder(
     private val qualitySettings = PlaybackQualitySettings(prefs) { key, initial -> stateCell(key, initial) }
     private val lowPowerState = stateCell("lowPowerState", prefs.getBoolean("low_power", false))
     private val autoRotateState = stateCell("autoRotateState", prefs.getBoolean("auto_rotate", true))
+    private val portraitEntryState = stateCell("portraitEntryState", prefs.getBoolean("show_portrait_entry", true))
+    override var showPortraitEntry: Boolean
+        get() = portraitEntryState.value
+        set(value) {
+            portraitEntryState.value = value
+            prefs.edit().putBoolean("show_portrait_entry", value).apply()
+        }
     private val immersiveStatusState = stateCell("immersiveStatusState", prefs.getBoolean("immersive_status", false))
     private val decoderState = stateCell("decoderState", prefs.getInt("decoder_mode", 0))
     private val codecPreferenceState = stateCell("codecPreferenceState", prefs.getString("codec_preference", "auto") ?: "auto")
@@ -86,8 +93,6 @@ internal class PlaybackSettingsStateHolder(
         "showFullscreenRecommendationsState", prefs.getBoolean("show_fullscreen_recommendations", true))
     private val showFullscreenActionsState =
         stateCell("showFullscreenActionsState", prefs.getBoolean("show_fullscreen_actions", true))
-    private val showCommentCountState =
-        stateCell("showCommentCountState", prefs.getBoolean("show_comment_count", true))
     /** 进度条常显模式：0=关闭，1=仅半屏，2=仅全屏，3=永久。 */
     private val progressBarModeState = stateCell("progressBarModeState", prefs.getInt("progress_bar_mode", 0))
     private val chapterProgressAlwaysVisibleState = stateCell(
@@ -319,14 +324,6 @@ internal class PlaybackSettingsStateHolder(
         set(value) {
             showFullscreenActionsState.value = value
             prefs.edit().putBoolean("show_fullscreen_actions", value).apply()
-        }
-
-    /** 详情页「评论」标签是否附带评论数；关闭后只显示「评论」。 */
-    override var showCommentCount: Boolean
-        get() = showCommentCountState.value
-        set(value) {
-            showCommentCountState.value = value
-            prefs.edit().putBoolean("show_comment_count", value).apply()
         }
 
     /** 进度条常显：0 关闭 / 1 仅半屏 / 2 仅全屏 / 3 永久。 */

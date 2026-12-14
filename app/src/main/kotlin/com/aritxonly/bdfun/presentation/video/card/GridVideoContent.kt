@@ -41,6 +41,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun GridVideoContent(
     video: VideoItem,
     showOwner: Boolean,
+    showPublishDate: Boolean = false,
     onMoreClick: (() -> Unit)? = null,
     moreMorphState: com.aritxonly.teakui.navigation.TeakMorphMenuState? = null,
     onMoreMorphTrigger: (() -> Unit)? = null,
@@ -84,6 +85,11 @@ internal fun GridVideoContent(
                     )
                 }
 
+                if (showPublishDate && video.pubdate > 0L) {
+                    Spacer(Modifier.height(5.dp))
+                    Text(com.aritxonly.bdfun.core.common.formatDate(video.pubdate),
+                        color = colors.onBackgroundVariant, fontSize = 11.sp, maxLines = 1)
+                }
                 if (showOwner) {
                     Spacer(Modifier.height(5.dp))
                     GridVideoOwnerRow(video, onMoreClick, moreMorphState, onMoreMorphTrigger, ownerHeight)

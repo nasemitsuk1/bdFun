@@ -14,7 +14,7 @@ sealed interface Route {
         /** PGC 入口：ep_id 决定播放源与评论区身份；普通稿件为 0。 */
         val epId: Long = 0, val seasonId: Long = 0,
     ) : Route
-    data class Space(val mid: Long) : Route
+    data class Space(val mid: Long, val submissions: Boolean = false) : Route
     data class Feed(
         val id: String, val snapshot: FeedItem? = null,
         /** 动态评论定位：消息中心点「评论被点赞/回复」时要滚到对应楼并闪灰。 */

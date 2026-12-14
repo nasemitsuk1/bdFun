@@ -81,7 +81,8 @@ class BiliHttpClient(
 
                 override fun onResponse(call: Call, response: Response) {
                     if (continuation.isActive) {
-                        continuation.resume(response)
+                        // 回调返回后到协程恢复前仍可能切页取消，及时归还连接。
+                        continuation.resume(response) { _, unused, _ -> unused.close() }
                     } else {
                         response.close()
                     }

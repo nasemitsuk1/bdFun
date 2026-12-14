@@ -11,6 +11,7 @@ internal data class LibraryInteractionState(
     val searchHistory: List<String>, val searching: Boolean = false, val query: String = "",
     val batchMode: Boolean = false, val selected: Set<String> = emptySet(),
     val transferMode: Int? = null, val watchLaterVisibleCount: Int = 20,
+    val historyCategory: HistoryCategory = HistoryCategory.All,
 )
 internal data class LibraryDeleteSelection(val mode: Int, val ids: Set<String>)
 internal data class LibraryTransferSelection(val moving: Boolean, val ids: Set<String>)
@@ -33,6 +34,7 @@ internal class LibraryInteractionStateHolder(
     fun toggleSearch() { update { it.copy(searching = !it.searching, query = if (it.searching) "" else it.query) } }
     fun closeSearch() { update { it.copy(searching = false, query = "") } }
     fun dismissTransfer() { update { it.copy(transferMode = null) } }
+    fun setHistoryCategory(category: HistoryCategory) { update { if (it.historyCategory == category) it else it.copy(historyCategory = category, selected = emptySet()) } }
     fun selectFolder() { update { it.copy(selected = emptySet()) } }
     fun toggleSelected(id: String) { update {        it.copy(selected = if (id in it.selected) it.selected - id else it.selected + id)
     } }
@@ -74,7 +76,7 @@ internal class LibraryInteractionStateHolder(
     }
     fun idsOf(mode: Int, data: LibraryUiState): List<String> = when (mode) {
         0 -> visibleVideos(data.favorites.videos).map { it.bvid }
-        1 -> visibleEntries(data.history.entries).map { it.bvid }
+        1 -> visibleEntries(data.history.entries).filter { mutable.value.historyCategory == HistoryCategory.All || it.historyCategory() == mutable.value.historyCategory }.map { it.bvid }
         else -> visibleEntries(data.watchLater).map { it.bvid }
     }
     fun batchAction(key: String, mode: Int, data: LibraryUiState): LibraryDeleteSelection? {
@@ -82,7 +84,7 @@ internal class LibraryInteractionStateHolder(
         when (key) {
             "all" -> {
                 val all = idsOf(mode, data)
-                update { it.copy(selected = if (all.isNotEmpty() && it.selected.size == all.size) emptySet() else all.toSet()) }
+                update { it.copy(selected = if (all.isNotEmpty() && it.selected == all.toSet()) emptySet() else all.toSet()) }
             }
             "delete" -> {
                 val ids = mutable.value.selected
@@ -95,6 +97,9 @@ internal class LibraryInteractionStateHolder(
             "cancel" -> update { it.copy(batchMode = false, selected = emptySet(), transferMode = null) }
         }
         return null
+    }
+    fun restoreFailedSelection(ids: Set<String>) {
+        if (ids.isNotEmpty()) update { it.copy(batchMode = true, selected = ids) }
     }
     fun beginTransfer(kind: Int): LibraryTransferSelection? {
         if (closed) return null

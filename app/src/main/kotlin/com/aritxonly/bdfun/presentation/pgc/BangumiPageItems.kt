@@ -49,6 +49,7 @@ internal fun LazyGridScope.bangumiFollowSection(
     context: android.content.Context,
     sidePadding: androidx.compose.ui.unit.Dp = 10.dp,
     title: String = "最近追番",
+    endPadding: androidx.compose.ui.unit.Dp = sidePadding,
 ) {
     item(key = "pgc-follow", span = { GridItemSpan(maxLineSpan) }) {
         Column {
@@ -56,6 +57,7 @@ internal fun LazyGridScope.bangumiFollowSection(
             if (state.following.isNotEmpty()) {
                 FullBleedRow(
                     sidePadding = sidePadding,
+                    endPadding = endPadding,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalPadding = 1.dp,
                 ) {

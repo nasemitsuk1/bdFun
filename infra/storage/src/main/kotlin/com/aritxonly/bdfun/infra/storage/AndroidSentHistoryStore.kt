@@ -5,6 +5,8 @@ import com.aritxonly.bdfun.core.model.user.SentRecord
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * 本机记录：用户在本 App 内发出的评论与弹幕。
@@ -47,7 +49,11 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
         return parsed
     }
 
+    private val recordState = SentHistoryState(all())
+    val records = recordState.records
+
     /** 记录一条本机发出的评论 / 弹幕；重复 id 会覆盖。 */
+    @Synchronized
     override fun record(
         kind: String,
         text: String,
@@ -59,7 +65,7 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
         val now = System.currentTimeMillis()
         add(
             SentRecord(
-                id = now,
+                id = maxOf(now, (all().maxOfOrNull { it.id } ?: 0L) + 1),
                 kind = kind,
                 text = text,
                 bvid = bvid,
@@ -70,9 +76,11 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
         )
     }
 
+    @Synchronized
     override fun add(record: SentRecord) {
-        val next = (listOf(record) + all().filterNot { it.id == record.id }).take(MAX_RECORDS)
+        val next = mergeSentRecord(all(), record, MAX_RECORDS)
         cache = next
+        recordState.publish(next)
         val array = JSONArray()
         next.forEach { item ->
             array.put(
@@ -90,8 +98,10 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
         prefs.edit().putString(KEY_RECORDS, array.toString()).apply()
     }
 
+    @Synchronized
     override fun clear() {
         cache = emptyList()
+        recordState.publish(emptyList())
         prefs.edit().remove(KEY_RECORDS).apply()
     }
 
@@ -99,4 +109,13 @@ class SentHistoryStore(context: Context) : com.aritxonly.bdfun.core.domain.SentH
         private const val KEY_RECORDS = "records"
         private const val MAX_RECORDS = 500
     }
+}
+
+internal fun mergeSentRecord(records: List<SentRecord>, record: SentRecord, limit: Int): List<SentRecord> =
+    (listOf(record) + records.filterNot { it.id == record.id }).sortedByDescending { it.sentAt }.take(limit)
+
+internal class SentHistoryState(initial: List<SentRecord>) {
+    private val mutable = MutableStateFlow(initial)
+    val records = mutable.asStateFlow()
+    fun publish(records: List<SentRecord>) { mutable.value = records }
 }

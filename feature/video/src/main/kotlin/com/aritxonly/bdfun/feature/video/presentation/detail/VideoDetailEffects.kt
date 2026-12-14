@@ -35,6 +35,7 @@ fun BindVideoDetailEffects(
     BackHandler {
         when {
             portrait?.detailTab != null -> portrait.detailTab = null
+            fullscreen && portrait?.directExit != null -> portrait.directExit?.invoke()
             fullscreen -> fullscreen = false
             else -> actions.leaveVideo()
         }

@@ -14,7 +14,7 @@ import com.aritxonly.teakui.navigation.TeakMorphMenuItem
 import kotlinx.coroutines.launch
 
 /**
- * 视频页「相关推荐」的更多菜单：和首页推荐完全同步（BV、发布日期、稍后再看、不感兴趣、拉黑）。
+ * 视频页「相关推荐」的更多菜单：和首页推荐完全同步（BV、稍后再看、不感兴趣、拉黑）。
  *
  * 相关推荐没有 feed 的 dislikeReasons，这里按首页对非 App 推荐的兜底口径提交 reason 1；
  * 拉黑复用评论内容仓储的黑名单接口，和首页「拉黑 UP」同一条路径。
@@ -31,7 +31,6 @@ internal fun rememberRelatedVideoMorphItems(): (VideoItem) -> List<TeakMorphMenu
                     clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("BV 号", video.bvid))
                     toast(context, "已复制 BV 号")
                 },
-                TeakMorphMenuItem(text = "发布于 ${publishDate(video.pubdate)}") {},
                 TeakMorphMenuItem(text = "添加至稍后再看") {
                     scope.launch {
                         val result = AppGraph.videoActions.watchLater(video.aid)
@@ -71,12 +70,4 @@ internal fun openVideoReport(context: android.content.Context, aid: Long) {
 
 private fun toast(context: android.content.Context, message: String) {
     android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
-}
-
-/** 和首页一致的日期口径：只展示到天。 */
-private fun publishDate(seconds: Long): String {
-    if (seconds <= 0L) return "未知"
-    return runCatching {
-        com.aritxonly.bdfun.core.common.formatDate(seconds)
-    }.getOrDefault("未知")
 }

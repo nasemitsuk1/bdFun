@@ -26,6 +26,19 @@ class RelationFeedStateHolderTest {
     }
     private fun holder(fake: Fake, owner: () -> Long? = { 1L }, loggedIn: () -> Boolean = { true }) =
         RelationFeedStateHolder(fake, 10, false, false, 1L, owner, loggedIn)
+    @Test fun missingFanRelationIsResolvedWithoutMutatingFollowState() = runBlocking {
+        val fake = Fake().apply {
+            list = Outcome.Success(RelationPage(listOf(unknown), 1, null))
+            relation = Outcome.Success(6)
+        }
+        val holder = RelationFeedStateHolder(fake, 1, true, false, 1L, { 1L }, { true })
+        holder.fetch()
+        repeat(2) { holder.resolveMissingRelation(unknown.mid) }
+        assertEquals(6, holder.items.single().attribute)
+        assertEquals(1, fake.queries)
+        assertTrue(fake.follows.isEmpty())
+    }
+
     @Test fun sameUidNewRevisionRejectsLateRowsBeforePageDisposal() = runBlocking {
         var revision = 1
         val fake = Fake().apply { gate = CompletableDeferred(); list = Outcome.Success(RelationPage(listOf(unknown), 1, null)) }

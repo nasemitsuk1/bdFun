@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -230,8 +231,8 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchVideoResu
             Text(
                 text = "没有找到相关视频",
                 color = pageColors.onBackgroundVariant,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(top = 24.dp),
+                fontSize = 16.sp,
+                modifier = Modifier.fillMaxWidth().height((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp - 180.dp).coerceAtLeast(200.dp)).wrapContentSize(Alignment.Center),
             )
         }
     }
@@ -267,8 +268,8 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchUserResul
             Text(
                 text = "没有找到相关用户",
                 color = pageColors.onBackgroundVariant,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(top = 24.dp),
+                fontSize = 16.sp,
+                modifier = Modifier.fillMaxWidth().height((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp - 180.dp).coerceAtLeast(200.dp)).wrapContentSize(Alignment.Center),
             )
         }
     }
@@ -297,8 +298,8 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchPgcResult
             Text(
                 text = "没有找到相关$label",
                 color = pageColors.onBackgroundVariant,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(top = 24.dp),
+                fontSize = 16.sp,
+                modifier = Modifier.fillMaxWidth().height((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp - 180.dp).coerceAtLeast(200.dp)).wrapContentSize(Alignment.Center),
             )
         }
     }

@@ -1,7 +1,12 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.icons.AppGlyph
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -18,21 +23,22 @@ internal fun DeveloperRow(
     onOpen: (String) -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
-    com.aritxonly.teakui.settings.TeakNavigationPreference(
-        title = name,
-        startAction = {
-            androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(avatar),
-                contentDescription = name,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(colors.surfaceContainerHigh),
-            )
-        },
-        onClick = { onOpen(url) },
-    )
+    Row(
+        Modifier.fillMaxWidth().clickable { onOpen(url) }
+            .heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(avatar),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.size(42.dp).clip(CircleShape).background(colors.surfaceContainerHigh),
+        )
+        top.yukonga.miuix.kmp.basic.Text(name, modifier = Modifier.weight(1f),
+            color = colors.onSurface, fontSize = 16.sp)
+        AppGlyph(teakIcons.ChevronForward, colors.onBackgroundVariant, size = 18.dp)
+    }
 }
 
 @Composable

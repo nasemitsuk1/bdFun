@@ -56,7 +56,7 @@ internal fun ClassicTabBar(
             Box(Modifier.matchParentSize().background(colors.surfaceContainer))
         }
         Row(
-            modifier = Modifier.fillMaxWidth().height(58.dp).align(Alignment.TopCenter),
+            modifier = Modifier.fillMaxWidth().height(58.dp).align(Alignment.TopCenter).homePortraitHold(items.size),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { item ->

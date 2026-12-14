@@ -50,8 +50,8 @@ internal fun SearchUserRow(user: SearchUser, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 7.dp),
+            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 外圈 52dp、头像 48dp：圆形裁剪与描边都留出 2dp 余量，头像不会被切掉一圈。
@@ -68,18 +68,19 @@ internal fun SearchUserRow(user: SearchUser, onClick: () -> Unit) {
             )
         }
         Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = user.name,
                 color = colors.onBackground,
-                fontSize = 14.sp,
-                lineHeight = 17.sp,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                lineHeight = 19.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (user.sign.isNotBlank()) {
+            run {
                 Text(
-                    text = user.sign,
+                    text = user.sign.ifBlank { "这个人很神秘，什么都没有写" },
                     color = colors.onBackgroundVariant,
                     fontSize = 11.sp,
                     lineHeight = 13.sp,
@@ -87,13 +88,13 @@ internal fun SearchUserRow(user: SearchUser, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                text = "${formatCount(user.fans)} 粉丝 · ${user.videos} 投稿",
-                color = colors.onBackgroundVariant,
-                fontSize = 11.sp,
-                lineHeight = 13.sp,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.aritxonly.bdfun.design.UserStatValue(formatCount(user.fans), com.aritxonly.bdfun.design.UserStatKind.Fans, colors.onBackgroundVariant, 11.sp, lineHeight = 13.sp)
+                com.aritxonly.bdfun.design.UserStatValue(formatCount(user.videos), com.aritxonly.bdfun.design.UserStatKind.Videos, colors.onBackgroundVariant, 11.sp, lineHeight = 13.sp)
+            }
         }
+        Spacer(Modifier.width(8.dp))
+        SearchFollowButton(user)
     }
 }
 
@@ -101,6 +102,7 @@ internal data class SearchCoverOptions(
     val onColor: ((Color) -> Unit)? = null,
     val history: com.aritxonly.bdfun.feature.library.application.HistoryProgress? = null,
     val viewedAt: Long = 0L,
+    val isSubmission: Boolean = false,
 )
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)

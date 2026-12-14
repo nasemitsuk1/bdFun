@@ -304,7 +304,7 @@ internal class AppContainer(
             val identity = sessionController.identity
             com.aritxonly.bdfun.feature.mine.application.MineStateHolder(profile, mineRepository, mineProfileStore,
                 { sessionController.identity == identity && identity.mid == profile?.mid })
-        }, { sentHistory?.all()?.take(3).orEmpty() }, mineLayout, { profile ->
+        }, sentHistory?.records ?: kotlinx.coroutines.flow.MutableStateFlow(emptyList()), mineLayout, { profile ->
             val identity = sessionController.identity
             com.aritxonly.bdfun.feature.mine.application.MinePreviewStateHolder(
                 com.aritxonly.bdfun.infra.bili.BiliLibraryRepository(api),

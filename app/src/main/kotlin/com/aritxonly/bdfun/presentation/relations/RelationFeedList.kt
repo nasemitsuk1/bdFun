@@ -42,24 +42,27 @@ internal fun RelationFeedList(runtime: RelationScreenRuntime) {
         item("title") { TeakLargeTitle(title = title); Spacer(Modifier.height(16.dp)) }
         if (!fans) item("order") {
             TeakPagerTabs(options = listOf("最近关注", "最常访问"), selected = if (frequent) 1 else 0,
-                onSelect = { order.frequent = it == 1 }, itemWidth = 94.dp,
-                plain = true, backdrop = null,
+                onSelect = { order.frequent = it == 1 }, itemWidth = 96.dp,
+                plain = false, backdrop = null,
                 modifier = Modifier.padding(start = if (classic) 12.dp else 0.dp, bottom = 12.dp))
         }
         if (state.total > 0) item("total") {
             Text("共 ${state.total} 人", color = colors.onBackgroundVariant, fontSize = 13.sp,
                 modifier = Modifier.padding(start = 12.dp, bottom = 12.dp))
         }
-        itemsIndexed(state.items, key = { _, user -> user.mid }) { index, user ->
-            MessageRowSurface(first = index == 0, last = index == state.items.lastIndex) {
-                RelationUserRow(user, user.mid in state.busyUsers, showAction = user.mid != currentMid,
+        itemsIndexed(state.items, key = { _, user -> user.mid }) { _, user ->
+            if (user.attribute == null && user.mid != currentMid) {
+                LaunchedEffect(controller, user.mid, state.loading) {
+                    if (!state.loading) controller.resolveMissingRelation(user.mid)
+                }
+            }
+            RelationUserRow(user, user.mid in state.busyUsers, showAction = user.mid != currentMid,
                     onOpen = {
                         onOpenSpace(user.mid)
                     },
                     onFollow = {
                         scope.launch { controller.changeFollow(user)?.let(context::showToast) }
                     })
-            }
         }
         item("footer") { RelationFooter(controller, state, fans, scope) }
     }

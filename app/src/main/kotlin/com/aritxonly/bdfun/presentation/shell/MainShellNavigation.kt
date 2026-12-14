@@ -21,7 +21,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainShellNavigation(set
     val tabItems = shell.navigation.items
     val appScope = shell.navigation.scope
     // 跨两页时 pager 还会经过中间页；松手的透镜应直接停在所选目的地。
-    val selected = if (LocalTeakThemeMode.current == ThemeMode.Origin) tabPagerState.targetPage else tabPagerState.currentPage
+    val selected = tabPagerState.targetPage
     val searchChrome = shell.chrome.search
     val wideNavigation = shell.backdrops.wideNavigation
     val haptics = rememberTeakHaptics()

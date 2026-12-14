@@ -77,6 +77,9 @@ fun PlayerSurface(
         }
 
 
+        if (fullscreen && !presentation.pictureInPicture && LocalPortraitMode.current?.active == true) {
+            PortraitVideoShade(ui)
+        }
         if (danmakuVisible) {
             val hot = if (picture.hotDanmakuEnabled && !ui.fsAudioOnly.value) ui.danmakuHit.hotPresentation.value
                 else HotDanmakuPresentation()
@@ -105,6 +108,22 @@ fun PlayerSurface(
 
     }
 
+}
+
+/** 由视频层绘制底色，弹幕和热门弹幕共用上层；二级面板仍由控件层单独遮罩。 */
+@Composable
+private fun PortraitVideoShade(ui: VideoPlayerUiStateHolder) {
+    if (LocalPortraitSheetHeight.current > 0f || LocalPortraitMode.current?.detailTab != null ||
+        ui.fsAudioOnly.value || ui.fsInputOpen.value || ui.fsScrubbing.value) return
+    val alpha = androidx.compose.animation.core.animateFloatAsState(
+        if (ui.fsPanel.value == FullscreenPanel.None) 1f else 0f,
+        androidx.compose.animation.core.tween(180), label = "portraitVideoShade",
+    )
+    Box(Modifier.fillMaxSize().fullscreenPlayerShade(
+        portrait = true, activePanel = FullscreenPanel.None,
+        controlsOpacity = { alpha.value * recommendationChromeOpacity(ui.recommendationDrawer.fraction) },
+        panelOpacity = { 0f },
+    ))
 }
 
 private fun Modifier.playerPictureTransform(ui: VideoPlayerUiStateHolder): Modifier {

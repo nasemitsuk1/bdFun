@@ -42,9 +42,23 @@ internal fun CommentCopySheet(item: CommentItem?, onDismiss: () -> Unit) {
     if (item != null) displayed = item
     val content = displayed ?: return
     val context = LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = androidx.compose.material3.LocalTextStyle.current
+    val textHeight = remember(content, window.width, density, style, measurer) {
+        with(density) {
+            val width = (minOf(window.width, 480.dp) - 40.dp).roundToPx().coerceAtLeast(1)
+            val bounds = androidx.compose.ui.unit.Constraints(maxWidth = width)
+            val name = measurer.measure(content.uname, style.copy(fontSize = 12.sp), constraints = bounds)
+            val body = measurer.measure(content.message, style.copy(fontSize = 14.5.sp, lineHeight = 21.sp), constraints = bounds)
+            (name.size.height + body.size.height).toDp()
+        }
+    }
     MiuixBottomSheet(
         show = item != null,
         title = "自由复制",
+        maxBodyHeight = minOf(window.height * .78f, textHeight + 168.dp + rememberNavigationBarBottom()),
         onDismissRequest = onDismiss,
         startAction = {
             TeakIconButton(onClick = onDismiss) { Icon(teakIcons.Close, "关闭") }

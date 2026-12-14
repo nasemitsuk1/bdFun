@@ -45,7 +45,7 @@ internal fun SearchResultList(
                 .collect { last ->
                     // 用户 Tab 也必须能续页：之前只在视频 Tab 上挂了分页，用户拉几屏就停住了。
                     if (page == 0) {
-                        if (resultsSize > 0 && last >= resultsSize - 4) loadMore()
+                        if (resultsSize > 0 && last >= resultsSize + 1 - 4) loadMore()
                     } else if (usersSize > 0 && last >= usersSize - 4) {
                         loadMoreUsers()
                     }
@@ -71,6 +71,7 @@ internal fun SearchResultList(
         searchResultStatusItems(content, pageColors)
         when (page) {
             0 -> {
+                popularSearchUserItems(content.popularUsers, onOpenUser, onOpenVideo)
                 searchVideoResultItems(content, pageColors, onOpenVideo)
                 searchVideoPageFooter(content, pageColors)
             }

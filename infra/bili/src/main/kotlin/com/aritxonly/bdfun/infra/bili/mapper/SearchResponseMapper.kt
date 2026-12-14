@@ -97,6 +97,9 @@ internal fun mapSearchUsers(data: JSONObject, cleanHtml: (String) -> String): Li
             fans = item.s("fans").toLongOrNull() ?: 0,
             videos = item.s("videos").toLongOrNull() ?: 0,
             level = item.optInt("level", 0),
+            officialType = item.optJSONObject("official_verify")?.optInt("type", -1) ?: -1,
+            officialDesc = cleanHtml(item.optJSONObject("official_verify")?.optString("desc").orEmpty()),
+            relatedVideos = mapSearchVideos(JSONObject().put("result", item.optJSONArray("res")), cleanHtml),
         )
     }
 
@@ -139,3 +142,8 @@ internal fun mapHotSearch(data: JSONObject): List<String> =
     data.optJSONObject("trending")?.optJSONArray("list").objects()
         ?.mapNotNull { it.s("keyword").takeIf(String::isNotBlank) }
         .orEmpty()
+
+internal fun mapPopularSearchUsers(data: JSONObject, cleanHtml: (String) -> String): List<SearchUser> =
+    data.optJSONArray("result").objects()
+        .filter { it.optString("result_type") == "bili_user" }
+        .flatMap { group -> mapSearchUsers(JSONObject().put("result", group.optJSONArray("data")), cleanHtml) }

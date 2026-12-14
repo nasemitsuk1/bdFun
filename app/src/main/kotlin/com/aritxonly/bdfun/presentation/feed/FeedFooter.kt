@@ -23,11 +23,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.dynamicFeedFooter(
     state: FeedState, actions: FeedActions,
 ) {
-    if (state.items.isEmpty() && !state.refreshing && !state.loading && state.error == null) {
+    if (state.type == "up" && state.filterMid == null && state.items.isEmpty() && !state.refreshing && !state.loading && state.error == null) {
         item(key = "empty", span = StaggeredGridItemSpan.FullLine) {
             val colors = MiuixTheme.colorScheme
             Text(
-                if (state.type == "up" && state.filterMid == null) "选择一位 UP 主查看动态" else "暂无动态",
+                "选择一位 UP 主查看动态",
                 color = colors.onBackgroundVariant,
                 modifier = Modifier.fillMaxWidth().padding(24.dp),
             )

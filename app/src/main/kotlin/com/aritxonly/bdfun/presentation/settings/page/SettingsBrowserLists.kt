@@ -98,6 +98,32 @@ internal fun SettingsCategoryContent(session: SettingsBrowserSession, values: Ma
         if (category.route == "settings/feeds") {
             item(key = "home-channels-inline") { HomeChannelsSettingsSection(runtime.settings) }
             item(key = "dynamic-tabs-inline") { DynamicTabsSettingsSection(runtime.settings) }
+        } else if (category.route == "settings/mine") {
+            item(key = "mine-section-order") {
+                MineSectionOrder(runtime, (values["sent_history_entry"] as? SettingValue.Flag)?.value ?: true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MineSectionOrder(runtime: SettingsPageRuntime, showSentHistory: Boolean) {
+    val layout by runtime.mineLayout.state.collectAsState()
+    val visible = layout.visibleSections(showSentHistory)
+    TeakSettingsGroupCard(title = "板块顺序") {
+        layout.order.forEachIndexed { index, section ->
+            item("order-" + section.key) {
+                val title = when (section) {
+                    MineSection.Shortcuts -> "常用功能"
+                    MineSection.History -> "历史记录"
+                    MineSection.Favorites -> "我的收藏"
+                    MineSection.WatchLater -> "稍后再看"
+                    MineSection.Sent -> "我的评论与弹幕"
+                }
+                OrderRow(title, section in visible, index > 0, index < layout.order.lastIndex) {
+                    runtime.mineLayout.move(section, it)
+                }
+            }
         }
     }
 }

@@ -24,7 +24,8 @@ class BiliPrivateChatRepository(private val backend: BiliBackend) : PrivateChatR
             "extra" to "{\"msg_keys\":[]}", "csrf" to backend.csrf), base = BILI_VC, method = "POST"); Unit
     }
     override suspend fun page(session: MessageSession, before: Long?) = privateChatOutcome("历史消息加载失败") {
-        mapPrivateMessagePage(backend.api.imHistory(session.talkerId, before), backend.mid, before)
+        if (backend.api.webOnlyIm) backend.api.privateMessagePage(session.talkerId, session.sessionType, before = before)
+        else mapPrivateMessagePage(backend.api.imHistory(session.talkerId, before), backend.mid, before)
     }
     override suspend fun acknowledge(session: MessageSession, sequence: Long) = privateChatOutcome("标记已读失败") {
         backend.markSessionsRead(listOf(session.copy(unread = 1, maxSeqno = sequence))); Unit
@@ -34,10 +35,13 @@ class BiliPrivateChatRepository(private val backend: BiliBackend) : PrivateChatR
         backend.api.imUploadImage(reference)
     }
     override suspend fun sendImage(session: MessageSession, image: ChatUploadedImage) = privateChatOutcome("发送失败，请稍后重试") {
-        backend.api.imSend(session.talkerId, encodeChatImage(image), 2)
+        val content = encodeChatImage(image)
+        if (backend.api.webOnlyIm) backend.api.sendPrivateMessage(session.talkerId, "", session.sessionType, content)
+        else backend.api.imSend(session.talkerId, content, 2)
     }
     override suspend fun sendText(session: MessageSession, text: String) = privateChatOutcome("发送失败，请稍后重试") {
-        backend.api.imSend(session.talkerId, JSONObject().put("content", text).toString())
+        if (backend.api.webOnlyIm) backend.api.sendPrivateMessage(session.talkerId, text, session.sessionType)
+        else backend.api.imSend(session.talkerId, JSONObject().put("content", text).toString())
     }
 }
 

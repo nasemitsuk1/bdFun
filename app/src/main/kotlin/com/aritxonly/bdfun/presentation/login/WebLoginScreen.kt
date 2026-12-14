@@ -24,6 +24,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -44,15 +50,29 @@ private const val AccountCookieUrl = "https://api.bilibili.com/"
 internal fun WebLoginScreen(controller: WebLoginStateHolder, onBack: () -> Unit, onSuccess: (UserProfile) -> Unit) {
     val state by controller.state.collectAsState()
     val manager = remember { CookieManager.getInstance() }
-    val initialSession = remember(controller) {
-        manager.getCookie(AccountCookieUrl).orEmpty().cookieValue("SESSDATA")
-    }
-    LaunchedEffect(controller, initialSession) {
+    var ready by remember(controller) { mutableStateOf(false) }
+    var failed by remember(controller) { mutableStateOf(false) }
+    var attempt by remember(controller) { mutableIntStateOf(0) }
+    LaunchedEffect(controller, attempt) {
+        failed = false
+        // 等 CookieManager 确认删除后才允许 WebView 导航，否则官网会带旧会话直达首页。
+        ready = preparePassportSession(
+            read = { url -> manager.getCookie(url).orEmpty() },
+            expire = { url, cookie ->
+                suspendCancellableCoroutine { continuation ->
+                    manager.setCookie(url, cookie) { continuation.resume(Unit) }
+                }
+            },
+        )
+        if (!ready) {
+            failed = true
+            return@LaunchedEffect
+        }
         while (true) {
-            delay(1500)
+            delay(500)
             val header = manager.getCookie(AccountCookieUrl).orEmpty()
             val session = header.cookieValue("SESSDATA")
-            if (session != null && session != initialSession && header.cookieValue("bili_jct") != null) {
+            if (session != null && header.cookieValue("bili_jct") != null) {
                 val profile = controller.complete(header)
                 if (profile != null) {
                     onSuccess(profile)
@@ -70,7 +90,12 @@ internal fun WebLoginScreen(controller: WebLoginStateHolder, onBack: () -> Unit,
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
             .padding(top = barHeight),
     ) {
-        PassportWebView(Modifier.fillMaxWidth().weight(1f))
+        when {
+            ready -> PassportWebView(Modifier.fillMaxWidth().weight(1f))
+            failed -> Text("无法准备登录页，点击重试", color = MiuixTheme.colorScheme.onBackground,
+                modifier = Modifier.clickable(interactionSource = null, indication = null) { attempt++ }.padding(16.dp))
+            else -> PageCenteredLoading()
+        }
         state.error?.let {
             Text(it, color = MiuixTheme.colorScheme.onBackground, modifier = Modifier.padding(horizontal = 16.dp))
         }

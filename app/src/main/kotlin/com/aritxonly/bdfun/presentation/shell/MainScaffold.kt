@@ -56,8 +56,7 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
                     .teakPageCapture().layerBackdrop(backdrop)
                     .then(underlay),
             ) {
-                // 三个 tab：横向相连的 pager（可拖拽，切换是同一套非线性动画）
-                // 外面包一层更大的触摸阈值，手指轻抖不会误翻页。
+                // 底栏只由点击切换，横滑手势留给各页内部分段。
                 // 分段只在 HyperOS 4 风格下可见；切回官方/经典时强制回到推荐，
                 // 否则会停在一个没有入口可以离开的空页面上。
                 MainTabPager(tabPagerState, homeFeed, shell.feeds.session, settings, ui.dynamicRefreshTick,
@@ -127,7 +126,7 @@ private fun androidx.compose.foundation.layout.BoxScope.MainPagerChrome(
 ) {
     val pager = shell.navigation.pager
     val pageFloat = remember(pager) {
-        { (pager.currentPage + pager.currentPageOffsetFraction).coerceAtLeast(0f) }
+        { (pager.position).coerceAtLeast(0f) }
     }
     MainHomeChrome(settings, shell, pageFloat)
     MainMineChrome(shell, pageFloat)

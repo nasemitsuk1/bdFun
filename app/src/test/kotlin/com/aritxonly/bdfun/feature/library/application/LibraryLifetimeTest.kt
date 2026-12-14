@@ -26,14 +26,14 @@ class LibraryLifetimeTest {
         override suspend fun deleteWatchLater(aid:Long):Outcome<Boolean> { hit("deleteLater"); return Outcome.Success(true) }
     }
     @Test fun closedControllerCannotStartAnyFutureRequest() = runBlocking {
-        val fake=Fake(); val h=LibraryStateHolder(fake); h.close(); val closed=h.state.value
+        val fake=Fake(); val h=LibraryStateHolder(fake, deleteWait = {}); h.close(); val closed=h.state.value
         h.loadFavorites(); h.loadFolder(0); h.loadMoreFolders(); h.loadHistory(); h.loadMoreHistory(); h.loadWatchLater()
         assertNull(h.deleteSelected(0,setOf("BV1"))); assertNull(h.transferSelected(true,FavoriteFolder(2,"target",0,""),setOf("BV1")))
         assertTrue(fake.calls.isEmpty()); assertEquals(closed,h.state.value)
     }
     @Test fun closeRejectsAllLateLoadStagesAndDoesNotContinueEnrichmentOrFolderRequests() = runBlocking {
         for(stage in listOf("folders","videos","history","enrich","later")) {
-            val fake=Fake(); val h=LibraryStateHolder(fake)
+            val fake=Fake(); val h=LibraryStateHolder(fake, deleteWait = {})
             if(stage=="videos") h.loadFavorites()
             val gate=CompletableDeferred<Unit>(); fake.hook={ if(it==stage)gate.await() }
             val job=launch(start=CoroutineStart.UNDISPATCHED) {
@@ -47,7 +47,7 @@ class LibraryLifetimeTest {
     }
     @Test fun closeReleasesBothPaginationFlagsWithoutAdvancingLateCursor() = runBlocking {
         for(mode in listOf(0,1)) {
-            val fake=Fake(); val h=LibraryStateHolder(fake); h.loadFavorites(); h.loadHistory()
+            val fake=Fake(); val h=LibraryStateHolder(fake, deleteWait = {}); h.loadFavorites(); h.loadHistory()
             val gate=CompletableDeferred<Unit>(); fake.hook={ if(it==if(mode==0)"videos" else "history")gate.await() }
             val job=launch(start=CoroutineStart.UNDISPATCHED) { if(mode==0)h.loadMoreFolders() else h.loadMoreHistory() }
             h.close(); val closed=h.state.value; gate.complete(Unit); job.join()
@@ -56,7 +56,7 @@ class LibraryLifetimeTest {
     }
     @Test fun closeStopsDeleteLoopForAllModesAndSuppressesLateRemoval() = runBlocking {
         for(mode in 0..2) {
-            val fake=Fake(); val h=LibraryStateHolder(fake); h.loadFavorites(); h.loadHistory(); h.loadWatchLater()
+            val fake=Fake(); val h=LibraryStateHolder(fake, deleteWait = {}); h.loadFavorites(); h.loadHistory(); h.loadWatchLater()
             val key=listOf("remove","deleteHistory","deleteLater")[mode]; val gate=CompletableDeferred<Unit>()
             fake.hook={ if(it==key)gate.await() }
             val job=launch(start=CoroutineStart.UNDISPATCHED) { h.deleteSelected(mode,setOf("BV1","BV2")) }
@@ -65,21 +65,21 @@ class LibraryLifetimeTest {
         }
     }
     @Test fun closeAfterAddPreventsSourceDeleteAndNextTransfer() = runBlocking {
-        val fake=Fake(); val h=LibraryStateHolder(fake); h.loadFavorites()
+        val fake=Fake(); val h=LibraryStateHolder(fake, deleteWait = {}); h.loadFavorites()
         val gate=CompletableDeferred<Unit>(); fake.hook={ if(it=="add")gate.await() }
         val job=launch(start=CoroutineStart.UNDISPATCHED) { h.transferSelected(true,FavoriteFolder(2,"target",0,""),setOf("BV1","BV2")) }
         h.close(); val closed=h.state.value; gate.complete(Unit); job.join()
         assertEquals(1,fake.calls.count { it=="add" }); assertFalse("remove" in fake.calls); assertEquals(closed,h.state.value)
     }
     @Test fun confirmedPartialDeletionRemainsRemovedWhenLaterRequestIsClosed() = runBlocking {
-        val fake=Fake(); val h=LibraryStateHolder(fake); h.loadFavorites(); val gate=CompletableDeferred<Unit>()
+        val fake=Fake(); val h=LibraryStateHolder(fake, deleteWait = {}); h.loadFavorites(); val gate=CompletableDeferred<Unit>()
         fake.hook={ if(it=="remove" && fake.calls.count { call->call=="remove" }==2)gate.await() }
         val job=launch(start=CoroutineStart.UNDISPATCHED) { h.deleteSelected(0,setOf("BV1","BV2")) }
         assertEquals(listOf("BV2"),h.state.value.favorites.videos.map { it.bvid })
         h.close(); val closed=h.state.value; gate.complete(Unit); job.join(); assertEquals(closed,h.state.value)
     }
     @Test fun swallowedTransportCancellationCannotContinueButOrdinaryRetryCan() = runBlocking {
-        val fake=Fake(); val h=LibraryStateHolder(fake)
+        val fake=Fake(); val h=LibraryStateHolder(fake, deleteWait = {})
         fake.hook={ if(it=="folders")try { awaitCancellation() } catch(_:CancellationException) {} }
         val job=launch(start=CoroutineStart.UNDISPATCHED) { h.loadFavorites() }; job.cancelAndJoin()
         assertEquals(listOf("folders"),fake.calls); assertFalse(h.state.value.loading[0]==true)
@@ -87,7 +87,7 @@ class LibraryLifetimeTest {
     }
 
     @Test fun accountInvalidationStopsTransferBeforeComposeDisposalAndRejectsFutureCalls() = runBlocking {
-        var owner=1L; val fake=Fake(); val h=LibraryStateHolder(fake) { owner==1L }; h.loadFavorites()
+        var owner=1L; val fake=Fake(); val h=LibraryStateHolder(fake, currentOwner = { owner==1L }); h.loadFavorites()
         val gate=CompletableDeferred<Unit>(); fake.hook={ if(it=="add")gate.await() }
         val job=launch(start=CoroutineStart.UNDISPATCHED) { h.transferSelected(true,FavoriteFolder(2,"target",0,""),setOf("BV1","BV2")) }
         owner=2L; gate.complete(Unit); job.join()

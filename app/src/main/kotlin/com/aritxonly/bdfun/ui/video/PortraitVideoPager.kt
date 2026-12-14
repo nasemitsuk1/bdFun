@@ -24,22 +24,27 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun PortraitVideoPager(
     video: VideoItem, browsing: VideoBrowsingStateHolder, pip: Boolean, cellular: () -> Boolean,
-    settings: SettingsBindings, isLoggedIn: () -> Boolean, content: @Composable () -> Unit,
+    settings: SettingsBindings, isLoggedIn: () -> Boolean,
+    directFeed: PortraitFeedStateHolder?, onExit: () -> Unit, content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val mode = remember(context) {
         PortraitMode(settings.bottomBarRaise) {
             context.startActivity(android.content.Intent(context, com.aritxonly.bdfun.PortraitSearchActivity::class.java))
+        }.apply {
+            active = directFeed != null
+            if (active) directExit = onExit
         }
     }
+    mode.showEntry = settings.showPortraitEntry
     val dependencies = LocalVideoPageState.current.dependencies
-    val feed = remember { PortraitFeedStateHolder(dependencies.portrait.preloader.feed) }
+    val feed = directFeed ?: remember { PortraitFeedStateHolder(dependencies.portrait.preloader.feed) }
     val items by feed.items.collectAsState()
     var shown by remember { mutableIntStateOf(0) }
     val pager = rememberPagerState { maxOf(1, items.size) }
     val active = mode.active && !pip
-    // currentPage 在相邻页越过中线时更新，拖回时也能立即交还播放权。
-    val page = pager.currentPage
+    // 拖动时只移动已预热的纹理。松手落定后再交接详情、手势和媒体会话。
+    val page = pager.settledPage
     LaunchedEffect(mode.active, video.bvid) {
         if (!mode.active && items.getOrNull(shown)?.bvid != video.bvid) {
             shown = 0
@@ -64,6 +69,7 @@ internal fun PortraitVideoPager(
     }
     CompositionLocalProvider(LocalPortraitMode provides mode) {
         VerticalPager(state = pager, modifier = Modifier.fillMaxSize(),
+            pageNestedScrollConnection = remember { object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {} },
             userScrollEnabled = active && mode.detailTab == null && !mode.blocked,
             beyondViewportPageCount = if (active) 1 else 0,
         ) { index ->

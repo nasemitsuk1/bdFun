@@ -47,7 +47,8 @@ class SpaceActivity : BdFunActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         AppGraph.ensure(applicationContext)
-        val mid = (readRouteIntent(intent) as? com.aritxonly.bdfun.core.navigation.Route.Space)?.mid
+        val route = readRouteIntent(intent) as? com.aritxonly.bdfun.core.navigation.Route.Space
+        val mid = route?.mid
         if (mid == null || mid <= 0) {
             finishForMissingRoute("用户标识")
             return
@@ -58,7 +59,7 @@ class SpaceActivity : BdFunActivity() {
         setContent {
             val settings = AppGraph.settings
             val chrome = remember { SpaceChromeState() }
-            val runtime = rememberSpaceScreenRuntime(mid, AppGraph.session.value, page.currentState())
+            val runtime = rememberSpaceScreenRuntime(mid, AppGraph.session.value, page.currentState(), AppGraph.libraryDependencies, route.submissions)
             // 和设置页搜索同一套：底层内容上移 + 模糊 + 渐隐，搜索面板弹簧淡入。
             val animations = settings.animationsEnabled
             val searchProgress by androidx.compose.animation.core.animateFloatAsState(

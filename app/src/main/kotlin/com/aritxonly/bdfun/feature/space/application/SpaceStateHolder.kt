@@ -16,6 +16,8 @@ internal class SpaceStateHolder(
     val tools = SpaceToolsStateHolder(mid, repository, currentOwner)
     private val mutable = MutableStateFlow(SpaceUiState())
     val state = mutable.asStateFlow()
+    private var videoByPlay = false
+    private var videoRevision = 0
     private var bootstrapping = false
     private var closed = false
     private var followBaseline: Boolean? = null
@@ -78,7 +80,8 @@ internal class SpaceStateHolder(
                 val seasons = async { requestCurrent { repository.seasons(mid) } }
                 val dynamics = async { requestCurrent { repository.dynamics(mid, "") } }
                 val relation = async { if (!isSelf && loggedIn) requestCurrent { repository.relation(mid) } else null }
-                val videos = async { requestCurrent { repository.videos(mid, 1) } }
+                val initialVideoRevision = videoRevision
+                val videos = async { requestCurrent { repository.videos(mid, 1, false) } }
                 val fetched = profile.awaitCurrent()
                 mutable.update { current -> current.copy(profile = when (fetched) {
                     is Outcome.Success -> current.profile.copy(space = fetched.value, settled = true)
@@ -99,7 +102,7 @@ internal class SpaceStateHolder(
                 val fallback = videos.awaitCurrent()
                 val included = (fetched as? Outcome.Success)?.value?.videos.orEmpty()
                 val first = if (included.isNotEmpty()) included else (fallback as? Outcome.Success)?.value.orEmpty()
-                mutable.update { it.copy(videos = it.videos.copy(items = first, page = 1, loaded = true,
+                if (initialVideoRevision == videoRevision) mutable.update { it.copy(videos = it.videos.copy(items = first, page = 1, loaded = true,
                     end = if (included.isNotEmpty()) first.size < 30 else first.isEmpty(),
                     error = (fallback as? Outcome.Failure)?.error?.messageOr("投稿加载失败"))) }
             }
@@ -109,8 +112,81 @@ internal class SpaceStateHolder(
         }
     }
 
-    suspend fun loadVideos(page: Int) = loadContent(page, { it.videos }, { state, content -> state.copy(videos = content) },
-        { repository.videos(mid, page) }, { it.bvid })
+    suspend fun loadVideos(page: Int) {
+        if (!active || mutable.value.videos.loading) return
+        val revision = videoRevision
+        val order = videoByPlay
+        mutable.update { it.copy(videos = it.videos.copy(loading = true, error = null)) }
+        try {
+            val result = requestCurrent { repository.videos(mid, page, order) }
+            if (revision != videoRevision) return
+            mutable.update { current -> current.copy(videos = when (result) {
+                is Outcome.Success -> current.videos.copy(
+                    items = if (page <= 1) result.value else (current.videos.items + result.value).distinctBy { it.bvid },
+                    page = page, end = result.value.isEmpty(), loaded = true)
+                is Outcome.Failure -> current.videos.copy(error = result.error.messageOr("投稿加载失败"), end = true)
+            }) }
+        } finally {
+            if (!closed && revision == videoRevision) mutable.update { it.copy(videos = it.videos.copy(loading = false)) }
+        }
+    }
+
+    suspend fun allVideos(): List<com.aritxonly.bdfun.core.model.video.VideoItem>? {
+        val revision = videoRevision
+        val order = videoByPlay
+        val current = mutable.value.videos
+        val reuse = current.loaded && current.error == null && !current.loading
+        val result = if (reuse) current.items.toMutableList() else mutableListOf()
+        if (reuse && current.end) return result
+        val seen = result.mapTo(hashSetOf()) { it.bvid }
+        var page = if (reuse) current.page + 1 else 1
+        while (active && revision == videoRevision) {
+            val batch = when (val response = requestCurrent { repository.videos(mid, page, order) }) {
+                is Outcome.Success -> response.value
+                is Outcome.Failure -> return null
+            }
+            val before = result.size
+            result.addAll(batch.filter { seen.add(it.bvid) })
+            if (batch.isEmpty() || result.size == before) break
+            page++
+        }
+        return if (active && revision == videoRevision) result else null
+    }
+
+    suspend fun setVideoOrder(byPlay: Boolean): Boolean {
+        if (!active) return false
+        if (videoByPlay == byPlay) return true
+        val previousOrder = videoByPlay
+        val previous = mutable.value.videos
+        videoByPlay = byPlay
+        val revision = ++videoRevision
+        mutable.update { it.copy(videos = SpaceContentState(loading = true)) }
+        try {
+            val result = requestCurrent { repository.videos(mid, 1, byPlay) }
+            if (revision != videoRevision) return true
+            return when (result) {
+                is Outcome.Success -> {
+                    mutable.update { it.copy(videos = SpaceContentState(items = result.value, page = 1,
+                        end = result.value.isEmpty(), loaded = true)) }
+                    true
+                }
+                is Outcome.Failure -> {
+                    videoByPlay = previousOrder
+                    mutable.update { it.copy(videos = previous.copy(loading = false)) }
+                    false
+                }
+            }
+        } catch (e: CancellationException) {
+            if (revision == videoRevision) {
+                videoByPlay = previousOrder
+                mutable.update { it.copy(videos = previous.copy(loading = false)) }
+            }
+            throw e
+        } finally {
+            if (!closed && revision == videoRevision) mutable.update { it.copy(videos = it.videos.copy(loading = false)) }
+        }
+    }
+
     suspend fun loadArticles(page: Int) = loadContent(page, { it.articles }, { state, content -> state.copy(articles = content) },
         { repository.articles(mid, page) }, { it.id })
     suspend fun loadBangumi(page: Int) = loadContent(page, { it.bangumi }, { state, content -> state.copy(bangumi = content) },
@@ -124,7 +200,7 @@ internal class SpaceStateHolder(
         if (!active) return
         // 用户可连续切合集：每次选择都使前一次请求过期，避免标题与列表错配。
         val revision = mutable.value.collection.revision + 1
-        mutable.update { it.copy(collection = it.collection.copy(revision = revision, loading = true, error = null)) }
+        mutable.update { it.copy(collection = it.collection.copy(revision = revision, items = emptyList(), loaded = false, loading = true, error = null)) }
         try {
             val result = requestCurrent { repository.collection(mid, collection) }
             mutable.update { if (it.collection.revision != revision) it else it.copy(collection = when (result) {
@@ -190,3 +266,7 @@ internal class SpaceStateHolder(
         }
     }
 }
+
+internal fun sortSpaceVideos(items: List<com.aritxonly.bdfun.core.model.video.VideoItem>, byPlay: Boolean) =
+    if (byPlay) items.sortedByDescending { it.play }
+    else items.sortedByDescending { it.pubdate }

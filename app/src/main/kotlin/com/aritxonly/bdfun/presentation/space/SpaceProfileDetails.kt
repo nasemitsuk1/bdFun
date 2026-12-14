@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.navigation.createRouteIntent
 import com.aritxonly.bdfun.ui.showToast
 import com.aritxonly.teakui.icons.AppGlyph
+import com.aritxonly.teakui.icons.TeakIcons
+import com.aritxonly.teakui.icons.lucide.Award
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -116,7 +118,7 @@ internal fun SpaceOfficialProfile(
     if (verify.isNotBlank()) {
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppGlyph(teakIcons.Ok, size = 11.dp, tint = Color(0xFF3B82F6))
+            AppGlyph(TeakIcons.Award, size = 13.dp, tint = Color(0xFFB8860B))
             Spacer(Modifier.width(4.dp))
             Text(
                 text = verify,

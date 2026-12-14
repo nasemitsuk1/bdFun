@@ -58,6 +58,7 @@ interface PlaybackSettings {
     var cellularQualityPreference: Int
     var lowPower: Boolean
     var autoRotate: Boolean
+    var showPortraitEntry: Boolean
     var videoImmersiveStatusBar: Boolean
     var backgroundPlay: Boolean
     /** 后台播放（退出 App/锁屏）时自动进入画中画；只在 [backgroundPlay] 开启时出现。 */
@@ -88,8 +89,6 @@ interface PlaybackSettings {
     var showFullscreenTime: Boolean
     var showFullscreenActions: Boolean
     var showFullscreenRecommendations: Boolean
-    /** 详情页「评论」标签是否附带评论数（如「评论 406」）。 */
-    var showCommentCount: Boolean
     var progressBarMode: Int
     var chapterProgressAlwaysVisible: Boolean
     /** 空降助手：0 关闭 / 1 提示 / 2 自动跳过。 */

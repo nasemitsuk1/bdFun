@@ -58,6 +58,7 @@ fun RoleBadge(
     modifier: Modifier = Modifier,
     backgroundAlpha: Float = 0.14f,
     textColor: Color = color,
+    fontSize: androidx.compose.ui.unit.TextUnit = 9.sp,
 ) {
     Box(
         modifier = modifier
@@ -68,8 +69,8 @@ fun RoleBadge(
         Text(
             text = text,
             color = textColor,
-            fontSize = 9.sp,
-            lineHeight = 10.sp,
+            fontSize = fontSize,
+            lineHeight = if (fontSize == 9.sp) 10.sp else fontSize * 1.2f,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,

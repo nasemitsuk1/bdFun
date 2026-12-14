@@ -13,6 +13,14 @@ PATCH_DIR = ROOT / 'tools' / 'patches'
 UPSTREAM = 'https://github.com/AritxOnly/AdaptiveTeakUI.git'
 
 
+def apply_chip_drag_patch():
+    """Keep unselected chip drags available for scrolling the strip."""
+    patch = ROOT / 'gradle/adaptive-teakui/selected-chip-drag.patch'
+    command = ['git', '-C', TARGET, 'apply', '--ignore-space-change']
+    if subprocess.run(command + ['--reverse', '--check', patch], stderr=subprocess.DEVNULL).returncode:
+        subprocess.run(command + [patch], check=True)
+
+
 def sync_sdk_location():
     # Android Studio 将 SDK 路径写在宿主 local.properties，组合构建使用自己的 settingsDir。
     properties = ROOT / 'local.properties'
@@ -47,6 +55,7 @@ def main():
         head = subprocess.check_output(['git', '-C', TARGET, 'rev-parse', 'HEAD'], text=True).strip()
         if head != REVISION:
             raise SystemExit(f'已有目录 {TARGET} 的 HEAD 不匹配 {REVISION}')
+        apply_chip_drag_patch()
         sync_sdk_location()
         apply_local_patch()
         return
@@ -58,6 +67,7 @@ def main():
         subprocess.run(['git', '-C', checkout, 'fetch', '--quiet', '--depth=1', remote, REVISION], check=True)
         subprocess.run(['git', '-C', checkout, 'checkout', '--quiet', '--detach', REVISION], check=True)
         checkout.rename(TARGET)
+    apply_chip_drag_patch()
     sync_sdk_location()
     apply_local_patch()
     print(f'AdaptiveTeakUI {REVISION}: {TARGET}')

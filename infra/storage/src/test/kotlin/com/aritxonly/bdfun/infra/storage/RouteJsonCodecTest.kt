@@ -93,7 +93,7 @@ class RouteJsonCodecTest {
         assertEquals(video, (codec.decode(first) as Route.Video).snapshot)
     }
     @Test fun idOnlyRoutesKeep64BitAidAndSpaceId() {
-        val routes = listOf(Route.Video("", Long.MAX_VALUE), Route.Video("BVone"), Route.Space(Long.MAX_VALUE))
+        val routes = listOf(Route.Video("", Long.MAX_VALUE), Route.Video("BVone"), Route.Space(Long.MAX_VALUE), Route.Space(88, submissions = true))
         routes.forEach { assertEquals(it, codec.decode(codec.encode(it))) }
     }
     @Test fun malformedAndUnknownPayloadsAreRejected() {

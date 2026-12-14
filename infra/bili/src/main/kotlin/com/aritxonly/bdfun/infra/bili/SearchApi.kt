@@ -210,3 +210,11 @@ internal suspend fun BiliApiContext.hotSearch(): List<String> = withContext(Disp
     }.getOrNull() ?: return@withContext emptyList()
     mapHotSearch(data)
 }
+
+internal suspend fun BiliApiContext.searchPopularUsers(keyword: String): List<SearchUser> = withContext(Dispatchers.IO) {
+    val data = dataRequest("/x/web-interface/wbi/search/all/v2", mapOf(
+        "search_type" to "all", "keyword" to keyword, "page" to "1", "page_size" to "20",
+        "platform" to "pc", "web_location" to "1430654",
+    ), signed = true)
+    com.aritxonly.bdfun.infra.bili.mapper.mapPopularSearchUsers(data, ::cleanHtml)
+}

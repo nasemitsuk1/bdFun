@@ -89,7 +89,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
                                 items = tabItems, selectedKey = selectedKey,
                                 onSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarItem) },
                                 onDragSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarDrag) },
-                                modifier = Modifier.weight(1f, fill = false).widthIn(max = maximumDockWidth),
+                                modifier = Modifier.weight(1f, fill = false).widthIn(max = maximumDockWidth).homePortraitHold(tabItems.size, slotHeight + detachedSpacing, !visual.tabBarCovered),
                                 selectedColor = selectedColor,
                                 action = { MainDockStack(settings, visual, onBottomSearch, onOpenVideo) },
                             )
@@ -102,7 +102,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
                     onSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarItem) },
                     onDragSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarDrag) },
                     modifier = Modifier.wrapContentWidth().widthIn(max = maximumDockWidth).fillMaxWidth()
-                        .padding(horizontal = TeakFloatingTabBarDefaults.DockHorizontalPadding),
+                        .padding(horizontal = TeakFloatingTabBarDefaults.DockHorizontalPadding).homePortraitHold(tabItems.size, 0.dp, !visual.tabBarCovered),
                     selectedColor = visual.barSelectedColor,
                 )
             }

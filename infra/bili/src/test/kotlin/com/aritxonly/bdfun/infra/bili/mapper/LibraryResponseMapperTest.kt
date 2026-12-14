@@ -32,6 +32,12 @@ class LibraryResponseMapperTest {
         assertEquals(Triple(9L, 7L, false), mapLibraryVideoStats(JSONObject("""{"data":{"stat":{"view":9,"danmaku":7}}}""")))
     }
 
+    @Test fun historyUsesTopLevelKidSeparatelyFromOid() {
+        val entry = mapHistoryPage(JSONObject("""{"list":[{"kid":123,"history":{"bvid":"BV1","oid":456,"business":"pgc"}}]}""")).items.single()
+        assertEquals(123L, entry.historyKid)
+        assertEquals(456L, entry.aid)
+    }
+
     @Test fun historyKeepsWatchedCidFromTheNestedArchiveRecord() {
         // 取自历史游标接口的 archive 响应示例，只保留续播相关字段。
         val data = JSONObject("""{"list":[{"history":{"oid":883617049,"bvid":"BV1sK4y147ob",

@@ -78,6 +78,7 @@ private fun LibraryGridBody(
     particle: TeakParticleBurstState,
 ) {
     var historyCategory by rememberSaveable { mutableStateOf(HistoryCategory.All) }
+    LaunchedEffect(actions.owner, historyCategory) { if (layout.mode == 1) actions.onHistoryCategory(historyCategory) }
     // 收藏夹/历史分类切换的滑动方向：按标签索引差给出，内容从切换那一侧滑进来。
     var switchDirection by remember { mutableStateOf(1) }
     val switch = rememberContentSwitch(
@@ -86,6 +87,7 @@ private fun LibraryGridBody(
     val selectCategory: (HistoryCategory) -> Unit = { category ->
         if (category != historyCategory) {
             switchDirection = if (category.ordinal > historyCategory.ordinal) 1 else -1
+            actions.onHistoryCategory(category)
             historyCategory = category
             gridState.requestScrollToItem(0)
         }
@@ -102,14 +104,23 @@ private fun LibraryGridBody(
     val queueRows = if (layout.mode == 2 && content.allWatchLater.isNotEmpty()) content.allWatchLater else rows
     // 只对「用户手动删除」炸：切页签/收藏夹/历史分类是整页换内容，generation 一变只重置基线。
     val rowKeys = remember(rows) { rows.map { it.bvid } }
-    // 删除声明在 sync 之前登记：数据真正少掉这一项的那一帧才能找到对应锚点。
-    LaunchedEffect(particle, layout.removal?.seq) {
-        layout.removal?.takeIf { it.seq > 0 }?.let { particle.expectRemoval(it.keys) }
+    // 用重新布局前的可见项筛选，排除预载及此前滚出屏幕的旧锚点。
+    val visibleRemovals = remember(layout.removal?.seq, layout.mode) {
+        val removal = layout.removal
+        if (removal == null || removal.seq == 0 || !layout.isActive) emptySet() else {
+            val prefix = "library-${layout.mode}-"
+            gridState.layoutInfo.visibleItemsInfo.mapNotNull { item ->
+                val key = item.key as? String ?: return@mapNotNull null
+                if (!key.startsWith(prefix)) return@mapNotNull null
+                key.removePrefix(prefix).substringBeforeLast('#').takeIf { it in removal.keys }
+            }.toSet()
+        }
     }
     TeakParticleRemovalSync(
         state = particle,
         generation = Triple(layout.mode, content.folderIndex, historyCategory),
         keys = rowKeys,
+        expectedRemovals = visibleRemovals,
     )
     androidx.compose.runtime.CompositionLocalProvider(LocalContentSwitch provides switch) {
         // 组合期取好：LazyGrid 的 scope 不是 @Composable，不能在里面读 CompositionLocal。

@@ -55,7 +55,6 @@ internal fun BoxScope.MainTopBarChrome(
     val visible by remember(pageFloat, pageIndex) {
         androidx.compose.runtime.derivedStateOf { 1f - abs(pageFloat() - pageIndex) > 0.01f }
     }
-    if (!visible) return
 
     TeakPageMaterialFrom(shell.backdrops.search.takeIf { ui.showSearch }) {
         CompositionLocalProvider(
@@ -69,6 +68,7 @@ internal fun BoxScope.MainTopBarChrome(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
+                    .placeVisibleChrome { visible }
                     .then(
                         if (materialHeightPx > 0) {
                             Modifier.height(with(density) { materialHeightPx.toDp() })

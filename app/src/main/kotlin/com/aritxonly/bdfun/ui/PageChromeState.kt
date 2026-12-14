@@ -24,6 +24,7 @@ internal class PageChromePresentationState(scope: CoroutineScope) {
     private fun update(transform: (PageChromeState) -> PageChromeState) {
         holder.update(transform); snapshot = holder.state.value
     }
+    var selectingAll by mutableStateOf(false)
     var action by mutableStateOf<(() -> Unit)?>(null)
     var scrollTopRequest: Int
         get() = snapshot.scrollTopRequest

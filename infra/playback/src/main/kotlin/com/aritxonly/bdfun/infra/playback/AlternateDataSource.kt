@@ -48,26 +48,32 @@ internal class AlternateDataSource(
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-        try {
-            return upstream.read(buffer, offset, length).also { if (it > 0) readBytes += it }
+        val alternate = retry
+        val failure = try {
+            val count = upstream.read(buffer, offset, length)
+            if (count > 0) readBytes += count
+            // 部分 CDN 会提前正常断开。仅在已知 Range 尚未读满时换线，未知长度的 EOF 保持原义。
+            if (count != androidx.media3.common.C.RESULT_END_OF_INPUT || alternate == null ||
+                alternate.length <= readBytes || Thread.currentThread().isInterrupted) return count
+            java.io.EOFException("播放分片未读完")
         } catch (error: HttpDataSource.HttpDataSourceException) {
-            val alternate = retry ?: throw error
-            if (error.type != HttpDataSource.HttpDataSourceException.TYPE_READ ||
+            if (alternate == null || error.type != HttpDataSource.HttpDataSourceException.TYPE_READ ||
                 Thread.currentThread().isInterrupted ||
                 (alternate.length >= 0 && readBytes >= alternate.length)) throw error
-            // 每次打开最多切换一次。缓存以上保持原请求，备用线路只读未交付的 Range。
-            retry = null
-            try {
-                upstream.close()
-                upstream.open(alternate.subrange(readBytes))
-                val count = upstream.read(buffer, offset, length)
-                if (alternate.uri.toString() == origin) switched.remove(origin)
-                else switched[origin] = alternate.uri
-                return count
-            } catch (failure: IOException) {
-                if (failure !== error) failure.addSuppressed(error)
-                throw failure
-            }
+            error
+        }
+        // 每次打开最多切换一次。缓存以上保持原请求，备用线路只读未交付的 Range。
+        retry = null
+        return try {
+            upstream.close()
+            upstream.open(alternate.subrange(readBytes))
+            val count = upstream.read(buffer, offset, length)
+            if (alternate.uri.toString() == origin) switched.remove(origin)
+            else switched[origin] = alternate.uri
+            count
+        } catch (error: IOException) {
+            if (failure !== error) error.addSuppressed(failure)
+            throw error
         }
     }
 

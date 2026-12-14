@@ -36,6 +36,7 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
         kotlinx.coroutines.CoroutineScope(parentScope.coroutineContext + kotlinx.coroutines.SupervisorJob(parentScope.coroutineContext[kotlinx.coroutines.Job]))
     }
     val state by controller.state.collectAsState()
+    var refreshing by remember(controller) { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val title = if (fans) "粉丝" else "关注"
     DisposableEffect(controller, scope) { onDispose { controller.close(); scope.coroutineContext[kotlinx.coroutines.Job]?.cancel() } }
@@ -47,21 +48,22 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
         options = ActivityPageOptions(
             title = title,
         ),
-        slots = ActivityPageSlots(
-            topBarActions = {
-            TeakTopGlassButton(onClick = { scope.launch { controller.fetch(reset = true) } }) {
-                Icon(teakIcons.Refresh, contentDescription = "刷新$title", tint = MiuixTheme.colorScheme.onBackground,
-                    modifier = Modifier.size(TeakChromeDefaults.currentTopBarIconSize))
-            }
-        },
-        ),
+
     ) {
         val colors = MiuixTheme.colorScheme
         val dark = colors.background.luminance() < 0.5f
         SideEffect { context.findHostActivity()?.syncSystemBarIcons(dark) }
         TrackTeakPageScroll(listState)
         RegisterScrollTop(listState, "relations")
-        RelationFeedList(RelationScreenRuntime(controller, state, listState, scope, title, fans, order, currentMid, onOpenSpace))
+        com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
+            isRefreshing = refreshing,
+            onRefresh = { scope.launch { refreshing = true; try { controller.fetch(reset = true) } finally { refreshing = false } } },
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                top = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
+        ) {
+            RelationFeedList(RelationScreenRuntime(controller, state, listState, scope, title, fans, order, currentMid, onOpenSpace))
+        }
     }
 }
 internal class RelationOrderStateHolder(initial: Boolean) {

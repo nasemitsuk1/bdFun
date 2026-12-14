@@ -535,7 +535,7 @@ VideoActivityPageStateHolder、VideoActivityHostActions中立契约、入口解�
 
 ### 2026-11-13 搜索与媒体库响应边界
 
-搜索字段映射必须显式接入原HTML解码器，保留补全term优先/去重8项、热词请求回退顺序、视频/用户有效标识过滤及原字符串数字解析。媒体库mapper保留HistoryPage的cursor三种has_more形态与30项兜底、收藏视频按原始medias数量40项兜底、Number收藏夹id不额外过滤、关注列表不额外剔除0。关系查询ids来自原始有效mid去重，资料补全/已登录getter/请求顺序保持。云续播秒/毫秒判定原规则归core/domain并补纯JVM边界测试，不改阈值或跨P行为。
+搜索字段映射必须显式接入原HTML解码器，保留补全term优先/去重8项、热词请求回退顺序、视频/用户有效标识过滤及原字符串数字解析。媒体库mapper保留HistoryPage的cursor三种has_more形态与原始列表20项兜底、收藏视频按原始medias数量20项兜底、Number收藏夹id不额外过滤、关注列表不额外剔除0。关系查询ids来自原始有效mid去重，资料补全/已登录getter/请求顺序保持。云续播秒/毫秒判定原规则归core/domain并补纯JVM边界测试，不改阈值或跨P行为。
 
 ### 2026-11-13 空间正文与动态入口映射
 
@@ -590,7 +590,7 @@ MainTabPager位于主壳layerBackdrop的录制树内，因此MineScreen及其资
 
 ### 2026-11-13 我的页五视频与四收藏夹
 
-最近播放/稍后再看按HistoryItem.viewedAt倒序展示最近5项（分别为view_at/add_at的既有映射），以固定高度LazyRow横向滚动。收藏保留纵向4行，显示「共 n 视频」；封面使用现有LibraryRepository.videos(folderId,1)按mtime返回的第一条视频，不按pubdate排序。仅补全前4个收藏夹，空夹不请求；单项封面失败复用该账号上次封面，首次失败留空。所有详情请求前后核对页面/账号/代数，取消释放busy；初始骨架与加载完成占位高度相同，刷新保留旧内容。
+最近播放/稍后再看按HistoryItem.viewedAt倒序展示最近5项（分别为view_at/add_at的既有映射），以固定高度LazyRow横向滚动。收藏按两列两排展示，显示「共 n 视频」；封面使用现有LibraryRepository.videos(folderId,1)按mtime返回的第一条视频，不按pubdate排序。仅补全前4个收藏夹，空夹不请求；单项封面失败复用该账号上次封面，首次失败留空。所有详情请求前后核对页面/账号/代数，取消释放busy；初始骨架与加载完成占位高度相同，刷新保留旧内容。
 
 ### 2026-11-13 HyperOS 中性色对齐
 
@@ -1068,3 +1068,20 @@ bdFun 设置页用 `TeakSettingsGroupCard` 按稳定键登记实际可见的行�
 ### AdaptiveTeakUIIcons
 
 bdFun 通用图标使用 `TeakIcons.*`，已有的 `AdaptiveTeakUIIcons.current` 继续跟随相同映射。Color 默认仅替换 `Back` 和 `Settings`；需要随主题设置字重或调整图形尺寸时使用共享的 `weight` / `scale`。导航返回用 `Back`，前后翻项用 `ChevronBackward` / `ChevronForward`，完整 Lucide / Lucide Extended 矢量从 `lucide` 取得，已有的预设 drawable ID 从 `drawables` 取得。在 remember 外读取当前图标集，并把它加入缓存键。播放器专用素材继续放在 bdFun。
+
+### 2026-12-13 主壳、竖屏和数据接口
+
+- 主壳底栏用 `MainTabMotion` 保留三个页面。连续位移在绘制阶段读取，切换期间复用离屏图层，落页后只放置当前页并交接业务状态。首页频道和动态分类仍使用各自的 Pager。竖屏视频按 `settledPage` 交接播放权，列表和播放器内的滚动余量由子项处理。
+- DASH 清单由 `Media3DashSource` 在内存中提供，分片仍经缓存和备用线路。已知长度的 Range 提前结束时从已交付字节之后补读。未知长度的正常 EOF 不触发换线。
+- 搜索视频页的 UP 数据来自 WBI 综合搜索的 `bili_user` 和 `res`。热门 UP 与视频首屏并发请求并一次提交，UP 请求失败时仍显示视频。查看全部走 `Route.Space(submissions = true)`。空间投稿使用 WBI arc/search 的 pubdate 和 click 服务端分页，日期下展示播放量、弹幕数。全部视频复用播放队列和本地合集。
+- 仅有网页会话时，私信主列表、历史、文字与图片发送使用 Web 接口。有 App 凭据的账号保留 gRPC。两种登录方式的分页游标格式不同。
+- 历史批量删除使用顶层 `kid` 和 `history.business`，稍后再看使用 `resources` 中的 aid，收藏夹使用带资源类型的列表。失败批次留在原列表。回归时用测试账号覆盖超过一批、部分失败、重新选择和账号切换。
+
+- 首页底栏静止长按两秒进入独立的 `PortraitFeedActivity`，与普通详情共用播放器及竖屏分页。触点移动超出系统容差、多指、提前松开均取消。入口从竖屏推荐首批启动，保留后续游标。
+- 媒体库全选需要先补齐当前筛选范围的分页。加载失败或取消时不得把部分结果作为全选提交。
+
+- 热门 UP 的 LV 直接使用搜索结果的 level，禁止为徽章再拉空间。仅搜索结果和视频作者的普通信息行使用 UserStatValue。个人空间和我的页资料统计保留数字在上、标签在下，板块标题、合集与收藏夹数量沿用原样。关于页品牌图按展示尺寸异步解码，描边蒙版复用。
+- 本地已发评论和弹幕变动由 SentHistoryStore.records 通知“我的”预览。网页登录页先完成 B 站 WebView 登录 Cookie 过期，再访问登录网址，验证成功后才替换应用会话。
+- 我的页板块顺序由 MineLayoutStateHolder 管理，按稳定键保存到 mine_layout 的 section_order。常用功能常显，可与四个可选板块一起排序。隐藏时保留位置，手机和宽屏共用过滤后的顺序。
+- 捐赠页的支付方式与直播分类复用 TeakSlidingChipRow 的 elasticTravel 模式，由组件在各胶囊内裁剪指示器。捐赠页单独按翻页进度插值微信绿和支付宝蓝。
+- 组件库固定版本通过 tools/setup-adaptive-teakui.py 应用 selected-chip-drag.patch。仅从当前选中胶囊起手能拖动指示器，其余位置留给整行滚动。升级依赖时复核上游是否已包含此改动。

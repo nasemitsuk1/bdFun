@@ -107,6 +107,10 @@ private fun VideoDetailPagerContent(
     val playerBlockHeight = state.playerBlockHeight
     HorizontalPager(
         state = pager,
+        // 内层合集横滑到边界时，剩余惯性留给列表自己的回弹效果。
+        pageNestedScrollConnection = androidx.compose.runtime.remember {
+            object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {}
+        },
         // 两页都保持 compose：切到简介再回来，评论列表不重载
         beyondViewportPageCount = 1,
         // 只有两页：到边后再往外滑不要任何回弹动画

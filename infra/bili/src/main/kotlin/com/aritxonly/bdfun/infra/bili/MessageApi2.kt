@@ -83,7 +83,7 @@ internal suspend fun BiliApiContext.privateMessagePage(
             "build" to "0",
             "mobi_app" to "web",
             "web_location" to "333.1296",
-        ) + (before?.let { mapOf("begin_seqno" to it.toString()) } ?: emptyMap()),
+        ) + (before?.let { mapOf("end_seqno" to it.toString(), "begin_seqno" to "0") } ?: emptyMap()),
         signed = true,
         base = VC,
     )

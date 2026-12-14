@@ -65,15 +65,11 @@ internal fun BangumiPage(
     val startPadding = 10.dp
     val endPadding = if (landscape) 0.dp else 10.dp
     val columns = remember(landscape) {
-        if (landscape) {
-            GridCells.Adaptive(120.dp)
-        } else {
-            GridCells.Fixed(3)
-        }
+        if (landscape) GridCells.Adaptive(120.dp) else GridCells.Fixed(3)
     }
     com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
         isRefreshing = state.refreshing,
-        onRefresh = { scope.launch { state.refresh() } },
+        onRefresh = { scope.launch { rankState.refresh() }; scope.launch { state.refresh() } },
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = statusBarTop + topBarHeight),
     ) {
@@ -86,7 +82,7 @@ internal fun BangumiPage(
             contentPadding = PaddingValues(
                 start = startPadding,
                 end = endPadding,
-                top = topBarHeight + statusBarTop + 6.dp,
+                top = topBarHeight + statusBarTop,
                 bottom = 104.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
@@ -95,7 +91,12 @@ internal fun BangumiPage(
             item(key = "pgc-banner", span = { GridItemSpan(maxLineSpan) }) {
                 BangumiBanner(bannerItems) { seasonId -> openBangumi(context, seasonId) }
             }
-            bangumiFollowSection(state, context, startPadding, followingSectionTitle)
+            bangumiFollowSection(state, context, startPadding, followingSectionTitle, endPadding)
+            rankUi.error?.let { error ->
+                item(key = "pgc-rank-retry", span = { GridItemSpan(maxLineSpan) }) {
+                    com.aritxonly.bdfun.presentation.common.discover.DiscoverErrorState(error) { scope.launch { rankState.refresh() } }
+                }
+            }
             bangumiRankSections(
                 sections = rankUi.sections,
                 holder = rankState,

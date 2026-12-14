@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 
 /** 排行榜的一节：榜名 + 一个或两个榜单（首节「热门动画榜」是番剧+国创合并）。 */
 internal data class BangumiRankSection(
@@ -59,7 +61,6 @@ internal class BangumiRankStateHolder(
     private val mutableState = MutableStateFlow(BangumiRankUiState())
     val state: StateFlow<BangumiRankUiState> = mutableState.asStateFlow()
 
-    private var requested = false
     private var token = 0
 
     /**
@@ -74,9 +75,7 @@ internal class BangumiRankStateHolder(
     private var vipSeasons: Set<Long> = emptySet()
 
     suspend fun ensureLoaded() {
-        if (requested) return
-        requested = true
-        load()
+        if (!mutableState.value.loading) load()
     }
 
     suspend fun refresh() {
@@ -127,7 +126,7 @@ internal class BangumiRankStateHolder(
                 )
             }
         } finally {
-            updateSection(index) { if (it.loading) it.copy(loading = false) else it }
+            if (current == token) updateSection(index) { if (it.loading) it.copy(loading = false) else it }
         }
     }
 
@@ -137,7 +136,9 @@ internal class BangumiRankStateHolder(
         val current = token
         mutableState.update { it.copy(loading = true, error = null) }
         try {
-            val results = indexIds.map { repository.tabs(it) }
+            val results = kotlinx.coroutines.coroutineScope {
+                indexIds.map { async { repository.tabs(it) } }.awaitAll()
+            }
             if (current != token) return
 
             val tabLists = results.map { result ->

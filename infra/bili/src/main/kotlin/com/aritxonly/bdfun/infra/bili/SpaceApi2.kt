@@ -63,7 +63,9 @@ import com.aritxonly.bdfun.infra.bili.parseBiliCountText as parseCountText
 import com.aritxonly.bdfun.infra.bili.parseBiliDurationText as parseDurationText
 import com.aritxonly.bdfun.infra.bili.biliQualityLabel as qualityLabel
 
-internal suspend fun BiliApiContext.spaceVideos(mid: Long, page: Int): List<VideoItem> = withContext(Dispatchers.IO) {
+internal fun spaceVideoOrder(byPlay: Boolean) = if (byPlay) "click" else "pubdate"
+
+internal suspend fun BiliApiContext.spaceVideos(mid: Long, page: Int, byPlay: Boolean): List<VideoItem> = withContext(Dispatchers.IO) {
     cancellableCatching {
         val data = dataRequest(
             "/x/space/wbi/arc/search",
@@ -71,7 +73,7 @@ internal suspend fun BiliApiContext.spaceVideos(mid: Long, page: Int): List<Vide
                 "mid" to mid.toString(),
                 "pn" to page.toString(),
                 "ps" to "30",
-                "order" to "pubdate",
+                "order" to spaceVideoOrder(byPlay),
                 "web_location" to "1550101",
                 "dm_img_list" to "[]",
                 "dm_img_str" to "V2ViR0wgMS4wIChPcGVuR0wgRVMgMi4wIENocm9taXVtKQ",
@@ -82,7 +84,7 @@ internal suspend fun BiliApiContext.spaceVideos(mid: Long, page: Int): List<Vide
             referer = "https://space.bilibili.com/$mid",
         )
         mapSpaceVideos(data, this@spaceVideos::parseSpaceVideo)
-    }.getOrDefault(emptyList())
+    }.getOrThrow()
 }
 
 /** 空间图文投稿。 */

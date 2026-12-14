@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -32,6 +33,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -182,6 +186,9 @@ internal fun LazyGridScope.livePageStateItems(
 @Composable
 internal fun LiveGridCard(live: LiveCard, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = MiuixTheme.colorScheme
+    val density = LocalDensity.current
+    val titleHeight = with(density) { maxOf(36.dp, 18.sp.toDp() * 2 + 4.dp) }
+    val ownerHeight = with(density) { maxOf(22.dp, 20.sp.toDp()) }
     Column(
         modifier = modifier
             .clip(FeedCardShape)
@@ -219,24 +226,27 @@ internal fun LiveGridCard(live: LiveCard, modifier: Modifier = Modifier, onClick
             }
         }
         Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 7.dp, bottom = 8.dp)) {
-            Text(
+            Box(Modifier.fillMaxWidth().height(titleHeight)) { Text(
                 text = live.title,
                 color = colors.onBackground,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 fontSize = 13.5.sp,
                 lineHeight = 18.sp,
-                modifier = Modifier.heightIn(min = 36.dp),
-            )
+                style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                modifier = Modifier.fillMaxWidth().wrapContentHeight(align = Alignment.Top, unbounded = true),
+            ) }
             Spacer(Modifier.height(5.dp))
             // 主播名前缀「主播」：和首页卡片的「UP」标签同一个组件，只换文字。
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.height(ownerHeight), verticalAlignment = Alignment.CenterVertically) {
                 AnchorBadge()
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = live.uname,
                     color = colors.onBackgroundVariant,
                     fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

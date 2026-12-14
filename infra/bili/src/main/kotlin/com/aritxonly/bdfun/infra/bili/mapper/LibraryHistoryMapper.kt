@@ -32,6 +32,7 @@ internal fun mapHistoryPage(data: JSONObject): HistoryPage {
             aid = history.l("oid"),
             cid = history.l("cid").coerceAtLeast(0L),
             business = history.s("business"),
+            historyKid = item.l("kid"),
         )
     }
     val cursor = data.optJSONObject("cursor")
@@ -43,7 +44,7 @@ internal fun mapHistoryPage(data: JSONObject): HistoryPage {
         max = cursor?.l("max") ?: 0L,
         viewAt = cursor?.l("view_at") ?: items.lastOrNull()?.viewedAt ?: 0L,
         business = cursor?.s("business").orEmpty(),
-        hasMore = cursorHasMore || items.size >= 30,
+        hasMore = cursorHasMore || (data.optJSONArray("list")?.length() ?: 0) >= 20,
     )
 }
 

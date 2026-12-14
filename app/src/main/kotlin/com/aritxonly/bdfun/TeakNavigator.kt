@@ -72,6 +72,10 @@ fun navigateToMySent(context: Context) {
     context.startActivity(Intent(context, MySentActivity::class.java))
 }
 
+internal fun navigateToSubmissions(context: Context, mid: Long) {
+    if (mid > 0) context.startActivity(createRouteIntent(context, Route.Space(mid, submissions = true)))
+}
+
 fun navigateToSpace(context: Context, mid: Long) {
     if (mid <= 0) return
     context.startActivity(createRouteIntent(context, Route.Space(mid)))

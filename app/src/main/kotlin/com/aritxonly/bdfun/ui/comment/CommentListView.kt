@@ -102,16 +102,9 @@ internal fun CommentListView(
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalCommentFlashTarget provides CommentFlashTarget(state.highlightRpid, state.flashSeq),
             ) {
-            // 还有下一页时禁用触底回弹：继续下拉直接触发加载，而不是先弹一下再加载。
-            val overscroll = if (state.end) {
-                androidx.compose.foundation.rememberOverscrollEffect()
-            } else {
-                null
-            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier,
-                overscrollEffect = overscroll,
                 contentPadding = PaddingValues(
                     start = horizontalPadding,
                     end = horizontalPadding,

@@ -1,10 +1,10 @@
 package com.aritxonly.bdfun.presentation.common
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.offset
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.runtime.Composable
@@ -23,17 +23,21 @@ internal fun FullBleedRow(
     sidePadding: Dp,
     modifier: Modifier = Modifier,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(8.dp),
+    endPadding: Dp = sidePadding,
     verticalPadding: Dp = 0.dp,
     content: LazyListScope.() -> Unit,
 ) {
-    BoxWithConstraints(modifier) {
+    Box(modifier) {
         LazyRow(
             modifier = Modifier
-                .offset(x = -sidePadding)
-                .requiredWidth(maxWidth + sidePadding * 2),
+                .layout { measurable, constraints ->
+                    val start = sidePadding.roundToPx()
+                    val row = measurable.measure(constraints.offset(horizontal = start + endPadding.roundToPx()))
+                    layout(constraints.maxWidth, row.height) { row.placeRelative(-start, 0) }
+                },
             horizontalArrangement = horizontalArrangement,
             contentPadding = PaddingValues(
-                start = sidePadding * 2,
+                start = sidePadding,
                 top = verticalPadding,
                 bottom = verticalPadding,
             ),

@@ -73,12 +73,13 @@ fun LibraryBatchOverlay() {
             visible = LibraryPageBus.batchVisible,
             selectedCount = LibraryPageBus.batchCount,
             actions = buildList {
-                add(TeakBatchAction("all", "全选"))
+                val loading = LibraryPageBus.selectingAll
+                add(TeakBatchAction("all", if (loading) "加载中" else "全选", enabled = !loading))
                 add(
                     TeakBatchAction(
                         "delete",
                         "删除",
-                        enabled = LibraryPageBus.batchCount > 0,
+                        enabled = !loading && LibraryPageBus.batchCount > 0,
                         danger = true,
                     ),
                 )
@@ -87,14 +88,14 @@ fun LibraryBatchOverlay() {
                         TeakBatchAction(
                             "move",
                             "移动到",
-                            enabled = LibraryPageBus.batchCount > 0,
+                            enabled = !loading && LibraryPageBus.batchCount > 0,
                         ),
                     )
                     add(
                         TeakBatchAction(
                             "copy",
                             "复制到",
-                            enabled = LibraryPageBus.batchCount > 0,
+                            enabled = !loading && LibraryPageBus.batchCount > 0,
                         ),
                     )
                 }

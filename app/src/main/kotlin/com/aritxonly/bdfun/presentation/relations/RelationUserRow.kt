@@ -39,13 +39,18 @@ internal fun RelationUserRow(user: RelationUser, busy: Boolean, showAction: Bool
                 Text(user.name, color = colors.onSurfaceContainer, fontSize = 16.sp, fontWeight = FontWeight.Medium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(user.sign.ifBlank { "这个人很神秘，什么都没有写" }, color = colors.onBackgroundVariant,
-                    fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (showAction) TeakSlotButton(onClick = onFollow, enabled = !busy, minWidth = 76.dp, minHeight = 38.dp,
-            cornerRadius = 24.dp, insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            colors = if (user.followed || user.attribute == null) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColorsPrimary()) {
-            Text(when { busy -> "处理中"; user.attribute == null -> "重试状态"; user.attribute == 6 -> "已互关";
+        if (showAction) Box(
+            Modifier.widthIn(min = 76.dp).height(38.dp)
+                .clip(ContinuousCornerShape(50.dp))
+                .background(if (user.followed || user.attribute == null) colors.surfaceContainerHigh else colors.primary)
+                .clickable(enabled = !busy, onClick = onFollow)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(when { busy -> "处理中"; user.attribute == null -> "查询关注"; user.attribute == 6 -> "已互关";
                 user.followed -> "已关注"; else -> "+ 关注" }, fontSize = 12.sp,
                 color = if (user.followed || user.attribute == null) colors.onSecondaryVariant else colors.onPrimary)
         }

@@ -98,8 +98,8 @@ internal fun MineProfileCard(shown: UserProfile, cardShape: androidx.compose.ui.
 
         Spacer(Modifier.height(22.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
-            StatCell("关注", shown.following, Modifier.weight(1f).clickable { navigation.onOpenRelation(shown.mid, false) })
-            StatCell("粉丝", shown.follower, Modifier.weight(1f).clickable { navigation.onOpenRelation(shown.mid, true) })
+            StatCell("关注", shown.following, Modifier.weight(1f).clickable(interactionSource = null, indication = null) { navigation.onOpenRelation(shown.mid, false) })
+            StatCell("粉丝", shown.follower, Modifier.weight(1f).clickable(interactionSource = null, indication = null) { navigation.onOpenRelation(shown.mid, true) })
             StatCell("获赞", shown.likes, Modifier.weight(1f))
         }
     }

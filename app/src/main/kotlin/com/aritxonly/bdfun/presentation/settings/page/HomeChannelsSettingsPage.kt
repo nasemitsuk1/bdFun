@@ -95,7 +95,7 @@ internal fun DynamicTabsSettingsSection(settings: SettingsBindings) {
 
 /** 顺序行：上下箭头只改顺序，是否显示仍由上面的开关决定。 */
 @Composable
-private fun OrderRow(
+internal fun OrderRow(
     title: String,
     enabled: Boolean,
     canMoveUp: Boolean,

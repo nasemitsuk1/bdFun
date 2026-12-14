@@ -6,6 +6,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SearchResponseMapperTest {
+    @Test fun popularUsersReadOnlyUserGroupsAndNestedVideos() {
+        val data = JSONObject("""{"result":[{"result_type":"video","data":[{"mid":8}]},{"result_type":"bili_user","data":[{"mid":42,"uname":"创作者","fans":123,"videos":765,"official_verify":{"type":0,"desc":"认证创作者"},"res":[{"bvid":"BV123","title":"作品","pubdate":1700000000,"pic":"//example.com/a.jpg","duration":"1:20"}]}]}]}""")
+        val user = mapPopularSearchUsers(data) { it }.single()
+        assertEquals(42L, user.mid)
+        assertEquals(765L, user.videos)
+        assertEquals(0, user.officialType)
+        assertEquals("认证创作者", user.officialDesc)
+        assertEquals("BV123", user.relatedVideos.single().bvid)
+        assertEquals(1700000000L, user.relatedVideos.single().pubdate)
+        assertTrue(mapPopularSearchUsers(JSONObject()) { it }.isEmpty())
+    }
+
     @Test fun mentionGroupsPreserveFirstMatchAndLongUserIds() {
         val data = JSONObject("""{"groups":[{"items":[{"uid":9007199254740993,"name":"甲","fans":5},{}]},
             {"items":[{"uid":"9007199254740993","name":"重复"},{"uid":2,"name":"乙"}]}]}""")

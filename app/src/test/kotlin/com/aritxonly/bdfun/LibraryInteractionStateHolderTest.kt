@@ -89,11 +89,29 @@ class LibraryInteractionStateHolderTest {
             h.toggleSelected("stale"); h.batchAction("all",2,data); assertEquals(60,h.state.value.selected.size)
         }
     }
-    @Test fun selectAllRetainsCountBasedToggleEvenWhenIdsDiffer() {
+    @Test fun historySelectionRespectsCategoryAndSearch() {
+        Fixture().use { f ->
+            val h = f.holder
+            val data = LibraryUiState(history = HistoryUiState(entries = listOf(
+                entry(1, "猫").copy(business = "archive"),
+                entry(2, "猫").copy(business = "live"),
+                entry(3, "狗").copy(business = "live"),
+            )))
+            h.submitQuery("猫")
+            h.setHistoryCategory(HistoryCategory.Live)
+            h.batchAction("all", 1, data)
+            assertEquals(setOf("BV2"), h.state.value.selected)
+            h.setHistoryCategory(HistoryCategory.All)
+            assertTrue(h.state.value.selected.isEmpty())
+            h.batchAction("all", 1, data)
+            assertEquals(setOf("BV1", "BV2"), h.state.value.selected)
+        }
+    }
+    @Test fun selectAllUsesIdsRatherThanCount() {
         Fixture().use { f ->
             val h=f.holder; h.toggleSelected("other")
             h.batchAction("all",0,LibraryUiState(favorites=FavoriteUiState(videos=listOf(video(1)))))
-            assertTrue(h.state.value.selected.isEmpty())
+            assertEquals(setOf("BV1"), h.state.value.selected)
         }
     }
     @Test fun watchLaterCallbacksReadCurrentCountAndFullListSizeAndResetToTwenty() {

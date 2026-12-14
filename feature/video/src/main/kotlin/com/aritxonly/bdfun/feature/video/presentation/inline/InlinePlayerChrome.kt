@@ -177,7 +177,7 @@ private fun BoxScope.InlineChromeTransport(state: InlineChromeState, actions: In
             maxLines = 1,
         )
         Spacer(Modifier.width(7.dp))
-        if (state.portraitVideo) LocalPortraitMode.current?.let { mode ->
+        if (state.portraitVideo) LocalPortraitMode.current?.takeIf { it.showEntry }?.let { mode ->
             PortraitModeButton(toDetail = false) {
                 mode.detailTab = null
                 mode.active = true

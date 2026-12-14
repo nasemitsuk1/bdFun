@@ -5,13 +5,34 @@ import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.domain.SearchRepository
 import com.aritxonly.bdfun.core.domain.SearchRequest
 import kotlinx.coroutines.CancellationException
+import com.aritxonly.bdfun.core.model.user.SearchUser
 
 class BiliSearchRepository(private val backend: BiliBackend) : SearchRepository {
     override suspend fun hotKeywords() = searchOutcome { backend.hotKeywords() }
     override suspend fun discoveryKeywords() = searchOutcome { backend.searchDiscovery() }
     override suspend fun suggestions(query: String) = searchOutcome { backend.searchSuggest(query) }
     suspend fun mentionUsers(keyword: String) = searchOutcome { backend.mentionUsers(keyword) }
-    override suspend fun users(keyword: String, page: Int) = searchOutcome { backend.searchUsers(keyword, page) }
+    override suspend fun users(keyword: String, page: Int) = searchOutcome {
+        val users = backend.searchUsers(keyword, page)
+        if (!backend.isLoggedIn || users.isEmpty()) users else withRelations(users)
+    }
+
+    private suspend fun withRelations(users: List<SearchUser>): List<SearchUser> {
+        val ids = users.map { it.mid }.distinct().joinToString(",")
+        val data = kotlinx.coroutines.withTimeoutOrNull(1200) {
+            cancellableCatching {
+                backend.api.dataRequest("/x/relation/relations", mapOf("fids" to ids))
+            }.getOrNull()
+        } ?: return users
+        return users.map { user ->
+            val attr = data.optJSONObject(user.mid.toString())?.optInt("attribute")
+            if (attr == null) user else user.copy(followed = attr == 2 || attr == 6)
+        }
+    }
+    override suspend fun popularUsers(keyword: String) = searchOutcome {
+        val users = backend.searchPopularUsers(keyword).distinctBy { it.mid }.take(3)
+        if (!backend.isLoggedIn || users.isEmpty()) users else withRelations(users)
+    }
     override suspend fun videos(request: SearchRequest) = searchOutcome {
         backend.search(request.keyword, page = request.page, order = request.order, duration = request.duration,
             pubtimeBegin = request.pubtimeBegin, pubtimeEnd = request.pubtimeEnd)

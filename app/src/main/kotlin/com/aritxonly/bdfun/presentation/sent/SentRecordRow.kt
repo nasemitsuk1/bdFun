@@ -46,14 +46,7 @@ internal fun SentRecordRow(
             .padding(horizontal = if (classic) 16.dp else 14.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            com.aritxonly.bdfun.presentation.common.TeakCapsuleChip(
-                text = if (isDanmaku) "弹幕" else "评论",
-                selected = false,
-                onClick = {},
-                height = 24.dp,
-                horizontalPadding = 12.dp,
-                fontSize = 11.sp,
-            )
+            RoleBadge(text = if (isDanmaku) "弹幕" else "评论", fontSize = 11.sp)
             Spacer(Modifier.width(8.dp))
             Text(
                 text = if (isDanmaku) {

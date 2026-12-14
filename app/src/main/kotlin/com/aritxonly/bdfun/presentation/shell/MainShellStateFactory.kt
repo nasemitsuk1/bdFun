@@ -6,7 +6,6 @@ import com.aritxonly.teakui.chrome.isWideFoldTopBar
 import com.aritxonly.teakui.chrome.rememberTeakPageScrollState
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -28,8 +27,9 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 @Composable
 internal fun rememberMainShellState(background: Color): MainShellState {
     val destinations = rememberMainDestinations()
-    // 三个 tab 用 HorizontalPager：页面之间横向相连，手拖和切换都是同一套非线性动画
-    val tabPagerState = rememberPagerState(pageCount = { destinations.size })
+    val tabPagerState = androidx.compose.runtime.saveable.rememberSaveable(
+        saver = MainTabMotion.saver(destinations.size),
+    ) { MainTabMotion(destinations.size) }
     val homeChrome = rememberTeakPageScrollState()
     val liveChrome = rememberTeakPageScrollState()
     val bangumiChrome = rememberTeakPageScrollState()
@@ -99,7 +99,7 @@ internal fun rememberMainShellState(background: Color): MainShellState {
 
 @Composable
 private fun RegisterActiveScrollTop(
-    pager: androidx.compose.foundation.pager.PagerState,
+    pager: MainTabMotion,
     ui: MainShellUiStateHolder,
     homeFeed: com.aritxonly.bdfun.feature.home.presentation.HomeFeedState,
     dynamicFeed: com.aritxonly.bdfun.feature.feed.presentation.FeedState,

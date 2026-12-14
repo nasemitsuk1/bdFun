@@ -139,11 +139,11 @@ internal fun VideoPagesSheet(
         startAction = startAction,
         endAction = {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                PageScrollButton(teakIcons.drawables.ArrowUpToLine) { scope.launch { listState.animateScrollToItem(0) } }
-                PageScrollButton(teakIcons.drawables.ArrowDownToLine) {
+                PageScrollButton(teakIcons.drawables.ArrowUpToLine, colors.onBackground) { scope.launch { listState.animateScrollToItem(0) } }
+                PageScrollButton(teakIcons.drawables.ArrowDownToLine, colors.onBackground) {
                     scope.launch { listState.animateScrollToItem(pages.lastIndex.coerceAtLeast(0)) }
                 }
-                PageScrollButton(teakIcons.drawables.LocateFixedFilled) {
+                PageScrollButton(teakIcons.drawables.LocateFixedFilled, colors.onBackground) {
                     scope.launch { listState.animateScrollToItem(currentIndex) }
                 }
             }

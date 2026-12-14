@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.bdfun.presentation.common.PageClickSpec
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,10 +14,10 @@ internal class MainShellUiStateHolder {
     private var tabTransition: Job? = null
     val tabTransitionInProgress: Boolean get() = tabTransition?.isActive == true
 
-    fun animateTab(scope: CoroutineScope, pager: androidx.compose.foundation.pager.PagerState, index: Int) {
+    fun animateTab(scope: CoroutineScope, pager: MainTabMotion, index: Int) {
         // 回点原页可能发生在旧动画的首帧之前；先取消旧请求。
         cancelTabTransition()
-        tabTransition = scope.launch { pager.animateScrollToPage(index, animationSpec = PageClickSpec) }
+        tabTransition = scope.launch { pager.animateScrollToPage(index) }
     }
 
     fun cancelTabTransition() { tabTransition?.cancel() }
@@ -59,7 +58,7 @@ internal class MainShellUiStateHolder {
     fun closeSearch() { showSearch = false; searchReturnTarget = null; searchHadResults = false; searchFocusRequested = false }
 }
 internal data class MainShellNavigation(
-    val pager: androidx.compose.foundation.pager.PagerState, val destinations: List<Destination>,
+    val pager: MainTabMotion, val destinations: List<Destination>,
     val items: List<AdaptiveDockItem>, val scope: kotlinx.coroutines.CoroutineScope,
 )
 internal data class MainShellChrome(

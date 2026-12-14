@@ -80,14 +80,16 @@ class MainActivity : BdFunActivity() {
             val morphMenu = androidx.compose.runtime.remember {
                 com.aritxonly.teakui.navigation.TeakMorphMenuController()
             }
-            // 搜索 / 热门之外、主壳里所有复用视频行的页面也统一接入同一套形变菜单。
-            val videoMorph = com.aritxonly.bdfun.ui.rememberVideoCardMorphMenuHandler(
-                com.aritxonly.bdfun.ui.rememberVideoShareMorphItems(),
-            )
             androidx.compose.runtime.CompositionLocalProvider(
                 com.aritxonly.teakui.navigation.LocalTeakMorphMenu provides morphMenu,
-                com.aritxonly.bdfun.ui.LocalVideoCardMorphMenu provides videoMorph,
             ) {
+                // 必须在菜单控制器的 CompositionLocal 内创建处理器。
+                val videoMorph = com.aritxonly.bdfun.ui.rememberVideoCardMorphMenuHandler(
+                    com.aritxonly.bdfun.ui.rememberVideoShareMorphItems(),
+                )
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.aritxonly.bdfun.ui.LocalVideoCardMorphMenu provides videoMorph,
+                ) {
             // 图片查看器挂在窗口最外层，才能盖住底栏、顶栏和状态栏（和 Telegram 一致）。
             com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {
                 androidx.compose.foundation.layout.Box {
@@ -101,6 +103,7 @@ class MainActivity : BdFunActivity() {
                         )
                     }
                 }
+            }
             }
             }
         }

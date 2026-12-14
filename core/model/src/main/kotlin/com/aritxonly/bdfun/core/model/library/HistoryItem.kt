@@ -14,6 +14,8 @@ data class HistoryItem(
     val cid: Long = 0,
     /** 历史接口的 history.business：archive / article / live / pgc 等，用于分类。 */
     val business: String = "",
+    /** 历史记录顶层 kid；剧集可能与 history.oid 不同。 */
+    val historyKid: Long = 0,
 ) {
     val play get() = metrics.play
     val danmaku get() = metrics.danmaku

@@ -54,7 +54,7 @@ fun PortraitPreview(
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
                     VideoAuthorRow(VideoAuthorIdentity(detail?.ownerName ?: item.ownerName,
                         detail?.ownerFace ?: item.ownerFace, videoAuthorSummary(meta?.followers ?: 0, meta?.videos ?: 0, detail),
-                        followed ?: detail?.isFollowed ?: item.isFollowed),
+                        followed ?: detail?.isFollowed ?: item.isFollowed, meta?.followers ?: 0, meta?.videos ?: 0),
                         VideoAuthorPalette(Color.White, Color.LightGray, FullscreenOptionPanelFill, appearance.accentColor),
                         slots.avatar, {}, {}, compact = true)
                     if (detail != null && (detail.episodes.isNotEmpty() || detail.pages.size > 1)) {

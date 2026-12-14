@@ -41,7 +41,7 @@ internal fun BoxScope.PortraitChrome(
         }))
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        PlayerIconButton(actions.onBack, size = 44.dp) { AppGlyph(teakBackIcon(), Color.White, size = 22.dp) }
+        PlayerIconButton(mode.directExit ?: actions.onBack, size = 44.dp) { AppGlyph(teakBackIcon(), Color.White, size = 22.dp) }
         if (viewerText(info).isNotBlank()) {
             ViewerGlyph()
             Spacer(Modifier.width(4.dp))
@@ -77,7 +77,7 @@ internal fun BoxScope.PortraitChrome(
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 VideoAuthorRow(
-                    identity = VideoAuthorIdentity(info.author, info.authorFace, info.video.authorSummary, info.followed),
+                    identity = VideoAuthorIdentity(info.author, info.authorFace, info.video.authorSummary, info.followed, info.video.authorFollowers, info.video.authorVideos),
                     palette = VideoAuthorPalette(Color.White, Color.White.copy(alpha = .66f),
                         FullscreenOptionPanelFill, appearance.accentColor),
                     avatar = slots.avatar, onOpenSpace = player.navigation.onAuthorClick,
@@ -100,7 +100,7 @@ private fun PortraitCaption(info: FullscreenPlayerInfo, actions: FullscreenActio
     if (info.collectionStartIndex >= 0 || info.partCount > 1) {
         PortraitSeason(info.video.seasonTitle, actions.onEpisodes)
     }
-    PortraitTitle(info.title, info.video.views, info.video.danmakuCount, info.video.pubdate)
+    PortraitTitle(info.title, info.video.stats.views, info.video.stats.danmakuCount, info.video.stats.pubdate)
 }
 
 @Composable

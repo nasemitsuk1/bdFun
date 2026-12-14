@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+internal enum class VideoGridMetadata { Owner, Date, None }
+
 @Composable
 internal fun VideoGridCard(
     video: VideoItem,
@@ -33,7 +35,7 @@ internal fun VideoGridCard(
     /** 历史页：统计行先占位，避免补数据时整行突然出现 */
     reserveMeta: Boolean = false,
     /** 个人主页等场景不需要最下面的 UP 行。 */
-    showOwner: Boolean = true,
+    metadata: VideoGridMetadata = VideoGridMetadata.Owner,
     onLongClick: (() -> Unit)? = null,
     /** 长按/省略号共用：传入卡片窗口坐标，下拉菜单据此定位。 */
     onLongPressRect: ((Rect) -> Unit)? = null,
@@ -94,7 +96,7 @@ internal fun VideoGridCard(
                 blurred = undo.blurred, undoMessage = undo.undoMessage,
             )
             GridVideoContent(
-                video, showOwner,
+                video, metadata == VideoGridMetadata.Owner, metadata == VideoGridMetadata.Date,
                 onMoreClick = onMoreClick?.let { more -> { more(bounds.value) } },
                 moreMorphState = morphState,
                 onMoreMorphTrigger = morphTrigger,

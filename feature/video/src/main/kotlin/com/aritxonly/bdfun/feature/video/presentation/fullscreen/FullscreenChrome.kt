@@ -59,7 +59,7 @@ fun FullscreenPlayerChrome(
     val panelOpacity = { if (panelVisible) ui.shade.value.y else 0f }
     Box(
         modifier = modifier.fillMaxSize().fullscreenPlayerShade(
-            portrait, lastPanel, { if (sheetOpen) 0f else controlsOpacity() },
+            portrait, lastPanel, { if (mode?.active == true) 0f else controlsOpacity() },
             { if (sheetOpen) 0f else panelOpacity() },
         ),
     ) {

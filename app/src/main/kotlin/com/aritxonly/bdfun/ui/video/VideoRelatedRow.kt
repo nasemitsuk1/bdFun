@@ -31,6 +31,7 @@ internal fun RelatedRow(
     horizontalPadding: Dp = 16.dp,
     animateOpen: Boolean = true,
     fromPlaybackEnd: Boolean = false,
+    isSubmission: Boolean = false,
 ) {
     val context = LocalContext.current
     val oneTake = rememberOneTakeAnchor()
@@ -51,6 +52,7 @@ internal fun RelatedRow(
             // 投稿页将日期放在作者行；相关推荐放在播放量行。
             showDate = metaLabel == null,
             metaLabel = metaLabel,
+            coverOptions = SearchCoverOptions(isSubmission = isSubmission),
         )
     }
 }

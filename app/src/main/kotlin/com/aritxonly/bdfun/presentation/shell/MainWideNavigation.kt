@@ -51,7 +51,8 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainWideNavigation(
             com.aritxonly.teakui.AdaptiveDock(tabItems, selectedKey,
                 { key -> tabItems.firstOrNull { it.key == key }?.let(onBarItem) },
                 onDragSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarDrag) },
-                modifier = Modifier.widthIn(max = TeakFloatingTabBarDefaults.MaximumWidth),
+                modifier = Modifier.widthIn(max = TeakFloatingTabBarDefaults.MaximumWidth)
+                    .homePortraitHold(tabItems.size, enabled = !visual.tabBarCovered),
                 selectedColor = visual.barSelectedColor)
         }
         Spacer(Modifier.weight(1f))

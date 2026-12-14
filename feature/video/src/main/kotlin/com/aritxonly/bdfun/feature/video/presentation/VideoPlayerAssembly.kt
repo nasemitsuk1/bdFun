@@ -3,6 +3,7 @@ package com.aritxonly.bdfun.ui
 import com.aritxonly.bdfun.core.domain.collectionStartIndex
 import com.aritxonly.bdfun.core.domain.videoPlaybackPages
 import com.aritxonly.bdfun.ui.FullscreenVideoInfo
+import com.aritxonly.bdfun.ui.FullscreenVideoStats
 import com.aritxonly.bdfun.ui.FullscreenMediaInfo
 import com.aritxonly.bdfun.ui.FullscreenInteractionInfo
 import com.aritxonly.bdfun.core.model.video.*
@@ -48,10 +49,14 @@ private fun fullscreenPlayerInfo(content: VideoPlayerContent): FullscreenPlayerI
             onlineCount = metadata.onlineCount,
             cover = detail?.cover ?: video.cover,
             seasonTitle = detail?.seasonTitle.orEmpty(),
-            views = detail?.play ?: video.play,
-            pubdate = detail?.pubdate ?: video.pubdate,
-            danmakuCount = detail?.danmaku ?: video.danmaku,
+            stats = FullscreenVideoStats(
+                views = detail?.play ?: video.play,
+                pubdate = detail?.pubdate ?: video.pubdate,
+                danmakuCount = detail?.danmaku ?: video.danmaku,
+            ),
             authorSummary = videoAuthorSummary(metadata.followers, metadata.videos, detail),
+            authorFollowers = metadata.followers,
+            authorVideos = metadata.videos,
         ),
         interaction = FullscreenInteractionInfo(
             coins = state.coinCount,

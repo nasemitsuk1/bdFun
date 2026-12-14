@@ -14,6 +14,9 @@ class SearchStateHolderTest {
     private val user = SearchUser(1, "用户", "", "")
     private class Fake : SearchRepository {
         var hotCalls = 0
+        val popularCalls = mutableListOf<String>()
+        var popular: suspend (String) -> Outcome<List<SearchUser>> = { Outcome.Success(emptyList()) }
+        override suspend fun popularUsers(keyword: String): Outcome<List<SearchUser>> { popularCalls += keyword; return popular(keyword) }
         val calls = mutableListOf<String>()
         val requests = mutableListOf<SearchRequest>()
         var suggest: suspend (String) -> Outcome<List<String>> = { Outcome.Success(listOf(it)) }
@@ -34,6 +37,55 @@ class SearchStateHolderTest {
         }
         override suspend fun pgc(keyword: String, bangumi: Boolean, page: Int) =
             Outcome.Success(emptyList<com.aritxonly.bdfun.core.model.pgc.SearchPgcItem>())
+    }
+
+    @Test fun videoAndPopularResultsArePublishedTogether() = runBlocking {
+        val source = Fake()
+        val pending = CompletableDeferred<Outcome<List<SearchUser>>>()
+        source.popular = { pending.await() }
+        source.videos = { Outcome.Success(listOf(video(it.keyword))) }
+        val holder = SearchStateHolder(source, wait = {})
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { holder.search("word", SearchFilterState()) }
+        assertEquals("word", source.requests.single().keyword)
+        assertTrue(holder.state.value.loading)
+        assertTrue(holder.state.value.results.isEmpty())
+        pending.complete(Outcome.Success(listOf(user)))
+        job.join()
+        val state = holder.state.value
+        assertEquals(listOf(user), state.popularUsers)
+        assertEquals("word", state.results.single().bvid)
+        assertFalse(state.loading)
+    }
+
+    @Test fun slowPopularResponseGatesVideoPublicationAndCannotOverwriteAnotherQuery() = runBlocking {
+        val source = Fake()
+        val late = CompletableDeferred<Outcome<List<SearchUser>>>()
+        source.popular = { if (it == "old") late.await() else Outcome.Success(emptyList()) }
+        source.videos = { Outcome.Success(listOf(video(it.keyword))) }
+        val holder = SearchStateHolder(source, wait = {})
+        val first = launch(start = CoroutineStart.UNDISPATCHED) { holder.search("old", SearchFilterState()) }
+        assertEquals("old", source.requests.single().keyword)
+        assertTrue(holder.state.value.results.isEmpty())
+        holder.search("new", SearchFilterState())
+        late.complete(Outcome.Success(listOf(user)))
+        first.join()
+        assertTrue(holder.state.value.popularUsers.isEmpty())
+        assertEquals("new", holder.state.value.results.single().bvid)
+    }
+
+    @Test fun popularUsersAreReusedForFilterChangesAndClearedForNewKeywords() = runBlocking {
+        val source = Fake()
+        source.popular = { if (it == "first") Outcome.Success(listOf(user)) else Outcome.Failure(AppError.Network("failed")) }
+        val holder = SearchStateHolder(source, wait = {})
+        holder.search("first", SearchFilterState())
+        holder.search("first", SearchFilterState(order = 2))
+        assertEquals(listOf("first"), source.popularCalls)
+        assertEquals(listOf(user), holder.state.value.popularUsers)
+        holder.search("second", SearchFilterState())
+        assertTrue(holder.state.value.popularUsers.isEmpty())
+        holder.search("first", SearchFilterState())
+        assertEquals(listOf(user), holder.state.value.popularUsers)
+        assertEquals(listOf("first", "second", "first"), source.popularCalls)
     }
 
     @Test fun hotListLoadsOnlyWhenEnabledAndEmpty() = runBlocking {

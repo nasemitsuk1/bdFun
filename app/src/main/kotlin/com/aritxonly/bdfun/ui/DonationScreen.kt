@@ -1,44 +1,42 @@
 package com.aritxonly.bdfun.ui
 
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import com.aritxonly.teakui.navigation.TeakChip
+import com.aritxonly.teakui.navigation.TeakSlidingChipRow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.graphics.lerp
+import com.aritxonly.teakui.chrome.TeakMotion
+import com.aritxonly.teakui.chrome.TeakLargeTitle
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
+import com.aritxonly.teakui.theme.TeakUiStyle
+import com.aritxonly.bdfun.presentation.common.PageClickSpec
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.R
-import com.aritxonly.teakui.settings.TeakSettingsPage
 import com.kyant.shapes.Capsule
-import kotlin.math.abs
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -47,76 +45,71 @@ private val WeChatGreen = Color(0xFF07C160)
 
 @Composable
 fun DonationScreen() {
-    var method by remember { mutableIntStateOf(0) }
-
-    TeakSettingsPage(title = "捐赠") {
-        item(key = "methods") {
-            Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    DonationMethodChip(
-                        text = "微信",
-                        selected = method == 0,
-                        accent = WeChatGreen,
-                        modifier = Modifier.weight(1f),
-                    ) { method = 0 }
-                    DonationMethodChip(
-                        text = "支付宝",
-                        selected = method == 1,
-                        accent = AlipayBlue,
-                        modifier = Modifier.weight(1f),
-                    ) { method = 1 }
-                }
+    val pager = rememberPagerState { 2 }
+    val scope = rememberCoroutineScope()
+    val inset = TeakUiStyle.design.contentInset(TeakChromeDefaults.ContentHorizontalPadding)
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+        .padding(top = TeakChromeDefaults.ContentTopPadding)) {
+        Box(Modifier.padding(horizontal = inset)) { TeakLargeTitle("捐赠") }
+        Spacer(Modifier.height(10.dp))
+        DonationMethods(pager) { target ->
+            scope.launch {
+                if (TeakMotion.enabled) pager.animateScrollToPage(target, animationSpec = PageClickSpec)
+                else pager.scrollToPage(target)
             }
         }
-
-        item(key = "qr") {
-            DonationQrCard(method = method, onToggle = { method = 1 - method })
+        HorizontalPager(
+            state = pager, modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = inset),
+            pageSpacing = 14.dp, beyondViewportPageCount = 1,
+        ) { method -> DonationQrCard(method) }
+        Box(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = 16.dp), contentAlignment = Alignment.Center) {
+            Text("感谢您对开源社区的支持与贡献", color = MiuixTheme.colorScheme.onBackgroundVariant, fontSize = 13.sp)
         }
-
-        item(key = "thanks") {
-            Box(modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 16.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    text = "感谢您对开源社区的支持与贡献",
-                    color = MiuixTheme.colorScheme.onBackgroundVariant,
-                    fontSize = 13.sp,
-                )
-            }
-        }
-
-        item(key = "space") { Spacer(Modifier.height(24.dp)) }
     }
 }
 
-/** 收款码区域：二维码不再套外层圆角矩形，按屏幕可用高度垂直居中。 */
+// 两侧各补半个全角字宽，和「支付宝」同宽，由直播分类组件统一处理碰撞、回弹和逐枚裁剪。
+private val donationChips = listOf(TeakChip(0, "\u2002微信\u2002"), TeakChip(1, "支付宝"))
+
 @Composable
-private fun DonationQrCard(method: Int, onToggle: () -> Unit) {
-    var dragTotal by remember { mutableFloatStateOf(0f) }
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height((screenHeight * 0.62f).coerceAtLeast(360.dp))
-            .pointerInput(method) {
-                detectHorizontalDragGestures(
-                    onDragStart = { dragTotal = 0f },
-                    onDragEnd = {
-                        if (abs(dragTotal) > 70f) onToggle()
-                        dragTotal = 0f
-                    },
-                    onHorizontalDrag = { change, amount ->
-                        change.consume()
-                        dragTotal += amount
-                    },
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
+private fun DonationMethods(pager: PagerState, select: (Int) -> Unit) {
+    val colors = MiuixTheme.colorScheme
+    val gap = 12.dp
+    val fontSize = 14.sp
+    val style = LocalTextStyle.current.merge(TextStyle(fontSize = fontSize))
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelsWidth = remember(measurer, style, density) {
+        donationChips.sumOf { measurer.measure(AnnotatedString(it.label), style, maxLines = 1).size.width }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val padding = with(density) {
+            ((constraints.maxWidth - gap.roundToPx() - labelsWidth).coerceAtLeast(0) / 4).toDp()
+        }
+        val progress = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+        MiuixTheme(colors = colors.copy(primary = lerp(WeChatGreen, AlipayBlue, progress))) {
+            TeakSlidingChipRow(
+                chips = donationChips,
+                selectedKey = pager.targetPage,
+                onSelect = { select(it.key as Int) },
+                height = 42.dp,
+                horizontalPadding = padding,
+                spacing = gap,
+                fontSize = fontSize,
+                elasticTravel = true,
+                chipBackgroundColor = colors.surfaceContainerHigh,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DonationQrCard(method: Int) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val qrWidth = (maxHeight - 76.dp).coerceAtLeast(1.dp)
         if (method == 0) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.widthIn(max = qrWidth * 2 + 14.dp).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 DonationQr(
@@ -140,7 +133,7 @@ private fun DonationQrCard(method: Int, onToggle: () -> Unit) {
                 name = "绮锡Teak",
                 description = "绮锡Teak 支付宝收款码",
                 accent = AlipayBlue,
-                modifier = Modifier.fillMaxWidth(0.72f),
+                modifier = Modifier.width(minOf(maxWidth * 0.72f, qrWidth)),
             )
         }
     }
@@ -200,30 +193,5 @@ private fun DonationQr(
                 fontWeight = FontWeight.Medium,
             )
         }
-    }
-}
-
-@Composable
-private fun DonationMethodChip(
-    text: String,
-    selected: Boolean,
-    accent: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val colors = MiuixTheme.colorScheme
-    Box(
-        modifier = modifier
-            .height(42.dp)
-            .clip(Capsule())
-            .background(if (selected) accent else colors.surfaceContainerHigh)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            color = if (selected) Color.White else colors.onBackgroundVariant,
-            fontSize = 14.sp,
-        )
     }
 }

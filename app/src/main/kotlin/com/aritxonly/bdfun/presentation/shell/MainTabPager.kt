@@ -42,7 +42,7 @@ internal data class DynamicTabPagerBindings(
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun MainTabPager(
-    pager: androidx.compose.foundation.pager.PagerState,
+    pager: MainTabMotion,
     homeFeed: com.aritxonly.bdfun.feature.home.presentation.HomeFeedState,
     session: UserProfile?, settings: SettingsBindings, dynamicRefreshTick: Int,
     mineList: androidx.compose.foundation.lazy.LazyListState,
@@ -74,16 +74,7 @@ internal fun MainTabPager(
         withFrameNanos { }
         retainedPages = pager.pageCount - 1
     }
-    HorizontalPager(
-        state = pager,
-        modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = retainedPages,
-        // 主 tab（首页/动态/我的）只由底栏点击切换；左右滑动留给首页内部的
-        // 推荐/直播/番剧分段，避免一次横划同时牵动两套分页。
-        userScrollEnabled = false,
-        // 到头/到尾再滑不出现任何回弹动画
-        overscrollEffect = null,
-    ) { page ->
+    MainTabLayers(pager, retainedPages) { page ->
         when (page) {
             0 -> androidx.compose.runtime.key(settings.homeChannels, settings.homeChannelOrder) { HomeSectionPager(
                 homeSection = homeSection,
@@ -93,7 +84,7 @@ internal fun MainTabPager(
                 session = session,
                 settings = settings,
                 topBarHeight = topBarHeight,
-                interactive = homeInteractive && pager.settledPage == 0 && !pager.isScrollInProgress,
+                interactive = homeInteractive && pager.settledPage == 0,
                 context = context,
                 homeAutoPlay = homeAutoPlay,
             ) }
@@ -110,7 +101,7 @@ internal fun MainTabPager(
                 onTabChange = dynamic.onTabChange,
                 onTabPositionChange = dynamic.onPositionChange,
                 onUpProgress = { if (pager.currentPage == 1) onDynamicUpProgress(it) },
-                visibleInShell = pager.settledPage == 1 && !pager.isScrollInProgress,
+                visibleInShell = pager.settledPage == 1,
             )
 
             else -> MainMineTab(session, settings, mineList)

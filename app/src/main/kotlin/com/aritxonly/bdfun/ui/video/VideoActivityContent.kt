@@ -37,7 +37,10 @@ internal fun VideoActivityContent(
     pipMode: Boolean, host: VideoActivityHostActions, browsing: VideoBrowsingStateHolder,
 ) {
     val page = LocalVideoPageState.current
-    val initialVideo = rememberVideoActivityEntry(route?.snapshot, requestedBvid, requestedAid, host, page.dependencies.controllers) ?: return
+    val directFeed = rememberDirectPortraitFeed(browsing, settings)
+    val initialVideo = if (directFeed != null) {
+        directFeed.items.value.firstOrNull() ?: return
+    } else rememberVideoActivityEntry(route?.snapshot, requestedBvid, requestedAid, host, page.dependencies.controllers) ?: return
     LaunchedEffect(initialVideo) { browsing.start(initialVideo) }
     val session by browsing.state.collectAsState()
     val video = session.current?.video ?: initialVideo
@@ -87,7 +90,7 @@ internal fun VideoActivityContent(
         Triple(initialRoute.commentRoot, initialRoute.commentTarget, initialRoute.seekMs)
     } else Triple(0L, 0L, 0L)
     val scene = VideoActivityScene(video, commentRequest, initialRoute?.epId ?: 0L, initialRoute?.seasonId ?: 0L)
-    PortraitVideoPager(video, browsing, pipMode, host.isCellular, settings, isLoggedIn) {
+    PortraitVideoPager(video, browsing, pipMode, host.isCellular, settings, isLoggedIn, directFeed, host.onBack) {
         CompositionLocalProvider(LocalVideoDetailListState provides detailList) {
             VideoBrowsingScene(isLoggedIn, settings, scene, pipMode, host, ui, navigation, session) { item, bounds, dismiss ->
                 val next = browsing.snapshotAfterOpen(item, forceAutoPlay = true)
@@ -121,8 +124,11 @@ private fun VideoBrowsingScene(
     val page = LocalVideoPageState.current
     var stackVisible by remember { mutableStateOf(false) }
     var stackTransitioning by remember { mutableStateOf(false) }
-    val fullscreen = page.playerUi.fullscreen || pipMode
-    val alpha = rememberManualProgress(if (fullscreen) 0f else 1f, 200f)
+    // 竖屏首帧早于详情页发布全屏状态，不能让详情的渐变和标签栏先画出来再淡出。
+    val portrait = LocalPortraitMode.current?.active == true
+    val fullscreen = portrait || page.playerUi.fullscreen || pipMode
+    val transitionAlpha = rememberManualProgress(if (fullscreen) 0f else 1f, 200f)
+    val alpha = if (portrait) 0f else transitionAlpha
     val pager = androidx.compose.foundation.pager.rememberPagerState(
         initialPage = if (scene.commentRequest.first > 0L) 1 else 0, pageCount = { 2 },
     )
@@ -134,7 +140,7 @@ private fun VideoBrowsingScene(
     BindBrowsingPageChange(scene.video, session.visits.size > 1, ui, pager)
     val smallestWidthDp = configuration.smallestScreenWidthDp
     val statusBarDp = rememberStatusBarTop()
-    val immersive = LocalPortraitMode.current?.active == true || settings.videoImmersiveStatusBar
+    val immersive = portrait || settings.videoImmersiveStatusBar
     val playerTopInset = if (immersive) 0.dp else statusBarDp
     BindVideoActivityWindow(immersive, ui, host)
     val contentBackdrop = rememberVideoBrowsingContentBackdrop(settings)
@@ -185,7 +191,7 @@ private fun VideoBrowsingScene(
             ) {
                 VideoActivityBody(isLoggedIn, settings, scene, layout, ui, pager, scope, navigation,
                     contentBackdrop = contentBackdrop,
-                    forceAutoPlay = session.current?.forceAutoPlay == true,
+                    forceAutoPlay = session.current?.forceAutoPlay == true || LocalPortraitMode.current?.directExit != null,
                 )
             }
         }

@@ -123,7 +123,9 @@ private fun playerFeedbackSlots(
     showFullscreenRecommendations: () -> Boolean,
 ) = PlayerFeedbackSlots(
     buffering = { modifier ->
-        TvBuffering(modifier = modifier, tvSize = 26.4.dp, transferredBytes = { playback.transferredBytes })
+        if (com.aritxonly.bdfun.ui.LocalPortraitMode.current?.active == true) {
+            com.aritxonly.teakui.chrome.TeakLoadingIndicator(modifier = modifier, label = "正在加载…")
+        } else TvBuffering(modifier = modifier, tvSize = 26.4.dp, transferredBytes = { playback.transferredBytes })
     },
     seekThumbnail = { position, modifier -> PlayerSeekThumbnail(bvid, cid, position, modifier) },
     endedRecommendations = playerEndedRecommendationSlots,

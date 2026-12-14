@@ -38,8 +38,10 @@ fun VideoPageBody(
             Modifier.fillMaxSize()
         }
         Box(modifier = contentLayer) {
-            if (layout.splitPanes) VideoCommentTopFade(layout)
-            VideoPageTopFade(layout, playerBottomPx)
+            if (layout.overlayAlpha > 0f) {
+                if (layout.splitPanes) VideoCommentTopFade(layout)
+                VideoPageTopFade(layout, playerBottomPx)
+            }
             var current by ui.comments
             val c = if (layout.pictureInPicture) null else current
             if (c != null) {

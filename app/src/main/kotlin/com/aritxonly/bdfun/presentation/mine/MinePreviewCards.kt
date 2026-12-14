@@ -7,7 +7,7 @@ import com.aritxonly.teakui.theme.TeakUiStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
+import com.aritxonly.bdfun.presentation.common.FullBleedRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,30 +44,29 @@ internal fun MinePreviewCard(kind: MinePreviewKind, section: MinePreviewSection,
         MinePreviewKind.WatchLater -> "稍后再看"
     }
 
-    val surfaceColor = MiuixTheme.colorScheme.surfaceContainer
-    val dividerColor = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.12f)
-    Column(Modifier.fillMaxWidth().clip(
-        TeakUiStyle.design.cardShape(teakContainerShape(22.dp)),
-    )
-        .background(surfaceColor)
-        .padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), fontSize = 15.sp, lineHeight = 18.sp, color = MiuixTheme.colorScheme.onBackground,
-                minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (section.loaded && section.error != null) Text("重试",
-                Modifier.clickable(onClick = retry).padding(horizontal = 6.dp, vertical = 6.dp), fontSize = 12.sp,
-                lineHeight = 18.sp, minLines = 1, maxLines = 1, color = MiuixTheme.colorScheme.primary)
-            Row(
-                Modifier.clickable(onClick = openAll).padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("查看全部", fontSize = 12.sp, lineHeight = 18.sp, minLines = 1, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, color = MiuixTheme.colorScheme.onBackgroundVariant)
-                Spacer(Modifier.width(4.dp))
-                AppGlyph(teakIcons.ArrowRight, MiuixTheme.colorScheme.onBackgroundVariant, size = 12.dp)
-            }
+    Column(verticalArrangement = Arrangement.spacedBy(TeakUiStyle.design.itemSpacing(12.dp, 6.dp))) {
+        MinePreviewHeader(title, openAll)
+        Column(
+            Modifier.fillMaxWidth().clip(TeakUiStyle.design.cardShape(teakContainerShape(22.dp)))
+                .background(MiuixTheme.colorScheme.surfaceContainer).padding(16.dp),
+        ) {
+            MinePreviewBody(kind, section, navigation, openAll, prepareQueue, retry)
         }
-        MinePreviewBody(kind, section, navigation, openAll, prepareQueue, retry)
+    }
+}
+
+@Composable
+internal fun MinePreviewHeader(title: String, onClick: () -> Unit) {
+    val color = MiuixTheme.colorScheme.onBackgroundVariant
+    Row(
+        Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClick = onClick)
+            .padding(horizontal = if (TeakUiStyle.isClassic) 16.dp else 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, Modifier.weight(1f), fontSize = 12.sp, color = color)
+        Text("查看全部", fontSize = 12.sp, color = color)
+        Spacer(Modifier.width(4.dp))
+        AppGlyph(teakIcons.ChevronForward, color, size = 14.dp)
     }
 }
 
@@ -79,7 +79,7 @@ private fun MinePreviewBody(kind: MinePreviewKind, section: MinePreviewSection, 
         val density = LocalDensity.current
         val textHeight = with(density) { 18.sp.toDp() * 2 + 16.sp.toDp() }
         val folderRow = maxOf(55.dp, with(density) { 20.sp.toDp() + 16.sp.toDp() } + 6.dp)
-        val bodyHeight = if (kind == MinePreviewKind.Favorites) folderRow * MineFolderPreviewLimit + 14.dp * (MineFolderPreviewLimit - 1)
+        val bodyHeight = if (kind == MinePreviewKind.Favorites) folderRow * 2 + 14.dp
             else videoWidth / (16f / 9f) + textHeight + 12.dp
         // 固定的是与实际内容相同的预留高度；字体缩放和窗口宽度仍参与尺寸计算。
         Box(Modifier.fillMaxWidth().height(bodyHeight), contentAlignment = Alignment.Center) {
@@ -89,7 +89,7 @@ private fun MinePreviewBody(kind: MinePreviewKind, section: MinePreviewSection, 
                     color = MiuixTheme.colorScheme.primary, fontSize = 13.sp)
                 !section.loaded -> MiuixLoadingRow(verticalPadding = 0.dp)
                 kind == MinePreviewKind.Favorites -> Column(Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)) { MineFolderPreviews(section, openAll) }
+                    verticalArrangement = Arrangement.spacedBy(14.dp)) { MineFolderPreviews(section, openAll, minOf(96.dp, videoWidth * 0.52f)) }
                 section.entries.isEmpty() -> MinePreviewMessage(
                     if (kind == MinePreviewKind.History) "还没有观看记录" else "还没有待看视频")
                 else -> MineVideoPreviews(section, kind == MinePreviewKind.History, navigation, prepareQueue, videoWidth)
@@ -99,19 +99,27 @@ private fun MinePreviewBody(kind: MinePreviewKind, section: MinePreviewSection, 
 }
 
 @Composable
-private fun MineFolderPreviews(section: MinePreviewSection, openAll: () -> Unit) {
+private fun MineFolderPreviews(section: MinePreviewSection, openAll: () -> Unit, coverWidth: Dp) {
     if (section.folders.isEmpty()) MinePreviewMessage("还没有收藏夹")
-    section.folders.forEach { folder ->
-        Row(Modifier.fillMaxWidth().clickable(onClick = openAll), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            AsyncImage(rememberImageRequest(folder.cover), null, contentScale = ContentScale.Crop,
-                modifier = Modifier.size(88.dp, 55.dp).clip(RoundedCornerShape(12.dp))
-                    .background(MiuixTheme.colorScheme.surfaceContainerHigh))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(folder.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, lineHeight = 20.sp,
-                    color = MiuixTheme.colorScheme.onBackground)
-                Text("共 ${folder.count} 视频", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, lineHeight = 16.sp, color = MiuixTheme.colorScheme.onBackgroundVariant)
+    section.folders.chunked(2).forEach { folders ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            folders.forEach { folder ->
+                Row(Modifier.weight(1f).clickable(interactionSource = null, indication = null, onClick = openAll),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AsyncImage(rememberImageRequest(folder.cover), null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.width(coverWidth).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp))
+                            .background(MiuixTheme.colorScheme.surfaceContainerHigh))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(folder.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp,
+                            color = MiuixTheme.colorScheme.onBackground)
+                        Text(
+                            "共 ${folder.count} 视频", maxLines = 1,
+                            color = MiuixTheme.colorScheme.onBackgroundVariant, fontSize = 10.sp,
+                        )
+                    }
+                }
             }
+            if (folders.size == 1) Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -123,10 +131,10 @@ private fun MineVideoPreviews(section: MinePreviewSection, history: Boolean, nav
     val videos = androidx.compose.runtime.remember(section.entries, history) {
         section.entries.map { it.mineVideo(history) }
     }
-    LazyRow(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    FullBleedRow(sidePadding = 16.dp, modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(section.entries, key = { index, entry -> "${entry.bvid}-$index" }) { index, entry ->
             val video = videos.getOrNull(index) ?: entry.mineVideo(history)
-            Column(Modifier.width(width).clickable {
+            Column(Modifier.width(width).clickable(interactionSource = null, indication = null) {
                 prepareQueue(videos, video.bvid)
                 navigation.onOpenVideo(video)
             },
@@ -137,20 +145,24 @@ private fun MineVideoPreviews(section: MinePreviewSection, history: Boolean, nav
                         modifier = Modifier.fillMaxSize())
                     VideoChargeBadge(video.isCharge)
                     val progress = if (history) entry.historyProgress() else null
-                    if (progress != null || entry.duration > 0) Text(progress?.label ?: formatDuration(entry.duration), color = Color.White,
-                        fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
-                            .clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(alpha = 0.55f))
-                            .padding(horizontal = 4.dp, vertical = 2.dp))
+                    if (progress != null || entry.duration > 0) {
+                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp)
+                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f)))))
+                        Text(progress?.label ?: formatDuration(entry.duration), color = Color.White,
+                            fontSize = 10.sp, lineHeight = 11.sp,
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 5.dp, bottom = 4.dp))
+                    }
                     progress?.fraction?.let { fraction ->
                         HistoryCoverProgress(fraction, Modifier.align(Alignment.BottomStart))
                     }
                 }
                 Text(entry.title, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, lineHeight = 18.sp,
                     color = MiuixTheme.colorScheme.onBackground)
-                Text(if (history && entry.progress < 0) "已看完" else if (history && entry.progress > 0)
-                    "看到 ${entry.progress / 60}:${(entry.progress % 60).toString().padStart(2, '0')}" else entry.author,
-                    minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp, lineHeight = 16.sp,
-                    color = MiuixTheme.colorScheme.onBackgroundVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    VideoOwnerBadges(video)
+                    Text(entry.author, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        fontSize = 11.sp, lineHeight = 16.sp, color = MiuixTheme.colorScheme.onBackgroundVariant)
+                }
             }
         }
     }

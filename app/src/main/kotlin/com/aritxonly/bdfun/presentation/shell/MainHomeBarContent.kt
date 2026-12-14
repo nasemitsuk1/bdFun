@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.bdfun.presentation.common.PageClickSpec
 import com.aritxonly.teakui.theme.TeakStyle
 
 import com.aritxonly.bdfun.navigateToMessages
@@ -14,7 +13,6 @@ import com.aritxonly.bdfun.ui.HomeTopBarSearch
 import com.aritxonly.bdfun.ui.HomeTopBarActions
 import com.aritxonly.bdfun.ui.HomeTopBarTabs
 import com.aritxonly.bdfun.ui.rememberTeakHaptics
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun MainHomeBarContent(settings: SettingsBindings, shell: MainShellState, bottomSearch: Boolean = false, tabsCollapseProgress: () -> Float = { 0f }, resultActions: (@Composable () -> Unit)? = null) {
@@ -77,12 +75,9 @@ internal fun MainHomeBarContent(settings: SettingsBindings, shell: MainShellStat
             onOpenMessages = { haptics.tap(); navigateToMessages(context) },
             onOpenProfile = {
             if (session == null && !(AppGraph.api.isLoggedIn &&
-                (!AppGraph.session.resolved || AppGraph.session.refreshing))) navigateToLogin(context) else appScope.launch {
+                (!AppGraph.session.resolved || AppGraph.session.refreshing))) navigateToLogin(context) else {
                 ui.dynamicTabRequested = false
-                tabPagerState.animateScrollToPage(
-                    2,
-                    animationSpec = PageClickSpec,
-                )
+                ui.animateTab(appScope, tabPagerState, 2)
             }
         },
         ),

@@ -11,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.flow.filterNot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.library.application.*
@@ -28,7 +29,11 @@ internal fun LibraryScreen(
 
 @Composable
 private fun LibraryContent(runtime: LibraryRuntime, searchOverlayHost: LibrarySearchOverlayHost? = null) {
-    val data by androidx.compose.runtime.key(runtime.data) { runtime.data.state.collectAsState() }
+    // 批量操作时保留当前画面，避免每批成功后把下一页补到视口里再播放动画。
+    val data by androidx.compose.runtime.key(runtime.data) {
+        val rows = remember(runtime.data) { runtime.data.state.filterNot { it.busy } }
+        rows.collectAsState(initial = LibraryUiState())
+    }
     val interaction by androidx.compose.runtime.key(runtime.interaction) { runtime.interaction.state.collectAsState() }
     val pagerState = runtime.pager
     val progress = remember { derivedStateOf { pagerState.currentPage + pagerState.currentPageOffsetFraction } }
@@ -91,6 +96,7 @@ internal fun LibraryPagerPage(
                 runtime.dependencies.localCollection.clear()
                 runtime.dependencies.playbackQueue.set(items, bvid, title, libraryAutoContinue(context, mode))
             },
+            onHistoryCategory = runtime.interaction::setHistoryCategory,
             onPrepareCollection = { items, bvid, title ->
                 runtime.dependencies.playbackQueue.set(items, bvid, title, libraryAutoContinue(context, mode))
                 runtime.dependencies.localCollection.set(bvid, items, title)

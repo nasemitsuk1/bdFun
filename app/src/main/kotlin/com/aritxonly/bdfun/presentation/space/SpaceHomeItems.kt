@@ -60,7 +60,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.spaceHomeItems(
                                     navigateToVideo(context, video)
                                 },
                                 modifier = Modifier.weight(1f),
-                                showOwner = false,
+                                metadata = com.aritxonly.bdfun.ui.VideoGridMetadata.None,
                             )
                         }
                     }

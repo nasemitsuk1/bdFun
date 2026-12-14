@@ -16,6 +16,8 @@ internal class SpaceBannerStateHolder {
 internal class SpaceSelectionStateHolder {
     var selectedTab by mutableIntStateOf(0)
     var submissionMode by mutableIntStateOf(0)
+    var videoByPlay by mutableStateOf(false)
+    var preparingPlayback by mutableStateOf(false)
     var selectedCollection by mutableStateOf<SpaceSeason?>(null)
 }
 internal class SpaceHeaderStateHolder {
@@ -39,5 +41,6 @@ internal data class SpaceScreenLayout(
 internal class SpaceScreenActions(
     val context: android.content.Context, val onSelectTab: (Int) -> Unit,
     val onLoadCollection: (SpaceSeason) -> Unit, val onLoadArticles: (Int) -> Unit,
+    val onPlayAll: () -> Unit, val onVideoOrder: (Boolean) -> Unit,
     val onFollow: () -> Unit, val onPageDrag: (Float) -> Float,
 )

@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 class PortraitMode(val bottomLift: Boolean, val search: () -> Unit) {
+    var directExit: (() -> Unit)? = null
+    var showEntry by mutableStateOf(true)
     var foreground: PortraitPlaybackSlot? = null
     var selected: PortraitPreparedVideo? = null
     val prepared = androidx.compose.runtime.mutableStateMapOf<String, PortraitPreparedVideo>()

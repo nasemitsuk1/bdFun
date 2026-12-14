@@ -22,21 +22,19 @@ import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.aritxonly.bdfun.core.model.user.SentRecord
 import com.aritxonly.bdfun.feature.mine.application.*
+import com.aritxonly.bdfun.feature.sent.application.formatSentAt
 
 @Composable
 internal fun MineRecent(cardShape: androidx.compose.ui.graphics.Shape, records: List<SentRecord>, navigation: MineNavigation) {
     val colors = MiuixTheme.colorScheme
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .background(colors.surfaceContainer),
-    ) {
-        MineRow("我的评论与弹幕", trailingText = "全部", onClick = navigation.onOpenSentHistory)
-        // 最近三条评论 / 弹幕
-        val recent = records
-        recent.forEach { record ->
-            MineRecentRecord(record, navigation)
+    Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(
+        com.aritxonly.teakui.theme.TeakUiStyle.design.itemSpacing(12.dp, 6.dp),
+    )) {
+        MinePreviewHeader("我的评论与弹幕", navigation.onOpenSentHistory)
+        if (records.isNotEmpty()) {
+            Column(Modifier.fillMaxWidth().clip(cardShape).background(colors.surfaceContainer)) {
+                records.forEach { record -> MineRecentRecord(record, navigation) }
+            }
         }
     }
 }
@@ -57,14 +55,7 @@ private fun MineRecentRecord(record: SentRecord, navigation: MineNavigation) {
             .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        com.aritxonly.bdfun.presentation.common.TeakCapsuleChip(
-            text = if (isDanmaku) "弹幕" else "评论",
-            selected = false,
-            onClick = {},
-            height = 24.dp,
-            horizontalPadding = 12.dp,
-            fontSize = 11.sp,
-        )
+        RoleBadge(text = if (isDanmaku) "弹幕" else "评论", fontSize = 11.sp)
         Spacer(Modifier.width(8.dp))
         Text(
             text = record.text,
@@ -74,13 +65,12 @@ private fun MineRecentRecord(record: SentRecord, navigation: MineNavigation) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (isDanmaku) {
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = formatVideoPosition(record.videoTimeMs),
-                color = colors.onBackgroundVariant.copy(alpha = 0.8f),
-                fontSize = 10.sp,
-            )
-        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = formatSentAt(record.sentAt),
+            color = colors.onBackgroundVariant.copy(alpha = 0.8f),
+            fontSize = 10.sp,
+            maxLines = 1,
+        )
     }
 }

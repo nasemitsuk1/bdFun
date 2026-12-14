@@ -44,10 +44,10 @@ internal fun CommentPictures(urls: List<String>, onOpen: (Int, Rect, Float, List
     ) {
         urls.forEachIndexed { index, url ->
             var ratio by remember(url) { mutableFloatStateOf(0f) }
-            val pictureSize = if (urls.size == 1) Modifier.fillMaxWidth().aspectRatio(feedSingleImageAspect(ratio.toDouble()))
+            val pictureSize = if (urls.size == 1) Modifier.fillMaxWidth(commentSingleImageWidthFraction(ratio)).aspectRatio(feedSingleImageAspect(ratio.toDouble()))
                 else Modifier.size(96.dp)
             AsyncImage(
-                // 单图与动态页一样占满可用宽度，多图保留 96dp 方格。
+                // 单图按宽高比限制显示宽度，多图保留 96dp 方格。
                 model = rememberImageRequest(
                     com.aritxonly.bdfun.core.common.biliImageThumbUrl(url, if (urls.size == 1) 720 else 240),
                 ),
@@ -74,3 +74,10 @@ internal fun CommentPictures(urls: List<String>, onOpen: (Int, Rect, Float, List
 }
 
 private val CommentPictureRadius = 8.dp
+
+internal fun commentSingleImageWidthFraction(ratio: Float): Float = when {
+    ratio <= 0f -> 1f
+    ratio < 0.9f -> 0.6f
+    ratio <= 1.1f -> 0.8f
+    else -> 1f
+}

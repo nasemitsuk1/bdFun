@@ -74,6 +74,8 @@ data class FullscreenCommentIdentity(
     val upMid: Long,
 )
 
+data class FullscreenVideoStats(val views: Long = 0, val danmakuCount: Long = 0, val pubdate: Long = 0)
+
 data class FullscreenVideoInfo(
     val title: String,
     val author: String,
@@ -82,10 +84,10 @@ data class FullscreenVideoInfo(
     val onlineCount: Long,
     val cover: String,
     val authorSummary: String = "",
+    val authorFollowers: Long = 0,
+    val authorVideos: Long = 0,
     val seasonTitle: String = "",
-    val views: Long = 0,
-    val danmakuCount: Long = 0,
-    val pubdate: Long = 0,
+    val stats: FullscreenVideoStats = FullscreenVideoStats(),
 )
 
 data class FullscreenInteractionInfo(

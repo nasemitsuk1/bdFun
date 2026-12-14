@@ -104,7 +104,7 @@ private fun RankSectionBlock(
     // 必须在这里 collect：直接读 state.value 只拿到一次性快照，加载完成不会重组。
     val ui by holder.state.collectAsState()
     val section = ui.sections.getOrNull(index) ?: fallback
-    LaunchedEffect(index) { holder.ensureSection(index) }
+    LaunchedEffect(index, section.loaded) { holder.ensureSection(index) }
     Column(Modifier.fillMaxWidth()) {
         RankSectionHeader(section.title, endPadding) { onOpenBoard(section) }
         Spacer(Modifier.height(8.dp))
@@ -118,7 +118,7 @@ private fun RankSectionBlock(
                 holder.retrySection(index)
             }
 
-            else -> RankCardRow(section.entries.take(PREVIEW_COUNT + 6), onOpenSeason, sidePadding)
+            else -> RankCardRow(section.entries.take(PREVIEW_COUNT + 6), onOpenSeason, sidePadding, endPadding)
         }
         Spacer(Modifier.height(6.dp))
     }
@@ -175,11 +175,12 @@ private object HorizontalOverscrollConsumer : NestedScrollConnection {
 }
 
 @Composable
-private fun RankCardRow(entries: List<BangumiRankEntry>, onOpenSeason: (Long) -> Unit, sidePadding: Dp) {
+private fun RankCardRow(entries: List<BangumiRankEntry>, onOpenSeason: (Long) -> Unit, sidePadding: Dp, endPadding: Dp) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val cardWidth: Dp = ((maxWidth - 16.dp) / 3.35f).coerceAtMost(120.dp)
         FullBleedRow(
             sidePadding = sidePadding,
+            endPadding = endPadding,
             modifier = Modifier.nestedScroll(HorizontalOverscrollConsumer),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

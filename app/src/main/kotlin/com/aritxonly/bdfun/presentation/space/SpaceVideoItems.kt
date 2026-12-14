@@ -20,6 +20,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.spaceVideoItems(
         SpaceSubmissionVideoRow(modifier = tabEnterModifier) {
             RelatedRow(
                 item = video,
+                isSubmission = true,
                 metaLabel = com.aritxonly.bdfun.ui.formatDate(video.pubdate),
                 onClick = {
                     navigateToVideo(context, video)

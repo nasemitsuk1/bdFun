@@ -39,4 +39,5 @@ internal class LibraryModeActions(
     val onLongPressVideo: (VideoItem) -> Unit = {},
     /** 省略号与长按共用同一菜单；坐标用于锚定。 */
     val onVideoMenu: (VideoItem, androidx.compose.ui.geometry.Rect) -> Unit = { _, _ -> },
+    val onHistoryCategory: (HistoryCategory) -> Unit = {},
 )

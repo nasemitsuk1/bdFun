@@ -18,6 +18,8 @@ object HttpClients {
                 maxRequestsPerHost = 8
             },
         )
+        // API、图片和消息分别访问多个域名，避免默认的五条空闲连接被频繁挤出。
+        .connectionPool(okhttp3.ConnectionPool(12, 5, TimeUnit.MINUTES))
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(12, TimeUnit.SECONDS)
         .writeTimeout(12, TimeUnit.SECONDS)

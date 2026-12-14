@@ -17,6 +17,71 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SpaceStateHolderTest {
+    @Test fun switchingOrderFetchesFirstPageAndPagingUsesSameOrder() = runBlocking {
+        val source = Fake().apply { videos = listOf(video(1)) }
+        val holder = SpaceStateHolder(1, source)
+        assertTrue(holder.setVideoOrder(true))
+        holder.loadVideos(2)
+        assertEquals(listOf("videos:1:click", "videos:2:click"), source.requests)
+        assertTrue(holder.setVideoOrder(false))
+        assertEquals("videos:1:pubdate", source.requests.last())
+    }
+
+    @Test fun staleSortResponseCannotReplaceNewerOrder() = runBlocking {
+        val source = Fake()
+        val gate = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        val repo = object : SpaceRepository by source {
+            override suspend fun videos(mid: Long, page: Int, byPlay: Boolean): Outcome<List<VideoItem>> {
+                if (byPlay) { started.complete(Unit); gate.await() }
+                return Outcome.Success(listOf(video(if (byPlay) 1 else 2)))
+            }
+        }
+        val holder = SpaceStateHolder(1, repo)
+        val old = async { holder.setVideoOrder(true) }
+        started.await()
+        assertTrue(holder.setVideoOrder(false))
+        gate.complete(Unit); old.await()
+        assertEquals(listOf("BV2"), holder.state.value.videos.items.map { it.bvid })
+    }
+
+    @Test fun playAllFetchesRemainingPagesInSelectedOrder() = runBlocking {
+        val requests = mutableListOf<Pair<Int, Boolean>>()
+        val repo = object : SpaceRepository by Fake() {
+            override suspend fun videos(mid: Long, page: Int, byPlay: Boolean): Outcome<List<VideoItem>> {
+                requests += page to byPlay
+                return Outcome.Success(when (page) { 1 -> listOf(video(1)); 2 -> listOf(video(2)); else -> emptyList() })
+            }
+        }
+        val holder = SpaceStateHolder(1, repo)
+        assertTrue(holder.setVideoOrder(true))
+        assertEquals(listOf("BV1", "BV2"), holder.allVideos()!!.map { it.bvid })
+        assertEquals(listOf(1 to true, 2 to true, 3 to true), requests)
+    }
+
+    @Test fun stalePageCannotOverwriteNewSort() = runBlocking {
+        val entered = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        val repo = object : SpaceRepository by Fake() {
+            override suspend fun videos(mid: Long, page: Int, byPlay: Boolean): Outcome<List<VideoItem>> {
+                if (page == 2) { entered.complete(Unit); gate.await() }
+                return Outcome.Success(listOf(video(if (byPlay) 2 else 1)))
+            }
+        }
+        val holder = SpaceStateHolder(1, repo)
+        val stale = async { holder.loadVideos(2) }
+        entered.await()
+        assertTrue(holder.setVideoOrder(true))
+        gate.complete(Unit); stale.await()
+        assertEquals(listOf("BV2"), holder.state.value.videos.items.map { it.bvid })
+        assertEquals(1, holder.state.value.videos.page)
+    }
+
+    @Test fun collectionSortUsesPlayCount() {
+        val videos = listOf(video(1).copy(play = 2), video(2).copy(play = 9))
+        assertEquals(listOf("BV2", "BV1"), sortSpaceVideos(videos, true).map { it.bvid })
+    }
+
     @Test fun searchIgnoresOldQueryResponse() = runBlocking {
         val source = Fake().apply { videos = listOf(video(1)); videosGate = CompletableDeferred() }
         val holder = SpaceToolsStateHolder(1, source) { true }
@@ -146,7 +211,7 @@ class SpaceStateHolderTest {
         ),
     )
     private class Fake : SpaceRepository {
-        override suspend fun searchVideos(mid: Long, keyword: String, page: Int) = videos(mid, page)
+        override suspend fun searchVideos(mid: Long, keyword: String, page: Int) = videos(mid, page, false)
         var blockResult: Outcome<Boolean> = Outcome.Success(true)
         override suspend fun block(mid: Long) = blockResult
         var profile: Outcome<SpaceInfo> = Outcome.Success(SpaceInfo(UserProfile(1, "姓名", "", "", 1, 0.0, false, ""), emptyList()))
@@ -164,8 +229,8 @@ class SpaceStateHolderTest {
         override suspend fun seasons(mid: Long): Outcome<List<SpaceSeason>> { visit("seasons"); return Outcome.Success(emptyList()) }
         override suspend fun dynamics(mid: Long, offset: String): Outcome<FeedPage> { visit("dynamics"); return dynamicResult }
         override suspend fun relation(mid: Long): Outcome<Int?> { visit("relation"); return Outcome.Success(relation) }
-        override suspend fun videos(mid: Long, page: Int): Outcome<List<VideoItem>> {
-            visit("videos:$page"); videosGate?.await()
+        override suspend fun videos(mid: Long, page: Int, byPlay: Boolean): Outcome<List<VideoItem>> {
+            visit("videos:$page:${if (byPlay) "click" else "pubdate"}"); videosGate?.await()
             return Outcome.Success(videos)
         }
         override suspend fun articles(mid: Long, page: Int): Outcome<List<SpaceArticle>> { visit("articles:$page"); return Outcome.Success(emptyList()) }
@@ -281,7 +346,7 @@ class SpaceStateHolderTest {
     }
 
     @Test fun closeRejectsLateBootstrapAtEveryAwaitStage() = runBlocking {
-        for (stage in listOf("profile", "seasons", "dynamics", "relation", "videos:1")) {
+        for (stage in listOf("profile", "seasons", "dynamics", "relation", "videos:1:pubdate")) {
             val source = Fake(); source.videos = listOf(video(9))
             val entered = CompletableDeferred<Unit>(); val gate = CompletableDeferred<Unit>()
             source.hook = { if (it == stage) { entered.complete(Unit); gate.await() } }
@@ -293,13 +358,13 @@ class SpaceStateHolderTest {
         }
     }
     @Test fun closeRejectsEveryLateContentResponseAndReleasesFlags() = runBlocking {
-        for (stage in listOf("videos:2", "articles:2", "bangumi:2", "shop", "collection", "dynamics")) {
+        for (stage in listOf("videos:2:pubdate", "articles:2", "bangumi:2", "shop", "collection", "dynamics")) {
             val source = Fake(); source.videos = listOf(video(9))
             val entered = CompletableDeferred<Unit>(); val gate = CompletableDeferred<Unit>()
             source.hook = { if (it == stage) { entered.complete(Unit); gate.await() } }
             val holder = SpaceStateHolder(1, source)
             val job = launch { when (stage) {
-                "videos:2" -> holder.loadVideos(2)
+                "videos:2:pubdate" -> holder.loadVideos(2)
                 "articles:2" -> holder.loadArticles(2)
                 "bangumi:2" -> holder.loadBangumi(2)
                 "shop" -> holder.loadShop()
@@ -340,7 +405,7 @@ class SpaceStateHolderTest {
     }
     @Test fun swallowedCancellationStillCannotPublishOrAdvancePage() = runBlocking {
         val source = Fake(); source.videos = listOf(video(9))
-        source.hook = { if (it == "videos:2") try { awaitCancellation() } catch (_: CancellationException) {} }
+        source.hook = { if (it == "videos:2:pubdate") try { awaitCancellation() } catch (_: CancellationException) {} }
         val holder = SpaceStateHolder(1, source)
         val job = launch(start = CoroutineStart.UNDISPATCHED) { holder.loadVideos(2) }; job.cancelAndJoin()
         assertTrue(holder.state.value.videos.items.isEmpty()); assertEquals(1, holder.state.value.videos.page)

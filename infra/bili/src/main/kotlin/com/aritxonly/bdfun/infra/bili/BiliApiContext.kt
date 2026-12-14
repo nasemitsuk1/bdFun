@@ -148,6 +148,7 @@ internal class BiliApiContext(
     @Volatile
     internal var buvidRetryAt = 0L
 
+    internal val webOnlyIm: Boolean get() = useWebIm(isLoggedIn, cookieJar.value("access_key"))
     val isLoggedIn: Boolean get() = cookieJar.hasSession
     val mid: Long get() = cookieJar.mid
     val csrf: String get() = cookieJar.csrf
@@ -181,3 +182,5 @@ internal class DanmakuSegmentCache : LinkedHashMap<Pair<Long, Int>, List<Danmaku
 }
 
 internal data class MessageVideoBrief(val cover: String, val ownerMid: Long, val bvid: String = "")
+
+internal fun useWebIm(hasSession: Boolean, accessKey: String) = hasSession && accessKey.isBlank()

@@ -27,9 +27,8 @@ internal fun BoxScope.MainMineChrome(shell: MainShellState, pageFloat: () -> Flo
     val visible by remember(pageFloat) {
         androidx.compose.runtime.derivedStateOf { pageFloat() > 1.01f }
     }
-    if (!visible) return
     val context = LocalContext.current
-    DisposableEffect(context) {
+    if (visible) DisposableEffect(context) {
         val window = context.findHostActivity()?.window
         val previous = window?.isStatusBarContrastEnforced
         // 主窗口已由 enableEdgeToEdge 铺满；只在我的页去掉系统额外蒙层。
@@ -42,6 +41,7 @@ internal fun BoxScope.MainMineChrome(shell: MainShellState, pageFloat: () -> Flo
     Box(
         modifier = Modifier
             .align(Alignment.TopCenter)
+            .placeVisibleChrome { visible }
             .then(
                 if (materialHeightPx > 0) {
                     Modifier.height(with(density) { materialHeightPx.toDp() })

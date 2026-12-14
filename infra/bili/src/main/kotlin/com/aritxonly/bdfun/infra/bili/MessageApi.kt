@@ -150,10 +150,12 @@ internal suspend fun BiliApiContext.messageSessions(
     pageSize: Int = 25,
     onEnriched: ((List<MessageSession>) -> Unit)? = null,
 ): MessageSessionPage = withContext(Dispatchers.IO) {
-    val request = mutableMapOf("session_type" to "4", "group_fold" to "0",
+    val web = webOnlyIm
+    val request = mutableMapOf("session_type" to if (web) "1" else "4", "group_fold" to if (web) "1" else "0",
         "unfollow_fold" to "0", "sort_rule" to "2", "size" to pageSize.toString(), "mobi_app" to "web")
+    if (web) request["build"] = "0"
     if (sessionTs > 0L) request["session_ts"] = sessionTs.toString()
-    val data = dataRequest("/session_svr/v1/session_svr/get_sessions", request, base = VC)
+    val data = dataRequest("/session_svr/v1/session_svr/get_sessions", request, signed = web, base = VC)
     val mapped = mapMessageSessions(data, followingOnly, pageSize)
     val system = mapped.items
     // 首屏先返回：内存缓存里已经有的名字/头像立即带上，其余留给后台补全。

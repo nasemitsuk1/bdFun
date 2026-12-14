@@ -29,9 +29,7 @@ import com.aritxonly.teakui.chrome.TeakGrabberBar
 import com.aritxonly.teakui.chrome.TeakPageMaterialFrom
 import com.aritxonly.teakui.chrome.LocalTeakPageScrollState
 import com.aritxonly.teakui.chrome.LocalProgressiveTopBarMaterialHosted
-import com.aritxonly.teakui.chrome.LocalTopBarButtonMaterialProgress
 import com.aritxonly.teakui.chrome.rememberTeakPageScrollState
-import com.aritxonly.teakui.chrome.rememberTopBarEdgeProgress
 import com.aritxonly.teakui.chrome.TrackTeakPageScroll
 import com.aritxonly.teakui.material.LocalTeakBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -81,8 +79,6 @@ private fun PortraitSheetContent(
     val detail = content.read.detail
     val descriptionScroll = rememberTeakPageScrollState()
     val commentsScroll = rememberTeakPageScrollState()
-    val activeScroll = if (pager.currentPage == 0) descriptionScroll else commentsScroll
-    val materialProgress = rememberTopBarEdgeProgress(activeScroll.materialProgress)
     // 面板已在视频下方，评论列表不应再为窗口状态栏留出一段不可滚动的区域。
     Box(Modifier.fillMaxSize().consumeWindowInsets(WindowInsets.statusBars).layerBackdrop(backdrop)) {
         HorizontalPager(
@@ -105,9 +101,9 @@ private fun PortraitSheetContent(
     }
     // 只采集列表。标签栏、楼中楼与输入栏都在录制层之外，防止画面自引用。
     CompositionLocalProvider(
+        com.aritxonly.teakui.theme.LocalTeakControlEmphasis provides true,
         LocalTeakBackdrop provides backdrop,
-        LocalProgressiveTopBarMaterialHosted provides true,
-        LocalTopBarButtonMaterialProgress provides materialProgress,
+        LocalProgressiveTopBarMaterialHosted provides false,
     ) {
         TeakPageMaterialFrom(backdrop) {
             Column(Modifier.fillMaxWidth().height(HeaderHeight)) {
@@ -133,8 +129,7 @@ private fun PortraitSheetHeader(mode: PortraitMode, replyCount: Long, selected: 
         TeakGrabberBar()
     }
     Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        val count = if (LocalVideoPageState.current.settings.showCommentCount) replyCount else 0L
-        VideoDetailTabs(listOf("简介", videoCommentTabLabel(count)), selected,
+        VideoDetailTabs(listOf("简介", videoCommentTabLabel(replyCount)), selected,
             onSelect = onSelect)
         Spacer(Modifier.weight(1f))
         Box(Modifier.clickable { mode.detailTab = null }.padding(10.dp)) {

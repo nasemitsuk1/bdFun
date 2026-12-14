@@ -188,7 +188,7 @@ class Media3PlaybackController(
         buffering.begin(source.mediaKey ?: source.videoUrl)
         val data = dataSource(source)
         val dash = source.dash
-        val media = (dash?.let { createDashMediaSource(it, data, appContext.cacheDir) })
+        val media = (dash?.let { createDashMediaSource(it, data) })
             ?: createProgressiveMediaSource(source, data)
         mutableState.value = mutableState.value.copy(error = null)
         // 璧峰浣嶇疆闅忓獟浣撴簮涓€娆℃彁浜わ紝閬垮厤 prepare 鍚庡啀 seek 鐭殏鍙戝竷闆惰繘搴︺€?

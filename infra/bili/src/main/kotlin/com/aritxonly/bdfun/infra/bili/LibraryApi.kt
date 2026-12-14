@@ -124,12 +124,12 @@ internal suspend fun BiliApiContext.addWatchLater(aid: Long): Boolean = withCont
 
 /** 删除单条历史记录：kid 的官方格式是 archive_{aid}，不是 bvid。 */
 
-internal suspend fun BiliApiContext.deleteHistory(aid: Long): Boolean = withContext(Dispatchers.IO) {
+internal suspend fun BiliApiContext.deleteHistory(aid: Long, business: String = "archive"): Boolean = withContext(Dispatchers.IO) {
     if (aid <= 0) return@withContext false
     cancellableCatching {
         postRequest(
             "/x/v2/history/delete",
-            mapOf("kid" to "archive_$aid", "csrf" to csrf),
+            mapOf("kid" to "${business.ifBlank { "archive" }}_$aid", "csrf" to csrf),
         )
     }.isSuccess
 }
@@ -190,8 +190,11 @@ internal suspend fun BiliApiContext.relation(mid: Long): Int? = withContext(Disp
 internal suspend fun BiliApiContext.relationUsers(mid: Long, fans: Boolean, page: Int = 1, frequent: Boolean = false): RelationPage =
     withContext(Dispatchers.IO) {
         require(mid > 0 && page > 0)
-        val data = dataRequest(if (fans) "/x/relation/fans" else "/x/relation/followings",
-            relationListParams(mid, fans, page, frequent))
+        val params = relationListParams(mid, fans, page, frequent)
+        val data = if (fans) {
+            cancellableCatching { dataRequest("/x/relation/fans", params) }
+                .getOrElse { dataRequest("/x/relation/followers", params) }
+        } else dataRequest("/x/relation/followings", params)
         val ids = mapRelationTargetIds(data)
         // 'attribute' in another person's following list describes THEIR relationship.
         val relations = if (isLoggedIn && ids.isNotEmpty()) cancellableCatching {
@@ -284,3 +287,32 @@ internal suspend fun BiliApiContext.reportHistory(
  * 历史记录接口本身不带播放量/弹幕数，这里按 bvid 并发补取并缓存。
  * 并发压到 3，避免触发风控；同一 bvid 只请求一次。
  */
+
+/** 收藏夹批量接口一次确认整批结果。 */
+internal suspend fun BiliApiContext.removeFavoriteBatch(aids: List<Long>, folderId: Long): Set<Long> = withContext(Dispatchers.IO) {
+    require(aids.isNotEmpty() && aids.all { it > 0 } && folderId > 0)
+    postRequest("/x/v3/fav/resource/batch-del", mapOf(
+        "resources" to aids.joinToString(",") { "$it:2" },
+        "media_id" to folderId.toString(), "platform" to "web", "csrf" to csrf,
+    ))
+    aids.toSet()
+}
+
+/** PiliPlus 同款批量历史/稍后再看请求。 */
+internal fun historyBatchFields(targets: List<com.aritxonly.bdfun.core.domain.HistoryDeleteTarget>, csrf: String): Map<String, String> = mapOf(
+    "kid" to targets.joinToString(",") { "${it.business.ifBlank { "archive" }}_${it.kid}" },
+    "jsonp" to "jsonp", "csrf" to csrf,
+)
+internal fun watchLaterBatchFields(aids: List<Long>, csrf: String): Map<String, String> = mapOf(
+    "resources" to aids.joinToString(","), "csrf" to csrf,
+)
+internal suspend fun BiliApiContext.deleteHistoryBatch(targets: List<com.aritxonly.bdfun.core.domain.HistoryDeleteTarget>) = withContext(Dispatchers.IO) {
+    require(targets.isNotEmpty() && targets.all { it.kid > 0 })
+    postRequest("/x/v2/history/delete", historyBatchFields(targets, csrf))
+    targets.toSet()
+}
+internal suspend fun BiliApiContext.deleteWatchLaterBatch(aids: List<Long>) = withContext(Dispatchers.IO) {
+    require(aids.isNotEmpty() && aids.all { it > 0 })
+    postRequest("/x/v2/history/toview/v2/dels", watchLaterBatchFields(aids, csrf))
+    aids.toSet()
+}

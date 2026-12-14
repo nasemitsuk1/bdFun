@@ -13,7 +13,7 @@ internal data class MineScreenRequest(
     /** 已登录（cookie 还在）但资料未回来；游客不能显示骨架屏。 */
     val loggedIn: Boolean = false,
 )
-internal class MineDependencies(val createData: (UserProfile?) -> MineStateHolder, val recent: () -> List<SentRecord>,
+internal class MineDependencies(val createData: (UserProfile?) -> MineStateHolder, val recent: kotlinx.coroutines.flow.StateFlow<List<SentRecord>>,
     val layout: com.aritxonly.bdfun.core.application.MineLayoutStateHolder,
     val createPreview: (UserProfile?) -> MinePreviewStateHolder,
     /** 预览卡里的视频也要先进播放队列，否则播完没有下一集可连。 */

@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -66,6 +67,17 @@ fun FeedScreen(
     val currentKey = tabs.getOrNull(pager.settledPage)?.key ?: tabs.first().key
     val upFocus = AppGraph.dynamicFeedStateFor(currentKey).filterMid != null
     FeedPagerSync(pager, tabs, initialTab, tabClickTick, loggedIn, onTabChange, onTabPositionChange)
+    // 相邻分类只预取数据，不启动自动播放、回顶或刷新动画。
+    LaunchedEffect(pager, tabs, visibleInShell, loggedIn, upFocus) {
+        if (!visibleInShell || !loggedIn || upFocus) return@LaunchedEffect
+        snapshotFlow { pager.settledPage }.collectLatest { index ->
+            kotlinx.coroutines.delay(180)
+            for (neighbor in listOf(index + 1, index - 1)) {
+                val tab = tabs.getOrNull(neighbor) ?: continue
+                AppGraph.dynamicFeedStateFor(tab.key).ensureLoaded(true)
+            }
+        }
+    }
     HorizontalPager(
         state = pager,
         modifier = Modifier.fillMaxSize(),

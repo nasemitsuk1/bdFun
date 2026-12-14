@@ -46,6 +46,26 @@ class PlaybackReplayCacheTest {
         assertEquals(listOf(original, backup, backup), urls)
     }
 
+    @Test fun shortRangeResumesButUnknownLengthEndsNormally() {
+        val original = "https://primary.invalid/short"
+        val backup = "https://backup.invalid/complete"
+        com.aritxonly.bdfun.core.domain.PlaybackAlternates.register(original, backup)
+        val opens = mutableListOf<Long>()
+        val factory = AlternateDataSource.Factory {
+            val source = ByteArrayDataSource(ByteArray(16) { it.toByte() })
+            object : DataSource by source {
+                override fun open(dataSpec: DataSpec): Long {
+                    opens.add(dataSpec.position)
+                    return source.open(if (dataSpec.uri.toString() == original) dataSpec.subrange(0, 2) else dataSpec)
+                }
+            }
+        }
+        val range = DataSpec.Builder().setUri(original).setPosition(3)
+        assertArrayEquals(byteArrayOf(3, 4), factory.read(range.build()))
+        assertArrayEquals(byteArrayOf(3, 4, 5, 6), factory.read(range.setLength(4).build()))
+        assertEquals(listOf(3L, 3L, 5L), opens)
+    }
+
     @Test fun interruptedReadResumesAtFirstUndeliveredByte() {
         val original = "https://primary.invalid/partial"
         val backup = "https://backup.invalid/track?ticket=a%2Fb"

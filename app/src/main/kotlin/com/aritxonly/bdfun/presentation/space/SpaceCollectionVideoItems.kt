@@ -10,7 +10,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.spaceCollectionVideo
     content: SpaceScreenContent, actions: SpaceScreenActions,
 ) {
     val context = actions.context
-    val collectionVideos = content.snapshot.collection.items
+    val collectionVideos = com.aritxonly.bdfun.feature.space.application.sortSpaceVideos(content.snapshot.collection.items, content.ui.videoByPlay)
     val collectionLoading = content.snapshot.collection.loading
     val tabEnterModifier = Modifier
     // 每一条都作为独立的 Lazy 项，不再把几十条一起塞进一个 Column。
@@ -22,6 +22,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.spaceCollectionVideo
         SpaceSubmissionVideoRow(modifier = tabEnterModifier) {
             RelatedRow(
                 item = video,
+                isSubmission = true,
                 metaLabel = com.aritxonly.bdfun.ui.formatDate(video.pubdate),
                 onClick = {
                     navigateToVideo(context, video)

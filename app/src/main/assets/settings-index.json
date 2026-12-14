@@ -62,7 +62,7 @@
             "default": 2,
             "options": [
               {
-                "title": "HyperOS 4",
+                "title": "现代",
                 "value": 2
               },
               {
@@ -232,7 +232,6 @@
             "pref_name": "show_fullscreen_recommendations",
             "type": "switch",
             "title": "显示推荐视频",
-            "subtitle": "播放器右侧显示相关推荐视频，向左拉出显示全部",
             "default": true
           },
           {
@@ -608,6 +607,12 @@
         "title": "视频详情页",
         "settings": [
           {
+            "pref_name": "show_portrait_entry",
+            "type": "switch",
+            "title": "显示竖屏模式进入通道",
+            "default": true
+          },
+          {
             "pref_name": "immersive_status",
             "type": "switch",
             "title": "沉浸状态栏",
@@ -624,12 +629,6 @@
       {
         "title": "评论区",
         "settings": [
-          {
-            "pref_name": "show_comment_count",
-            "type": "switch",
-            "title": "评论标签显示评论数",
-            "default": true
-          },
           {
             "pref_name": "comment_ai_block",
             "type": "switch",

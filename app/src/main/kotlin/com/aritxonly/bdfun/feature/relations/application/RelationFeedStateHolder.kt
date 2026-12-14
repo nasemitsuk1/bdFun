@@ -3,6 +3,7 @@ package com.aritxonly.bdfun.feature.relations.application
 import com.aritxonly.bdfun.core.common.*
 import com.aritxonly.bdfun.core.domain.RelationRepository
 import com.aritxonly.bdfun.core.model.user.RelationUser
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,6 +51,19 @@ internal class RelationFeedStateHolder(private val repository: RelationRepositor
         } finally { mutable.update { it.copy(loading = false) } }
     }
     suspend fun retry() = fetch(retryReset)
+
+    private val lookups = kotlinx.coroutines.sync.Semaphore(2)
+
+    /** 批量接口可能省略单向粉丝。仅补查可见行，不能将查询失败当成未关注。 */
+    suspend fun resolveMissingRelation(id: Long) = lookups.withPermit {
+        if (!current() || !isLoggedIn() || id == owner || id in state.value.busyUsers) return@withPermit
+        val row = items.firstOrNull { it.mid == id } ?: return@withPermit
+        if (row.attribute != null) return@withPermit
+        val result = repository.attribute(id)
+        currentCoroutineContext().ensureActive()
+        if (!current() || id in state.value.busyUsers || items.none { it === row }) return@withPermit
+        if (result is Outcome.Success) result.value?.let { updateRelation(id, it) }
+    }
     fun updateRelation(mid: Long, attribute: Int) {
         if (current()) mutable.update { state -> state.copy(items = state.items.map {
             if (it.mid == mid) it.copy(attribute = attribute) else it
