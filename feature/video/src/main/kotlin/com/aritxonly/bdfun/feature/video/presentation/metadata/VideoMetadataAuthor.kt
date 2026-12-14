@@ -55,7 +55,14 @@ internal fun videoAuthorSummary(followers: Long, videos: Long, detail: VideoDeta
     else -> detail?.ownerSign.orEmpty().ifBlank { detail?.tname.orEmpty().ifEmpty { "UP 主" } }
 }
 
-internal data class VideoAuthorIdentity(val name: String, val face: String, val summary: String, val followed: Boolean)
+internal data class VideoAuthorIdentity(
+    val name: String,
+    val face: String,
+    val summary: String,
+    val followed: Boolean,
+    val followers: Long = 0,
+    val videos: Long = 0,
+)
 internal data class VideoAuthorPalette(val text: Color, val secondary: Color, val surface: Color, val accent: Color)
 
 @Composable
