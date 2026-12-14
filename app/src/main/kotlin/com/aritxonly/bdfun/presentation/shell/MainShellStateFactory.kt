@@ -120,7 +120,7 @@ private fun RegisterActiveScrollTop(
 @Composable
 private fun BindMainTabRequests(
     ui: MainShellUiStateHolder,
-    tabPagerState: androidx.compose.foundation.pager.PagerState,
+    tabPagerState: MainTabMotion,
 ) {
     val mainTabRequests = AppGraph.mainTabRequests
     LaunchedEffect(mainTabRequests.pendingHome) {

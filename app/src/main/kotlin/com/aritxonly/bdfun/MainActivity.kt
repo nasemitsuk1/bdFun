@@ -1,19 +1,19 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.bdfun.navigation.createRouteIntent
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import com.aritxonly.bdfun.input.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.lifecycleScope
 import com.aritxonly.bdfun.core.domain.update.UpdateRelease
+import com.aritxonly.bdfun.data.SettingsStore
+import com.aritxonly.bdfun.input.setContent
+import com.aritxonly.bdfun.navigation.createRouteIntent
 import com.aritxonly.bdfun.presentation.update.StartupUpdateDialog
 import kotlinx.coroutines.flow.MutableStateFlow
-import com.aritxonly.bdfun.data.SettingsStore
 import kotlinx.coroutines.launch
 
 class MainActivity : BdFunActivity() {
@@ -27,7 +27,7 @@ class MainActivity : BdFunActivity() {
         // 只是退到后台不清图片缓存：否则回到前台整屏图片都要重新解码、先白一屏。
         // 真正内存紧张时才收缩列表缩略图；只有系统明确要回收时才清 Coil 内存缓存。
         val critical = level >= android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
-            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+                level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
         if (critical) {
             coil.Coil.imageLoader(this).memoryCache?.clear()
             com.aritxonly.bdfun.ui.PhotoThumbCache.trim((16 * 1024 * 1024) / 3)
@@ -44,11 +44,13 @@ class MainActivity : BdFunActivity() {
         // 全部页面状态（看起来就是“直接杀掉后台”）。这里把整个任务收到后台，行为和按 Home
         // 一致，进程与后台继续保留。注册得比 Compose 里所有 BackHandler 都早，所以搜索页、
         // 弹层这些更靠内的返回逻辑仍然优先消费；只有没人处理时才落到这里。
-        onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                moveTaskToBack(true)
-            }
-        })
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : androidx.activity.OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    moveTaskToBack(true)
+                }
+            })
         AppGraph.ensure(applicationContext)
         incomingLinks = AppGraph.incomingVideoLinks()
         settings = AppGraph.settings
@@ -58,8 +60,8 @@ class MainActivity : BdFunActivity() {
                 1 -> false
                 2 -> true
                 else -> resources.configuration.uiMode and
-                    android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
-                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+                        android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+                        android.content.res.Configuration.UI_MODE_NIGHT_YES
             }
             window.setBackgroundDrawable(
                 android.graphics.drawable.ColorDrawable(
@@ -70,7 +72,8 @@ class MainActivity : BdFunActivity() {
         // 信息流固定请求 120Hz（「信息流帧率」设置项已移除）；静止降帧由「智能刷新率」
         // 在 Android 15+ 上单独处理，60Hz 设备由系统自行降级。
         window.attributes = window.attributes.apply {
-            preferredRefreshRate = com.aritxonly.bdfun.core.domain.DEFAULT_FEED_REFRESH_RATE.toFloat()
+            preferredRefreshRate =
+                com.aritxonly.bdfun.core.domain.DEFAULT_FEED_REFRESH_RATE.toFloat()
         }
         // 自动 CDN 测速只在用户打开 CDN 选择框时进行（与 PiliPlus 一致），
         // 冷启动不再静默下载十几个节点的测速样本。
@@ -78,11 +81,6 @@ class MainActivity : BdFunActivity() {
         handleIntent(intent)
         maybeEnterPortraitOnColdStart(savedInstanceState, intent)
         setContent {
-            val splashDark = when (settings.darkMode) {
-                1 -> false
-                2 -> true
-                else -> androidx.compose.foundation.isSystemInDarkTheme()
-            }
             val morphMenu = androidx.compose.runtime.remember {
                 com.aritxonly.teakui.navigation.TeakMorphMenuController()
             }
@@ -96,22 +94,28 @@ class MainActivity : BdFunActivity() {
                 androidx.compose.runtime.CompositionLocalProvider(
                     com.aritxonly.bdfun.ui.LocalVideoCardMorphMenu provides videoMorph,
                 ) {
-            // 图片查看器挂在窗口最外层，才能盖住底栏、顶栏和状态栏（和 Telegram 一致）。
-            com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {
-                androidx.compose.foundation.layout.Box {
-                    BdFunApp(settings = settings) {
-                        com.aritxonly.teakui.navigation.TeakMorphMenuOverlay(morphMenu)
-                        val release by startupUpdate.collectAsState()
-                        StartupUpdateDialog(
-                            release = release,
-                            onDismiss = { startupUpdate.value = null },
-                            onOpenUpdate = { startActivity(Intent(this@MainActivity, UpdateActivity::class.java)) },
-                        )
+                    // 图片查看器挂在窗口最外层，才能盖住底栏、顶栏和状态栏（和 Telegram 一致）。
+                    com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {
+                        androidx.compose.foundation.layout.Box {
+                            BdFunApp(settings = settings) {
+                                com.aritxonly.teakui.navigation.TeakMorphMenuOverlay(morphMenu)
+                                val release by startupUpdate.collectAsState()
+                                StartupUpdateDialog(
+                                    release = release,
+                                    onDismiss = { startupUpdate.value = null },
+                                    onOpenUpdate = {
+                                        startActivity(
+                                            Intent(
+                                                this@MainActivity,
+                                                UpdateActivity::class.java
+                                            )
+                                        )
+                                    },
+                                )
+                            }
+                        }
                     }
-                    com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = splashDark)
                 }
-            }
-            }
             }
         }
         installScrollToTopDispatcher()
@@ -167,7 +171,12 @@ class MainActivity : BdFunActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        if (com.aritxonly.bdfun.push.PushNotificationRouter.handleIntent(this, intent, ::openLink)) {
+        if (com.aritxonly.bdfun.push.PushNotificationRouter.handleIntent(
+                this,
+                intent,
+                ::openLink
+            )
+        ) {
             return
         }
         val raw = intent?.data?.toString()
@@ -203,6 +212,7 @@ class MainActivity : BdFunActivity() {
     private companion object {
         /** 进程级：Activity 旋转重建不重复读剪贴板；进程重启后重新检查一次。 */
         var clipboardChecked = false
+
         /** 进程级：自动进入竖屏只做一次，退出竖屏回首页后不再弹回来。 */
         var portraitLaunched = false
     }
