@@ -50,6 +50,9 @@ internal object PushNotificationRouter {
         if (scheme != "https" && scheme != "http" && scheme != "bilibili" && scheme != "bili") {
             return false
         }
+        if (scheme == "bilibili" && host in setOf("dynamic", "message", "inbox", "history", "favorite") && segments.isEmpty()) {
+            return handleShortcutUri(activity, host, segments)
+        }
 
         if (host == "live.bilibili.com" || (scheme in setOf("bilibili", "bili") && host == "live")) {
             val roomId = segments.firstOrNull()?.toLongOrNull() ?: return false
