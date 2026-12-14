@@ -1,0 +1,68 @@
+diff --git a/adapter/src/main/kotlin/com/aritxonly/teakui/AdaptiveDock.kt b/adapter/src/main/kotlin/com/aritxonly/teakui/AdaptiveDock.kt
+index 5c5bdf3..ec49bd5 100644
+--- a/adapter/src/main/kotlin/com/aritxonly/teakui/AdaptiveDock.kt
++++ b/adapter/src/main/kotlin/com/aritxonly/teakui/AdaptiveDock.kt
+@@ -11,6 +11,9 @@ import com.aritxonly.teakui.adapter.LocalThemeAdapter
+
+ val LocalAdaptiveDockHeight = staticCompositionLocalOf { 52.dp }
+
++/** 宿主可隐藏底栏文字，但保留 tab 的无障碍标签。 */
++val LocalAdaptiveDockLabelsVisible = staticCompositionLocalOf { true }
++
+ /** 首页导航项；badge 为 null 时隐藏，为空时显示圆点。 */
+ data class AdaptiveDockItem(
+     val key: String,
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBarDefaults.kt b/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBarDefaults.kt
+index d61806d..8302311 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBarDefaults.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBarDefaults.kt
+@@ -14,7 +14,7 @@ import com.kyant.shapes.Capsule
+ val LocalTeakDockScrollFraction = compositionLocalOf { 0f }
+
+ /** 宿主可隐藏底栏文字，但保留 tab 的无障碍标签。 */
+-val LocalTeakDockLabelsVisible = staticCompositionLocalOf { true }
++val LocalTeakDockLabelsVisible = com.aritxonly.teakui.LocalAdaptiveDockLabelsVisible
+
+ /** 页面主导航可单独调整槽位高度；默认不改变现有公共组件尺寸。 */
+ val LocalTeakDockHeightAdjustment = staticCompositionLocalOf { 0.dp }
+diff --git a/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorAdapter.kt b/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorAdapter.kt
+index a54648a..0029035 100644
+--- a/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorAdapter.kt
++++ b/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorAdapter.kt
+@@ -20,6 +20,9 @@ import androidx.compose.ui.unit.constrainHeight
+ import androidx.compose.ui.unit.Constraints
+ import com.aritxonly.teakui.*
+ import com.aritxonly.teakui.adapter.*
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.semantics
+ import com.aritxonly.teakui.chrome.TeakScrollContainer
+ import io.github.suqi8.coui.kmp.basic.*
+ import io.github.suqi8.coui.kmp.preference.*
+@@ -91,6 +94,10 @@ object ColorAdapter : ThemeAdapter, TopBarRenderer by ColorTopBars, com.aritxonl
+         select: (String) -> Unit, modifier: Modifier, selectedColor: androidx.compose.ui.graphics.Color,
+         action: (@Composable () -> Unit)?) {
+         val defaults = FloatingNavigationBarDefaults
++        val showLabels = LocalAdaptiveDockLabelsVisible.current
++        val dockScale = dockCapsuleScale(LocalAdaptiveDockHeight.current.value, defaults.Height.value)
++        val iconCenterOffsetY = if (showLabels) 0.dp else (defaults.ItemHeight - defaults.IconSize) / 2 - defaults.IconTopPadding
++        val iconOnlyScale = if (showLabels) 1f else (26.dp / defaults.IconSize) / dockScale
+         val capsuleWidth = defaults.HorizontalPadding * 2 + defaults.ItemMaxWidth * items.size +
+             defaults.ItemSpacing * (items.size - 1).coerceAtLeast(0)
+         Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+@@ -99,8 +106,14 @@ object ColorAdapter : ThemeAdapter, TopBarRenderer by ColorTopBars, com.aritxonl
+                     FloatingNavigationBar(modifier = Modifier.width(capsuleWidth),
+                         horizontalOutSidePadding = 0.dp, defaultWindowInsetsPadding = false, shadowElevation = shadowRadius) {
+                         items.forEach { tab ->
++                            val itemScale = iconOnlyScale * tab.iconScale
+                             FloatingNavigationBarItem(selected == tab.key, { select(tab.key) },
+-                                if (selected == tab.key) tab.selectedIcon else tab.icon, tab.label,
++                                if (selected == tab.key) tab.selectedIcon else tab.icon,
++                                if (showLabels) tab.label else "",
++                                modifier = if (showLabels) Modifier else Modifier
++                                    .graphicsLayer { scaleX = itemScale; scaleY = itemScale }
++                                    .offset(y = iconCenterOffsetY)
++                                    .semantics { contentDescription = tab.label },
+                                 enabled = tab.enabled, badge = tab.badge?.let { if (it == "99+") 100 else it.toIntOrNull() ?: 0 },
+                                 colors = defaults.itemColors(selectedColor = if (selectedColor == androidx.compose.ui.graphics.Color.Unspecified) COUITheme.colorScheme.primary else selectedColor))
+                         }
