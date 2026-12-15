@@ -40,6 +40,7 @@ import com.aritxonly.bdfun.ui.FeedCardShape
 import com.aritxonly.bdfun.ui.TeakLoading
 import com.aritxonly.bdfun.ui.rememberImageRequest
 import kotlinx.coroutines.launch
+import com.aritxonly.bdfun.ui.reuseMediaCardLayer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 第一项固定是「最近追番/最近追剧」：即使列表为空/还在加载也保留这一节，
@@ -99,6 +100,7 @@ internal fun BangumiCardItem(item: BangumiCard, onClick: () -> Unit) {
     val colors = MiuixTheme.colorScheme
     Column(
         modifier = Modifier
+            .reuseMediaCardLayer()
             .clip(FeedCardShape)
             .background(colors.surfaceContainer)
             .clickable(interactionSource = null, indication = null, onClick = onClick),

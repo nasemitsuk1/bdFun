@@ -36,6 +36,7 @@ internal fun FeedCardPgc(item: FeedItem, onOpen: () -> Unit, onOpenVideo: (() ->
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
+                .reuseMediaCardLayer()
                 .clip(ContinuousCornerShape(12.dp))
                 .background(colors.surfaceContainerHigh)
                 .clickable(interactionSource = null, indication = null, onClick = open),

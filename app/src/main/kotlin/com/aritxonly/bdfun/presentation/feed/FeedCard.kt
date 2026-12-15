@@ -44,6 +44,8 @@ internal fun FeedCard(
     Column(
         modifier = modifier
             .then(oneTake.modifier)
+            // 动态页的顶栏和底栏玻璃会采样卡片正文；静态卡共用离屏层，自动播放时退回原路径。
+            .reuseMediaCardLayer(enabled = !presentation.autoPlay, maxPixels = 1_500_000f)
             .fillMaxWidth()
             .then(if (flat) Modifier else Modifier.clip(shape).background(colors.surfaceContainer))
             .feedCardGestures(item, actions, presentation, context, oneTake, cardRadiusPx)

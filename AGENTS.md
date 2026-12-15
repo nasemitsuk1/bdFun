@@ -978,7 +978,7 @@ D
 
 - 首页大卡自动播放：大卡（`home_card_style=1`）下新增「大卡自动播放」（`home_large_auto_play`，默认关闭）与「大卡自动播放清晰度」（`home_large_auto_play_quality`，480P/720P/1080P，最高 1080P）；自动播放只在 `home_card_style=1` 时出现，画质再叠 `&&home_large_auto_play`，自动播放关闭就不显示；静音开关 `home_large_auto_play_muted`（默认静音）只在卡片喇叭按钮里切换，和动态页 `dynamic_auto_play_muted` 同一套做法、不占设置行。三项都属于 `AppearanceSettings`（挨着 `homeCardStyle`），不要再塞进已经接近 400 行的 `PlaybackSettingsStateHolder`。
 - 选择逻辑参考动态页：滚动停稳 2s，选视口中心最近的视频；滚动中/切页/搜索/被「不感兴趣」/离开首页都立刻清空。状态在 `HomeLargeCardAutoPlayEffect` + `HomePresentationStateHolder.autoPlayId`，卡片用 `derivedStateOf` 只订阅“我是否在播”，不要每项直接读 id 导致整格重组。内嵌画面走 app 的 `InlineVideoPlayer(quality=...)`，`AppContainer.inlineVideoStateHolder(bvid, quality)` 显式传画质，动态页不传时仍用 `dynamic_auto_play_quality`。
-- 大卡列数：`core:domain/HomeCardGridPolicy`。大型设备（sw≥840dp）横屏 4 列、中型（sw≥600）横屏 2 列；竖屏与手机（含手机横屏）1 列。设备大小只看 `smallestWidthDp`，不能用旋转后的窗口宽度。
+- 大卡列数：`core:domain/HomeCardGridPolicy`。大型设备（sw≥720dp）横屏 4 列、中型（sw≥600）横屏 2 列；竖屏与手机（含手机横屏）1 列。设备大小只看 `smallestWidthDp`，不能用旋转后的窗口宽度。10~11 寸平板（如 sw777dp）属于大设备，不要按 840dp 才判大。
 - 哔哩哔哩/经典布局竖屏首页顶栏是 104dp（分段条另起一行），渐进模糊会跟着拉长，比 HyperOS 4 多糊一截。`ProgressiveTopBarMaterial` 新增 `materialContentHeightLimit`：只限制**背景**材质高度（按 64dp 单行 + 状态栏），前景仍按完整 104dp 测量，分段条不会被裁。`MainHomeChrome` 通过 `homeBarMaterialHeightLimit` 传这个上限。
 - 视频页 sheet 最高点贴播放器下沿：`rememberVideoSheetMaxHeight` 改为 `窗口高度 - 播放器底边`（去掉 32dp 预留），并新增纯函数 `resolveVideoSheetMaxHeight` 与单测。`MiuixBottomSheet` 的 `maxBodyHeight` 现在就是实际高度上限（`resolveSheetBodyHeight`），**不能**再和 MEDIUM 的 600dp 自然高度取小，否则面板永远够不到播放器底部；分P 仍用 `min(内容高度, 上限)` 保持内容适配。短窗下限 200dp。
 - 沉浸状态栏下视频页「按热度」被 tab 挡住：沉浸时播放器窗口会隐藏状态栏，`WindowInsets.statusBars` 补位为 0；评论区不能再按 `statusBarTop` 反算 `topInset`。`VideoDetailContentPager` 现在沉浸态 `listStatusInset = 0.dp`，非沉浸保持原公式不变（不要动没开沉浸的页面）。
@@ -1085,3 +1085,15 @@ bdFun 通用图标使用 `TeakIcons.*`，已有的 `AdaptiveTeakUIIcons.current`
 - 我的页板块顺序由 MineLayoutStateHolder 管理，按稳定键保存到 mine_layout 的 section_order。常用功能常显，可与四个可选板块一起排序。隐藏时保留位置，手机和宽屏共用过滤后的顺序。
 - 捐赠页的支付方式与直播分类复用 TeakSlidingChipRow 的 elasticTravel 模式，由组件在各胶囊内裁剪指示器。捐赠页单独按翻页进度插值微信绿和支付宝蓝。
 - 组件库固定版本通过 tools/setup-adaptive-teakui.py 应用 selected-chip-drag.patch。仅从当前选中胶囊起手能拖动指示器，其余位置留给整行滚动。升级依赖时复核上游是否已包含此改动。
+
+### 2026-12-14 同屏玻璃与原始图层共享
+
+手工分区检查点为 f2040ad7。同屏实验通过 tools/setup-adaptive-teakui.py 把 gradle/adaptive-teakui/glass 和 shared-glass.patch 应用到固定组件库。每个 TeakContentTheme 按 LayerBackdrop、图形上下文和控件源坐标自动分区。相邻的折射玻璃与渐进顶栏可共用原分辨率的正文图层，保留各自的调色、模糊、折射、轮廓和交互。禁止把玻璃自身录回正文。独立来源、越界、复杂变换和孤立控件保留原路径。回归时跑 :adaptive-teakui:components:testDebugUnitTest，检查回顶、搜索、转场和同一签名包 Perfetto。log.tag.BdFunGlassBands=VERBOSE 切回首页手工分区，BdFunGlassLegacy=VERBOSE 切回原始逐控件路径，恢复原值并重启后自动采样。
+
+### 2026-12-14 推荐页小卡绘制复用
+
+仅对 Hyper 风格、HyperOS 4 布局且高级模糊开启的推荐网格试用小卡离屏层。让正文和玻璃共用同一张卡片的合成结果，避免滚动平移时反复提交文字、圆角和封面。保留卡片锚点、点击与菜单，内容变化仍由 Compose 更新，不缓存 Bitmap。大卡自动播放和其他页面不接入。log.tag.BdFunGlassRaw=VERBOSE 后重启可单独回退到 b7409e6b 的自动分区，手工和原始路径同样禁用小卡离屏层。复测时检查图形内存、提交耗时、帧截止与 CPU 频率，不用锁频或降帧换取分数。
+
+### 2026-12-15 静态媒体卡片复用
+
+推荐小卡检查点为 a7e69d91。Hyper 风格、HyperOS 4 布局开启高级模糊时，视频小卡、横排视频结果、直播及番剧等静态媒体列表项在组件内使用 Modifier.reuseMediaCardLayer。调用页面不要再包第二层，转场、菜单、粒子锚点保留原位。单卡最多 524288 像素，超过预算回到 Auto。内嵌播放和下载中的进度行不走离屏复用。回归要覆盖图片更新、长按菜单、批量选择、动态播放切换和滚动，单独核对 GPU 内存。BdFunGlassRaw、BdFunGlassBands、BdFunGlassLegacy 对照时均关闭卡片复用。

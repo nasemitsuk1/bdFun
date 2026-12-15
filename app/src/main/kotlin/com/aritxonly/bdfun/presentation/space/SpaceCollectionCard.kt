@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.core.model.user.SpaceSeason
 import com.aritxonly.bdfun.ui.formatCount
+import com.aritxonly.bdfun.ui.reuseMediaCardLayer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -38,6 +39,7 @@ internal fun SpaceCollectionGridCard(
     val colors = MiuixTheme.colorScheme
     Column(
         modifier = modifier
+            .reuseMediaCardLayer()
             .clip(com.aritxonly.bdfun.ui.FeedCardShape)
             .background(colors.surfaceContainer)
             .clickable(interactionSource = null, indication = null, onClick = onClick),

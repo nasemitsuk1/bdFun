@@ -29,7 +29,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun FeedLiveCard(live: FeedLiveRecommendation) {
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().clip(teakContainerShape(12.dp))
+    Column(Modifier.fillMaxWidth().reuseMediaCardLayer().clip(teakContainerShape(12.dp))
         .background(colors.surfaceContainerHigh).clickable(enabled = live.roomId > 0) {
             // 站内直播详情页，而不是甩给浏览器。
             navigateToLiveRoom(context, live.roomId)

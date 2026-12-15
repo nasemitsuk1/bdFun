@@ -60,18 +60,21 @@ class IndexedSettingsStateHolderTest {
     @Test fun adaptiveBufferSwitchWritesThePlaybackRepository() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {
-            val prefs = MemorySettingsPreferences()
+            val prefs = MemorySettingsPreferences(mutableMapOf("adaptive_buffering" to false))
             val repository = SettingsStateHolder.create(prefs, TestHistoryCodec, scope)
-            val setting = Setting("adaptive_buffering", "switch", "自适应缓冲", null, SettingValue.Flag(false))
+            val setting = Setting("adaptive_buffering", "switch", "自适应缓冲", null, SettingValue.Flag(true))
             val index = SettingsIndex(listOf(SettingsCategory("播放", "settings/player", null,
                 listOf(SettingsGroup("缓冲", listOf(setting))))))
             val controller = IndexedSettingsStateHolder(index, repository, repository.state, scope)
-            assertEquals(SettingValue.Flag(false), controller.state.value.values["adaptive_buffering"])
-            assertEquals(SettingUpdate.Updated, controller.update("adaptive_buffering", SettingValue.Flag(true)))
-            assertTrue(repository.playback.adaptiveBuffering)
-            assertEquals(true, prefs.values["adaptive_buffering"])
-            assertEquals(SettingUpdate.Updated, controller.reset("adaptive_buffering"))
+            assertEquals(SettingValue.Flag(true), controller.state.value.values["adaptive_buffering"])
+            assertEquals(SettingUpdate.Updated, controller.update("adaptive_buffering", SettingValue.Flag(false)))
             assertFalse(repository.playback.adaptiveBuffering)
+            assertEquals(false, prefs.values["adaptive_buffering_v2"])
+            assertFalse(SettingsStateHolder.create(prefs, TestHistoryCodec, scope).playback.adaptiveBuffering)
+            assertEquals(SettingUpdate.Updated, controller.reset("adaptive_buffering"))
+            assertTrue(repository.playback.adaptiveBuffering)
+            assertEquals(false, prefs.values["adaptive_buffering"])
+            assertTrue(SettingsStateHolder.create(prefs, TestHistoryCodec, scope).playback.adaptiveBuffering)
         } finally { scope.cancel() }
     }
 

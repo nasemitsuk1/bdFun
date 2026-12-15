@@ -41,6 +41,7 @@ import com.aritxonly.bdfun.ui.rememberImageRequest
 import com.aritxonly.teakui.chrome.TrackTeakPageScroll
 import com.aritxonly.teakui.teakOverlayTitleBarInset
 import kotlinx.coroutines.launch
+import com.aritxonly.bdfun.ui.reuseMediaCardLayer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -110,6 +111,7 @@ private fun RankBoardRow(entry: com.aritxonly.bdfun.core.model.pgc.BangumiRankEn
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .reuseMediaCardLayer()
             .clip(FeedCardShape)
             .background(colors.surfaceContainer)
             .clickable(onClick = onClick)

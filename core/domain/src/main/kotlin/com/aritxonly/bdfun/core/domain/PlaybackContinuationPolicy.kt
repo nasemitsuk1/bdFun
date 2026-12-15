@@ -22,8 +22,8 @@ enum class PlaybackContinuation {
 }
 
 /**
- * 单集循环独立于自动连播。其他模式开启自动连播时，来源列表优先，
- * 没有下一项时回退到视频原有的分 P 或合集；列表循环在合集末尾回到开头。
+ * 单集循环独立于自动连播。开启自动连播后，先播完同一稿件的分 P，
+ * 再接着播来源列表。来源列表耗尽后才按合集顺序续播。
  *
  * @param hasNextPage 分 P 或合集里还有下一项
  * @param hasNextPart 下一项仍是同一稿件的分 P（合集条目不算）
@@ -38,20 +38,13 @@ fun playbackContinuation(
     hasNextInQueue: Boolean,
     hasCollection: Boolean,
     queueLoading: Boolean = false,
-): PlaybackContinuation = when (loopMode) {
-    1 -> PlaybackContinuation.RepeatSingle
-    2 -> when {
-        !autoPlayNext -> PlaybackContinuation.Stop
-        hasNextInQueue -> PlaybackContinuation.NextInQueue
-        queueLoading -> PlaybackContinuation.WaitForQueue
-        hasNextPage -> PlaybackContinuation.NextPage
-        hasCollection -> PlaybackContinuation.RestartCollection
-        else -> PlaybackContinuation.Stop
-    }
-    else -> when {
-        autoPlayNext && hasNextInQueue -> PlaybackContinuation.NextInQueue
-        autoPlayNext && queueLoading -> PlaybackContinuation.WaitForQueue
-        autoPlayNext && hasNextPage -> PlaybackContinuation.NextPage
-        else -> PlaybackContinuation.Stop
-    }
+): PlaybackContinuation = when {
+    loopMode == 1 -> PlaybackContinuation.RepeatSingle
+    !autoPlayNext -> PlaybackContinuation.Stop
+    hasNextPart -> PlaybackContinuation.NextPage
+    hasNextInQueue -> PlaybackContinuation.NextInQueue
+    queueLoading -> PlaybackContinuation.WaitForQueue
+    hasNextPage -> PlaybackContinuation.NextPage
+    loopMode == 2 && hasCollection -> PlaybackContinuation.RestartCollection
+    else -> PlaybackContinuation.Stop
 }

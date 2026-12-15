@@ -22,12 +22,44 @@ import org.robolectric.annotation.SQLiteMode
 // 缓存请求测试不依赖 SQLite 原生实现，避免 Windows 非 ASCII 临时路径导致本地库崩溃。
 @SQLiteMode(SQLiteMode.Mode.LEGACY)
 class PlaybackReplayCacheTest {
+    @Test fun slowReadSwitchesAtUndeliveredOffsetAndRecoversFromFailedBackup() {
+        for (failBackup in listOf(false, true)) {
+            val original = "https://primary.invalid/slow-$failBackup"
+            val backup = "https://backup.invalid/slow-$failBackup"
+            com.aritxonly.bdfun.core.domain.PlaybackAlternates.register(original, backup)
+            val opens = mutableListOf<Pair<String, Long>>()
+            val samples = mutableListOf<Pair<Long, Long>>()
+            val upstream = DataSource.Factory {
+                val source = ByteArrayDataSource(ByteArray(16) { it.toByte() })
+                object : DataSource by source {
+                    override fun open(spec: DataSpec): Long {
+                        opens.add(spec.uri.toString() to spec.position)
+                        if (failBackup && spec.uri.toString() == backup) throw java.io.IOException("backup failed")
+                        return source.open(spec)
+                    }
+                    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(1100))
+                        return source.read(buffer, offset, minOf(2, length))
+                    }
+                }
+            }
+            val monitor = NetworkSampleListener { _, bytes, elapsed -> samples.add(bytes to elapsed); true }
+            val factory = AlternateDataSource.Factory(monitor, upstream)
+            val spec = DataSpec.Builder().setUri(original).setPosition(3).setLength(4).build()
+            assertArrayEquals(byteArrayOf(3, 4, 5, 6), factory.read(spec))
+            assertEquals(listOf(original to 3L, backup to 5L) +
+                if (failBackup) listOf(original to 5L) else emptyList(), opens)
+            assertEquals(2L, samples.first().first)
+            assertEquals(1100L, samples.first().second)
+        }
+    }
+
     @Test fun connectionFailureKeepsRangeAndReusesBackupForNextSegment() {
         val urls = mutableListOf<String>()
         val original = "https://primary.invalid/stream"
         val backup = "https://backup.invalid/track?token=a%2Fb"
         com.aritxonly.bdfun.core.domain.PlaybackAlternates.register(original, backup)
-        val factory = AlternateDataSource.Factory {
+        val factory = AlternateDataSource.Factory(DataSource.Factory {
             val source = ByteArrayDataSource(ByteArray(32) { it.toByte() })
             object : DataSource by source {
                 override fun open(dataSpec: DataSpec): Long {
@@ -40,7 +72,7 @@ class PlaybackReplayCacheTest {
                     return source.open(dataSpec)
                 }
             }
-        }
+        })
         val range = DataSpec.Builder().setUri(original).setPosition(8).setLength(2).build()
         repeat(2) { assertArrayEquals(byteArrayOf(8, 9), factory.read(range)) }
         assertEquals(listOf(original, backup, backup), urls)
@@ -51,7 +83,7 @@ class PlaybackReplayCacheTest {
         val backup = "https://backup.invalid/complete"
         com.aritxonly.bdfun.core.domain.PlaybackAlternates.register(original, backup)
         val opens = mutableListOf<Long>()
-        val factory = AlternateDataSource.Factory {
+        val factory = AlternateDataSource.Factory(DataSource.Factory {
             val source = ByteArrayDataSource(ByteArray(16) { it.toByte() })
             object : DataSource by source {
                 override fun open(dataSpec: DataSpec): Long {
@@ -59,7 +91,7 @@ class PlaybackReplayCacheTest {
                     return source.open(if (dataSpec.uri.toString() == original) dataSpec.subrange(0, 2) else dataSpec)
                 }
             }
-        }
+        })
         val range = DataSpec.Builder().setUri(original).setPosition(3)
         assertArrayEquals(byteArrayOf(3, 4), factory.read(range.build()))
         assertArrayEquals(byteArrayOf(3, 4, 5, 6), factory.read(range.setLength(4).build()))
@@ -71,7 +103,7 @@ class PlaybackReplayCacheTest {
         val backup = "https://backup.invalid/track?ticket=a%2Fb"
         com.aritxonly.bdfun.core.domain.PlaybackAlternates.register(original, backup)
         val ranges = mutableListOf<Pair<Long, Long>>()
-        val factory = AlternateDataSource.Factory {
+        val factory = AlternateDataSource.Factory(DataSource.Factory {
             val source = ByteArrayDataSource(ByteArray(32) { it.toByte() })
             object : DataSource by source {
                 lateinit var spec: DataSpec
@@ -93,7 +125,7 @@ class PlaybackReplayCacheTest {
                     return source.read(buffer, offset, minOf(2, length))
                 }
             }
-        }
+        })
         val range = DataSpec.Builder().setUri(original).setPosition(8).setLength(5).build()
         assertArrayEquals(byteArrayOf(8, 9, 10, 11, 12), factory.read(range))
         assertEquals(listOf(8L to 5L, 10L to 3L), ranges)

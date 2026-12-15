@@ -47,7 +47,8 @@ class Media3PlaybackController(
         override fun onTransferEnd(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean) {}
     }
     private val appContext = context.applicationContext
-    val player: ExoPlayer = buildPlayer(appContext, decoderMode, buffering, loudnessEq, diagnosticLog)
+    private val network = PlaybackNetworkMonitor(appContext, diagnosticLog)
+    val player: ExoPlayer = buildPlayer(appContext, decoderMode, buffering, loudnessEq, diagnosticLog, network)
     private val diagnostics = diagnosticLog?.let { PlaybackDiagnostics(appContext, it) }
     private val mutableState = MutableStateFlow(PlaybackSnapshot())
     override val state = mutableState.asStateFlow()
@@ -120,6 +121,7 @@ class Media3PlaybackController(
 
     override fun refresh(): PlaybackSnapshot {
         if (released) return mutableState.value
+        network.update(player)
         diagnostics?.sample(player)
         val phase = when (player.playbackState) {
             Player.STATE_BUFFERING -> PlaybackPhase.Buffering
@@ -218,15 +220,14 @@ class Media3PlaybackController(
             .setTransferListener(transferCounter)
             .setConnectTimeoutMs(5_000).setReadTimeoutMs(10_000)
             .setUserAgent(source.userAgent).setDefaultRequestProperties(source.headers)
-        return PlaybackReplayCache.wrap(appContext, AlternateDataSource.Factory(DefaultDataSource.Factory(appContext, http)))
+        return PlaybackReplayCache.wrap(appContext, AlternateDataSource.Factory(
+            network.forSource(source.audioUrl), DefaultDataSource.Factory(appContext, http),
+        ))
     }
-
     fun attachVideoOutput(output: Media3VideoHandoffOutput) {
         if (!released) videoHandoff.attach(output)
     }
-
     fun detachVideoOutput(output: Media3VideoHandoffOutput) = videoHandoff.detach(output)
-
     fun setVideoEnabled(enabled: Boolean) {
         if (!released) videoHandoff.setEnabled(enabled)
     }

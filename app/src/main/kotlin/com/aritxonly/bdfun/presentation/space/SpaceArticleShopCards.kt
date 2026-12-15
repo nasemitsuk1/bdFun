@@ -30,6 +30,7 @@ import com.aritxonly.bdfun.core.model.user.SpaceArticle
 import com.aritxonly.bdfun.core.model.user.SpaceShopItem
 import com.aritxonly.bdfun.ui.ContinuousCornerShape
 import com.aritxonly.bdfun.ui.formatCount
+import com.aritxonly.bdfun.ui.reuseMediaCardLayer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -42,6 +43,7 @@ internal fun SpaceArticleRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .reuseMediaCardLayer()
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -91,6 +93,7 @@ internal fun SpaceShopCard(
     val colors = MiuixTheme.colorScheme
     Column(
         modifier = modifier
+            .reuseMediaCardLayer()
             .clip(teakContainerShape(14.dp))
             .background(colors.surfaceContainer)
             .clickable(interactionSource = null, indication = null, onClick = onClick),

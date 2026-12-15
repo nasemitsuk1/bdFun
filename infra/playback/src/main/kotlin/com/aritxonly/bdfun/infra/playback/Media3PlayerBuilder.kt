@@ -28,11 +28,12 @@ internal fun buildPlayer(
     buffering: BufferSession,
     loudnessEq: Boolean,
     diagnosticLog: ((String) -> Unit)?,
+    network: PlaybackNetworkMonitor,
 ): ExoPlayer {
     val renderers = TeakAudioRenderersFactory(context, loudnessEq)
         .setEnableAudioTrackPlaybackParams(false)
         .configureVideoDecoder(decoderMode)
-    val loadControl = StrategyLoadControl(buffering, diagnosticLog)
+    val loadControl = StrategyLoadControl(buffering, diagnosticLog, network)
     return ExoPlayer.Builder(context, renderers)
         .setLoadControl(loadControl)
         // 前台服务不保证锁屏后 CPU/Wi-Fi 持续工作；由播放器随播放状态管理锁。

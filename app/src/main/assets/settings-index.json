@@ -464,8 +464,8 @@
             "pref_name": "adaptive_buffering",
             "type": "switch",
             "title": "自适应缓冲",
-            "subtitle": "本地学习观看习惯，优化缓冲机制",
-            "default": false
+            "subtitle": "在本机学习观看习惯，调整预加载量。关闭后仍会根据播放倍速补充缓冲",
+            "default": true
           },
           {
             "pref_name": "decoder_mode",

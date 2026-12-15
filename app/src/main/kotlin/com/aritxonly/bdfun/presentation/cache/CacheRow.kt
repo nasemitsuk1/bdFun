@@ -57,6 +57,7 @@ internal fun CacheRow(
         modifier = modifier
             .fillMaxWidth()
             .onPlaced(bounds::attach)
+            .reuseMediaCardLayer(enabled = completed)
             .then(if (onLongPress == null) Modifier else Modifier.pointerInput(entry.id) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)

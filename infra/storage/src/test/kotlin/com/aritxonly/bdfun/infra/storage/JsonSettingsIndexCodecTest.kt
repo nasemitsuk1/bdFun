@@ -94,5 +94,6 @@ class JsonSettingsIndexCodecTest {
         assertEquals("switch", reasonDisplay.type)
         assertEquals("视频推荐理由显示", reasonDisplay.title)
         assertEquals("switch", index.settings.getValue("adaptive_buffering").type)
+        assertEquals(SettingValue.Flag(true), index.settings.getValue("adaptive_buffering").default)
     }
 }

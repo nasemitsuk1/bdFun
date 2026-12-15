@@ -28,7 +28,12 @@ internal fun showPhotoTestRows(activity: SettingsActivity, image: String, thread
                     } else CommentRowMessage(item)
                     var opened by remember { mutableStateOf<String?>(null) }
                     CompositionLocalProvider(LocalChatImageOpen provides { opened = it }) {
-                        ChatBubble(ChatMessage(2, 1, 0, "", imageUrl = image, isMine = true), "", "")
+                        ChatBubble(
+                            message = ChatMessage(2, 1, 0, "", imageUrl = image, isMine = true),
+                            previews = remember { ChatVideoPreviews(AppGraph.videoRepository) },
+                            otherAvatar = "",
+                            myAvatar = "",
+                        )
                     }
                     ChatImageDialog(opened) { opened = null }
                 }

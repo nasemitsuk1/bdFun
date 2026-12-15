@@ -104,7 +104,7 @@ private fun MineFolderPreviews(section: MinePreviewSection, openAll: () -> Unit,
     section.folders.chunked(2).forEach { folders ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             folders.forEach { folder ->
-                Row(Modifier.weight(1f).clickable(interactionSource = null, indication = null, onClick = openAll),
+                Row(Modifier.weight(1f).reuseMediaCardLayer().clickable(interactionSource = null, indication = null, onClick = openAll),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AsyncImage(rememberImageRequest(folder.cover), null, contentScale = ContentScale.Crop,
                         modifier = Modifier.width(coverWidth).aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp))
@@ -134,7 +134,7 @@ private fun MineVideoPreviews(section: MinePreviewSection, history: Boolean, nav
     FullBleedRow(sidePadding = 16.dp, modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(section.entries, key = { index, entry -> "${entry.bvid}-$index" }) { index, entry ->
             val video = videos.getOrNull(index) ?: entry.mineVideo(history)
-            Column(Modifier.width(width).clickable(interactionSource = null, indication = null) {
+            Column(Modifier.width(width).reuseMediaCardLayer().clickable(interactionSource = null, indication = null) {
                 prepareQueue(videos, video.bvid)
                 navigation.onOpenVideo(video)
             },

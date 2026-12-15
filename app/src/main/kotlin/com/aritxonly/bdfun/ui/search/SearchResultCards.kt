@@ -50,6 +50,7 @@ internal fun SearchUserRow(user: SearchUser, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .reuseMediaCardLayer()
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             // 网格自身左右各 12dp，这里只补 4dp，头像距屏幕边缘 16dp（与消息页会话列表一致）。
             .padding(horizontal = 4.dp, vertical = 12.dp),
@@ -140,6 +141,7 @@ internal fun SearchResultRow(
         modifier = modifier
             .fillMaxWidth()
             .onPlaced(bounds::attach)
+            .reuseMediaCardLayer()
             .then(if (morph.longPress == null) Modifier else Modifier.pointerInput(video.bvid) {
                 awaitPointerEventScope {
                     while (true) {

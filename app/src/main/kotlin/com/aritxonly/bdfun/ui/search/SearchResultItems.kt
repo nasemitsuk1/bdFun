@@ -312,6 +312,7 @@ private fun SearchPgcRow(item: SearchPgcItem) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .reuseMediaCardLayer()
             .clip(RoundedCornerShape(12.dp))
             .background(colors.surfaceContainer)
             .padding(8.dp)

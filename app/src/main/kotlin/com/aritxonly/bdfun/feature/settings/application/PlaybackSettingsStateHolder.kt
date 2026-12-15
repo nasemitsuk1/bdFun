@@ -4,6 +4,8 @@ import com.aritxonly.bdfun.core.model.settings.BASE_CDN_ID
 import com.aritxonly.bdfun.core.domain.*
 import com.aritxonly.bdfun.core.model.settings.*
 
+private const val ADAPTIVE_BUFFERING_KEY = "adaptive_buffering_v2"
+
 internal class PlaybackSettingsStateHolder(
     prefs: SettingsPreferences,
     values: SettingsValuesStateHolder,
@@ -11,12 +13,12 @@ internal class PlaybackSettingsStateHolder(
     codec: SearchHistoryCodec,
 ) : SettingsGroupStateHolder(prefs, values, floats, codec), PlaybackSettings {
     private val adaptiveBufferingState = stateCell("adaptiveBufferingState",
-        prefs.getBoolean("adaptive_buffering", com.aritxonly.bdfun.core.domain.buffering.DEFAULT_ADAPTIVE_BUFFERING))
+        prefs.getBoolean(ADAPTIVE_BUFFERING_KEY, com.aritxonly.bdfun.core.domain.buffering.DEFAULT_ADAPTIVE_BUFFERING))
     override var adaptiveBuffering: Boolean
         get() = adaptiveBufferingState.value
         set(value) {
             adaptiveBufferingState.value = value
-            prefs.edit().putBoolean("adaptive_buffering", value).apply()
+            prefs.edit().putBoolean(ADAPTIVE_BUFFERING_KEY, value).apply()
         }
 
     // 默认清晰度按网络类型分两档；旧 quality 键由迁移一次性写入，之后只读它做兼容。

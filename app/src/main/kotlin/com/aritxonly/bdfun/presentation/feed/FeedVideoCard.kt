@@ -48,6 +48,7 @@ internal fun FeedVideoCard(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
+            .reuseMediaCardLayer(enabled = !autoPlay)
             .clip(teakContainerShape(12.dp))
             .background(colors.surfaceContainerHigh)
             .clickable(interactionSource = null, indication = null) {

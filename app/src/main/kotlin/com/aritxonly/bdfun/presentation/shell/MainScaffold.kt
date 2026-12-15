@@ -108,7 +108,8 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
         MainStatusBarScrollToTop(shell)
         // 两个顶栏都挂在采集层之外：底栏搜索的一镜到底会把内容整体上移并模糊，
         // 顶栏只跟着缩放和淡出，不应该再跟着上下位移一次，否则会双重运动。
-        MainPagerChrome(settings, shell)
+        val bands = HomeGlassSources(settings, shell)
+        HomeChromeSource(bands?.top) { MainPagerChrome(settings, shell) }
 
         Box(Modifier.fillMaxSize().graphicsLayer {
                 val progress = shell.bottom.bottomTabBarProgress.value
@@ -117,9 +118,11 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
                 scaleY = scaleX
                 alpha = 1f - progress
         }) {
-            CompositionLocalProvider(LocalBottomButtonEdgePaddingCallback provides { bottomButtonEdgePadding.value = it }) {
-                MainShellNavigation(settings, shell, dark)
-            }
+            HomeChromeSource(bands?.bottom) {
+                            CompositionLocalProvider(LocalBottomButtonEdgePaddingCallback provides { bottomButtonEdgePadding.value = it }) {
+                                MainShellNavigation(settings, shell, dark)
+                            }
+                        }
         }
         MainBottomSearchLayer(settings, shell)
         // 菜单独立于玻璃采样层，绘制在底栏之上。

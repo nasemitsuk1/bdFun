@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.video.VideoDetail
 import com.aritxonly.bdfun.core.model.video.VideoItem
+import com.aritxonly.bdfun.design.reuseMediaCardLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -76,7 +77,12 @@ fun VideoMetadataSection(
         }
         return
     }
-    Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 9.dp, bottom = 6.dp)) {
+    Column(
+        modifier = Modifier
+            // 元信息文字密集，滚动到标签栏玻璃下面时复用整块合成结果。
+            .reuseMediaCardLayer(maxPixels = 1_500_000f)
+            .padding(start = 16.dp, end = 16.dp, top = 9.dp, bottom = 6.dp),
+    ) {
         VideoMetadataAuthor(content, interaction, actions, appearance, slots)
         Spacer(Modifier.height(10.dp))
         VideoMetadataTitle(content)

@@ -33,8 +33,8 @@ class PlaybackContinuationPolicyTest {
     }
 
     @Test
-    fun listLoopPrefersPagesThenQueue() {
-        // 列表循环：先分 P/合集，再回来源列表。
+    fun listLoopPrefersQueueOverCollection() {
+        // 当前稿件已播完，来源列表优先于合集。
         assertEquals(
             PlaybackContinuation.NextInQueue,
             playbackContinuation(2, autoPlayNext = true, hasNextPage = true, hasNextPart = false, hasNextInQueue = true, hasCollection = true),
@@ -50,8 +50,8 @@ class PlaybackContinuationPolicyTest {
     }
 
     @Test
-    fun listLoopRestartsCollectionAtItsEnd() {
-        // 列表循环放到合集最后一集：回合集第一集，不跳回来源列表。
+    fun listLoopUsesQueueAtCollectionEnd() {
+        // 合集已播完时，来源列表仍优先于重播合集。
         assertEquals(
             PlaybackContinuation.NextInQueue,
             playbackContinuation(2, autoPlayNext = true, hasNextPage = false, hasNextPart = false, hasNextInQueue = true, hasCollection = true),
@@ -81,13 +81,43 @@ class PlaybackContinuationPolicyTest {
     fun noLoopStillContinuesOwnParts() {
         // 同一稿件的分 P 不算“下一个视频”，不循环也接着播。
         assertEquals(
-            PlaybackContinuation.NextInQueue,
+            PlaybackContinuation.NextPage,
             playbackContinuation(0, autoPlayNext = true, hasNextPage = true, hasNextPart = true, hasNextInQueue = true, hasCollection = false),
         )
         assertEquals(
             PlaybackContinuation.NextPage,
             playbackContinuation(0, autoPlayNext = true, hasNextPage = true, hasNextPart = true, hasNextInQueue = false, hasCollection = false),
         )
+    }
+
+    @Test
+    fun listLoopContinuesOwnPartsBeforeQueueOnlyWithAutoPlay() {
+        assertEquals(
+            PlaybackContinuation.NextPage,
+            playbackContinuation(2, autoPlayNext = true, hasNextPage = true, hasNextPart = true, hasNextInQueue = true, hasCollection = true),
+        )
+        assertEquals(
+            PlaybackContinuation.Stop,
+            playbackContinuation(2, autoPlayNext = false, hasNextPage = true, hasNextPart = true, hasNextInQueue = true, hasCollection = true),
+        )
+    }
+
+    @Test
+    fun queueLoadingWaitsOnlyAfterLastPart() {
+        for (mode in listOf(0, 2)) {
+            assertEquals(
+                PlaybackContinuation.NextPage,
+                playbackContinuation(mode, true, true, true, false, false, queueLoading = true),
+            )
+            assertEquals(
+                PlaybackContinuation.WaitForQueue,
+                playbackContinuation(mode, true, false, false, false, false, queueLoading = true),
+            )
+            assertEquals(
+                PlaybackContinuation.NextInQueue,
+                playbackContinuation(mode, true, false, false, true, false),
+            )
+        }
     }
 
     @Test

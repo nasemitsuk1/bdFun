@@ -57,7 +57,8 @@ internal fun VideoLargeCard(
     } else null
 
     Box(
-        modifier = modifier.fillMaxWidth().onGloballyPositioned { bounds.attach(it) },
+        modifier = modifier.fillMaxWidth().reuseMediaCardLayer(enabled = autoPlayUi.media == null)
+            .onGloballyPositioned { bounds.attach(it) },
     ) {
         Column(
             modifier = Modifier

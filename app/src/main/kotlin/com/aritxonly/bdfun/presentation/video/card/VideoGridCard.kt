@@ -65,7 +65,7 @@ internal fun VideoGridCard(
     } else null
 
     Box(
-        modifier = modifier.onGloballyPositioned { bounds.attach(it) },
+        modifier = modifier.reuseMediaCardLayer().onGloballyPositioned { bounds.attach(it) },
     ) {
         Column(
             modifier = Modifier

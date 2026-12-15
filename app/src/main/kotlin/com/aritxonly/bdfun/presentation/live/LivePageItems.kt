@@ -54,6 +54,7 @@ import com.aritxonly.bdfun.ui.rememberImageRequest
 import com.aritxonly.teakui.navigation.TeakChip
 import com.aritxonly.teakui.navigation.TeakSlidingChipRow
 import kotlinx.coroutines.launch
+import com.aritxonly.bdfun.ui.reuseMediaCardLayer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -191,6 +192,7 @@ internal fun LiveGridCard(live: LiveCard, modifier: Modifier = Modifier, onClick
     val ownerHeight = with(density) { maxOf(22.dp, 20.sp.toDp()) }
     Column(
         modifier = modifier
+            .reuseMediaCardLayer()
             .clip(FeedCardShape)
             .background(colors.surfaceContainer)
             .clickable(interactionSource = null, indication = null, onClick = onClick),
