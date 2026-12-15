@@ -41,6 +41,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.statusBars
 
 @Composable
 internal fun PlayerFullscreenOverlay(
@@ -87,6 +94,73 @@ internal fun PlayerFullscreenOverlay(
             android.content.res.Configuration.ORIENTATION_PORTRAIT
         if (chrome.chapterProgressAlwaysVisible && fullscreenInfo.chapters.isNotEmpty()) {
             PlayerChapterProgressOverlay(ui, fullscreenInfo, positionMs, durationMs, portrait, chromeVisible, fsActions.onSeek)
+        }
+        val showIdleCorners = !chromeVisible &&
+                !ui.fsLocked.value &&
+                !fsScrubbing &&
+                !fsInputOpen &&
+                fsPanel == FullscreenPanel.None &&
+                !ui.fsPanelTransitionVisible.value &&
+                ui.recommendationDrawer.fraction == 0f
+        if (showIdleCorners) {
+            val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
+            val openStack = LocalOpenVideoStack.current
+            val idleAlpha = 0.45f
+            val topPadding = if (portrait) {
+                val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                val cutout = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+                maxOf(status, cutout, 30.dp) + 4.dp
+            } else {
+                12.dp
+            }
+            Box(Modifier.fillMaxSize().zIndex(12f)) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(
+                            start = if (portrait) 8.dp else 36.dp,
+                            end = if (portrait) 10.dp else 24.dp,
+                            top = topPadding,
+                        )
+                        .height(if (portrait) 44.dp else 46.dp)
+                        .graphicsLayer { alpha = idleAlpha },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // 左上角：半透明返回按钮（与 FullscreenHeader 坐标一致）
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .combinedClickable(
+                                interactionSource = null,
+                                indication = null,
+                                onClick = fsActions.onBack,
+                                onLongClick = openStack,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BackChevron()
+                    }
+                    Spacer(Modifier.weight(1f))
+                    // 右上角：半透明更多按钮（横屏与 FullscreenHeaderActions 坐标一致）
+                    Box(
+                        modifier = Modifier
+                            .size(width = 30.dp, height = 40.dp)
+                            .offset(y = if (portrait) 0.dp else (-7).dp)
+                            .clickable(interactionSource = null, indication = null) {
+                                tapFeedback()
+                                ui.interactionTick.intValue++
+                                controlsVisible = true
+                                PlayerUiState.controlsVisible = true
+                                fsPanel = FullscreenPanel.More
+                            },
+                        contentAlignment = if (portrait) Alignment.Center else Alignment.BottomStart,
+                    ) {
+                        MoreGlyph()
+                    }
+                }
+            }
         }
         FullscreenPlayerChrome(
             info = fullscreenInfo,

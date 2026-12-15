@@ -14,6 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.graphics.Color
+import com.aritxonly.teakui.icons.AppGlyph
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ExpandMore
 
 @Composable
 internal fun PlayerInlineControls(
@@ -47,6 +54,53 @@ internal fun PlayerInlineControls(
         visuals.chapterProgressAlwaysVisible && chapters.isNotEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             AlwaysVisibleChapterProgress(chapters, positionMs, durationMs, Modifier) { fsActions.onSeek(it) }
+        }
+    }
+    if (!fullscreen && !fsAudioOnly && !pictureInPicture && !controlsVisible) {
+        val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
+        val portraitMode = LocalPortraitMode.current
+        val idleAlpha = 0.45f
+        Box(Modifier.fillMaxSize()) {
+            // 右上角：半透明更多菜单（与 InlineChromeTopActions 坐标完全一致）
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .then(if (immersiveStatusBar) Modifier.statusBarsPadding() else Modifier)
+                    .padding(end = 10.dp, top = 6.dp)
+                    .graphicsLayer { alpha = idleAlpha },
+            ) {
+                InlineTopIcon(
+                    size = 38.dp,
+                    onClick = {
+                        tapFeedback()
+                        ui.interactionTick.intValue++
+                        ui.halfMoreOpen.value = true
+                    },
+                ) {
+                    InlineMoreGlyph(tint = Color.White)
+                }
+            }
+
+            // 右下角：半透明全屏按钮（与 InlineChromeTransport 坐标完全一致）
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 12.dp, bottom = 7.dp)
+                    .height(36.dp)
+                    .graphicsLayer { alpha = idleAlpha },
+                contentAlignment = Alignment.Center,
+            ) {
+                CompactIconButton(
+                    onClick = {
+                        ui.interactionTick.intValue++
+                        portraitMode?.detailTab = null
+                        actions.navigation.onToggleFullscreen()
+                    },
+                    size = 29.dp,
+                ) {
+                    AppGlyph(MiuixIcons.Regular.ExpandMore, Color.White, size = 20.dp, contentDescription = "全屏")
+                }
+            }
         }
     }
     InlineChaptersSheet(show = chaptersOpen && !fullscreen && !pictureInPicture,
