@@ -36,6 +36,7 @@ fun VideoPlayerEntry(
         onDispose { ports.engine.page.seekAction = null }
     }
     val observed = rememberPlayerObservedState(playback)
+    BindPlayerAutoFullscreen(media.bvid, presentation, observed, actions.navigation)
     BindPlayerInitialEffects(playback, media, ui, ports.engine)
     val tracking = remember { ports.tracking() }
     val sponsor = rememberPlayerSponsor(media.bvid, presentation.fullscreenInfo.currentCid, tracking, observed, ports.sponsorSkipMode)

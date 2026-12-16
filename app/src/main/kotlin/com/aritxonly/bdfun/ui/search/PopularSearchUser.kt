@@ -32,7 +32,10 @@ internal fun LazyGridScope.popularSearchUserItems(
 ) {
     // 首项始终存在且 key 不变：UP 异步到达时，顶部自然展开，已滚动的用户仍由视频 key 锚定。
     item(key = "popular-users", span = { GridItemSpan(maxLineSpan) }) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            modifier = Modifier.padding(top = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             if (users.isEmpty()) Spacer(Modifier.height(1.dp))
             users.forEachIndexed { index, user ->
                 androidx.compose.runtime.key(user.mid) { PopularSearchUser(user, onOpenUser, onOpenVideo, index == users.lastIndex) }
@@ -66,7 +69,9 @@ private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit
                     com.aritxonly.bdfun.design.UserStatValue(formatCount(user.videos), com.aritxonly.bdfun.design.UserStatKind.Videos, colors.onBackgroundVariant, 11.sp, lineHeight = 14.sp)
                 }
                 if (user.officialDesc.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
-                    AppGlyph(TeakIcons.Award, tint = androidx.compose.ui.graphics.Color(0xFFB8860B), size = with(androidx.compose.ui.platform.LocalDensity.current) { 11.sp.toDp() })
+                    AppGlyph(TeakIcons.Award, tint = androidx.compose.ui.graphics.Color(0xFFB8860B),
+                        size = with(androidx.compose.ui.platform.LocalDensity.current) { 11.sp.toDp() },
+                        modifier = Modifier.offset(x = (-1).dp))
                     Spacer(Modifier.width(3.dp))
                     Text(user.officialDesc, color = colors.onBackgroundVariant, fontSize = 11.sp,
                         lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -85,7 +90,15 @@ private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit
                                 density.density * (2f / 3f), density.fontScale,
                             ),
                         ) {
-                            VideoGridCard(video, { onOpenVideo(video) }, metadata = VideoGridMetadata.Date)
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                LocalGridCardStyle provides GridCardStyle(
+                                    textScale = 1.10f,
+                                    metricsScale = 1.15f,
+                                    showDanmaku = false,
+                                ),
+                            ) {
+                                VideoGridCard(video, { onOpenVideo(video) }, metadata = VideoGridMetadata.Date)
+                            }
                         }
                     }
                 }

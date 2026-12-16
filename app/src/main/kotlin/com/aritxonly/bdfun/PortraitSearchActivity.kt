@@ -20,6 +20,7 @@ import com.aritxonly.bdfun.ui.HomeTopBarContent
 import com.aritxonly.bdfun.ui.HomeTopBarSearch
 import com.aritxonly.bdfun.ui.SearchOverlay
 import com.aritxonly.bdfun.ui.TeakBareTheme
+import com.aritxonly.teakui.chrome.LocalTopBarScrollProgress
 import com.aritxonly.teakui.chrome.LocalTeakPageScrollState
 import com.aritxonly.teakui.chrome.ProgressiveTopBarMaterial
 import com.aritxonly.teakui.chrome.rememberTeakPageScrollState
@@ -68,6 +69,7 @@ private fun PortraitSearch(settings: SettingsBindings, dismiss: () -> Unit) {
         CompositionLocalProvider(
             LocalTeakBackdrop provides null,
             LocalTeakPageScrollState provides pageScroll,
+            LocalTopBarScrollProgress provides pageScroll.materialProgress,
         ) {
             SearchOverlay(
                 settings = settings,

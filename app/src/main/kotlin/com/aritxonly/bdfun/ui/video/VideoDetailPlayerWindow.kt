@@ -36,7 +36,8 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow
         val playerAssembly = assembleVideoPlayer(
             VideoPlayerContent(video, detail, playInfo, activeQuality, danmaku, selectionState,
                 interactionState, metadataState, content.loggedIn, danmakuCid = content.read.danmakuCid),
-            VideoPlayerFlags(fullscreen, immersiveStatusBar, pictureInPicture),
+            VideoPlayerFlags(fullscreen, immersiveStatusBar, pictureInPicture,
+                presentation.autoFullscreen, presentation.autoExitFullscreen),
         )
         VideoPlayer(
             media = playerAssembly.media,

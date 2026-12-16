@@ -68,7 +68,7 @@ internal fun SearchOverlayContent(
                 // 搜索发现有自己的开关；热搜关掉不影响它。
                 discovery = if (settings.showSearchDiscovery) content.discoveryKeywords else emptyList(),
                 query = query,
-                suggestions = content.suggestions,
+                suggestions = if (settings.showSearchSuggestions) content.suggestions else emptyList(),
                 onPickKeyword = { word ->
                     rememberKeyword(word)
                     onPickKeyword(word)

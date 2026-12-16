@@ -102,7 +102,24 @@ private fun cacheLoadedVideo(controllers: VideoDetailControllers, video: VideoIt
         val part = d.forPlaybackPart(video.cid)
         val selected = selectionController.state.value
         if (d.bvid.isNotBlank() && selected.bvid == d.bvid && selected.cid == part.cid) {
-            readCache.putVideo(d.bvid, VideoCacheEntry(d, loaded.playInfo, loaded.danmaku, loaded.related, part.cid))
+            // 写缓存时带上当前互动状态：加载推荐/弹幕较慢时，用户可能已经点赞或收藏，
+            // 不能用加载开始时的旧 detail 覆盖，否则第二次进入会显示未点赞/未收藏。
+            val interaction = controllers.interaction.state.value
+            val merged = if (interaction.detail?.bvid == d.bvid) {
+                d.copy(
+                    interaction = d.interaction.copy(
+                        liked = interaction.liked,
+                        coined = interaction.coined,
+                        favorited = interaction.favorited,
+                    ),
+                    counts = d.counts.copy(
+                        like = interaction.likeCount,
+                        coin = interaction.coinCount,
+                        favorite = interaction.favoriteCount,
+                    ),
+                )
+            } else d
+            readCache.putVideo(d.bvid, VideoCacheEntry(merged, loaded.playInfo, loaded.danmaku, loaded.related, part.cid))
         }
     }
 }

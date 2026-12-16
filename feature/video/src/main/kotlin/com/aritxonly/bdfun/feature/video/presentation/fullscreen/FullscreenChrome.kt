@@ -85,7 +85,8 @@ fun FullscreenPlayerChrome(
             FullscreenHeader(info, actions, onPanelChanged, appearance, portrait, playback.danmakuEnabled)
             FullscreenAuthor(info, actions, appearance, slots, portrait)
             FullscreenTimeline(playback, actions, scrub, portrait, info.chapters,
-                onOpenChapters = { onPanelChanged(FullscreenPanel.Chapters) })
+                onOpenChapters = { onPanelChanged(FullscreenPanel.Chapters) },
+                accentColor = appearance.accentColor)
             FullscreenBottomControls(info, playback, actions, onPanelChanged, appearance, portrait)
         }
 

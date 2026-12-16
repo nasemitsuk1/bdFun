@@ -15,7 +15,10 @@ data class VideoPlayerContent(
     val interaction: VideoInteractionState, val metadata: VideoMetadataState, val loggedIn: Boolean,
     val danmakuCid: Long = 0L,
 )
-data class VideoPlayerFlags(val fullscreen: Boolean, val immersiveStatusBar: Boolean, val pictureInPicture: Boolean)
+data class VideoPlayerFlags(
+    val fullscreen: Boolean, val immersiveStatusBar: Boolean, val pictureInPicture: Boolean,
+    val autoFullscreen: Boolean = false, val autoExitFullscreen: Boolean = false,
+)
 data class VideoPlayerAssembly(val media: VideoMediaInput, val presentation: VideoPlayerPresentation)
 
 /** 将应用状态投影为现有播放器入参，不改变封面/标题回退与自动清晰度文案。 */
@@ -31,6 +34,7 @@ fun assembleVideoPlayer(content: VideoPlayerContent, flags: VideoPlayerFlags): V
         fullscreenInfo = fullscreenPlayerInfo(content), fullscreen = flags.fullscreen,
         resumePositionMs = content.selection.resumePositionMs, immersiveStatusBar = flags.immersiveStatusBar,
         pictureInPicture = flags.pictureInPicture,
+        autoFullscreen = flags.autoFullscreen, autoExitFullscreen = flags.autoExitFullscreen,
     ))
 }
 

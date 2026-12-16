@@ -49,6 +49,7 @@ internal fun GridVideoContent(
     onUndo: (() -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme
+    val gridStyle = LocalGridCardStyle.current
     val undoAlpha = animateFloatAsState(
         targetValue = if (undoOnly) 1f else 0f,
         animationSpec = tween(240, easing = FastOutSlowInEasing),
@@ -76,8 +77,8 @@ internal fun GridVideoContent(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         style = TextStyle(
-                            fontSize = 13.5.sp,
-                            lineHeight = 18.sp,
+                            fontSize = 13.5.sp * gridStyle.textScale,
+                            lineHeight = 18.sp * gridStyle.textScale,
                             platformStyle = PlatformTextStyle(includeFontPadding = false),
                             fontWeight = FontWeight.Normal,
                         ),
@@ -88,7 +89,8 @@ internal fun GridVideoContent(
                 if (showPublishDate && video.pubdate > 0L) {
                     Spacer(Modifier.height(5.dp))
                     Text(com.aritxonly.bdfun.core.common.formatDate(video.pubdate),
-                        color = colors.onBackgroundVariant, fontSize = 11.sp, maxLines = 1)
+                        color = colors.onBackgroundVariant,
+                        fontSize = 11.sp * gridStyle.textScale, maxLines = 1)
                 }
                 if (showOwner) {
                     Spacer(Modifier.height(5.dp))
@@ -135,6 +137,7 @@ private fun GridVideoOwnerRow(
     height: androidx.compose.ui.unit.Dp,
 ) {
     val colors = MiuixTheme.colorScheme
+    val gridStyle = LocalGridCardStyle.current
     val context = LocalContext.current
     Row(
         modifier = Modifier.fillMaxWidth().height(height),
@@ -158,8 +161,8 @@ private fun GridVideoOwnerRow(
                 Text(
                     text = video.ownerName,
                     color = colors.onBackgroundVariant,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 11.sp * gridStyle.textScale,
+                    lineHeight = 14.sp * gridStyle.textScale,
                     style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

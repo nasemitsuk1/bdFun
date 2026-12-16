@@ -40,9 +40,9 @@ internal fun MessageSessionSheets(
         miuixTitle = "一键已读",
         miuixSummary = "是否清除全部新消息提醒？",
         confirmButton = {
-            TextButton(onClick = onReadAll, enabled = !busy && !loading, miuixText = "确认标为已读",
+            TextButton(onClick = onReadAll, enabled = !busy && !loading, miuixText = "确认",
                 primary = true) {
-                Text("确认标为已读")
+                Text("确认")
             }
         },
         dismissButton = {

@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.feed.FeedItem
+import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -35,6 +36,7 @@ internal fun FeedCard(
 ) {
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
+    val settings = LocalSettingsBindings.current
     val classic = TeakUiStyle.isClassic
     val shape: androidx.compose.ui.graphics.Shape =
         TeakUiStyle.design.cardShape(teakContainerShape(16.dp))
@@ -58,7 +60,7 @@ internal fun FeedCard(
             onMore = actions.onMore,
         )
         FeedCardText(item, presentation.expanded)
-        FeedCardMedia(item, actions, presentation, photo, oneTake, cardRadiusPx)
+        FeedCardMedia(item, actions, presentation, photo, oneTake, cardRadiusPx, settings.photoViewerDynamicInfo)
         FeedCardFooter(item, presentation, actions)
     }
 }
@@ -118,6 +120,7 @@ private fun FeedCardMedia(
     photo: PhotoViewerStateHolder,
     oneTake: OneTakeAnchor,
     cardRadiusPx: Float,
+    footerExpandedOnOpen: Boolean,
 ) {
     val context = LocalContext.current
     if (item.images.isNotEmpty()) {
@@ -135,6 +138,7 @@ private fun FeedCardMedia(
                 originRadiusPx = radius,
                 origins = origins,
                 imageAspectRatios = item.imageAspectRatios,
+                footerExpandedOnOpen = footerExpandedOnOpen,
                 footer = { expanded, animationsEnabled, toggle ->
                     FeedViewerFooter(
                         item = viewerItem.value,

@@ -322,6 +322,7 @@ internal fun BoxScope.FullscreenTimeline(
     portrait: Boolean = false,
     chapters: List<com.aritxonly.bdfun.core.model.video.VideoChapter> = emptyList(),
     onOpenChapters: () -> Unit = {},
+    accentColor: Color = Color(0xFFFB7299),
 ) {
     val edge = if (portrait) 14.dp else 42.dp
     // 进度：时长在上，进度条紧贴在下；竖屏全屏时底部控件整体抬高，进度条再留一点空隙。
@@ -363,11 +364,9 @@ internal fun BoxScope.FullscreenTimeline(
                 .padding(start = 10.dp),
             externalPressed = playback.scrubbing,
             externalLook = playback.seekLook,
-            onScrubStart = scrub.onScrubStart,
-            onScrubEnd = scrub.onScrubEnd,
-            onLookChanged = scrub.onScrubLook,
-            onScrubPreview = scrub.onScrubPreview,
+            scrub = scrub,
             chapters = chapters,
+            accentColor = accentColor,
         )
     }
 

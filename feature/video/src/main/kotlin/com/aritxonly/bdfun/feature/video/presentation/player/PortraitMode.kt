@@ -19,6 +19,8 @@ class PortraitMode(val bottomLift: Boolean, val search: () -> Unit) {
     var failedVideo by mutableStateOf<String?>(null)
     var consecutiveFailures = 0
     var blocked by mutableStateOf(false)
+    /** 竖屏模式的画面上长按加速；由播放器布局写入，退出竖屏时清理。 */
+    var boostActions: StoryBoostActions? = null
 }
 
 val LocalPortraitSheetHeight = androidx.compose.runtime.compositionLocalOf { 0f }

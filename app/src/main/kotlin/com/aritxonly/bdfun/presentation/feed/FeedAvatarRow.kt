@@ -37,6 +37,7 @@ import com.aritxonly.bdfun.BuildConfig
 import com.aritxonly.bdfun.core.model.feed.FeedLiveUser
 import com.aritxonly.bdfun.core.model.user.UserProfile
 import com.aritxonly.bdfun.data.LogCollector
+import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
@@ -71,6 +72,7 @@ internal fun FeedAvatarRow(
     val haptics = rememberTeakHaptics()
     val authorScroll = rememberLazyListState()
     val profile = AppGraph.session.value
+    val liveUpVisible = LocalSettingsBindings.current.liveUpDisplay
     // 头像行此刻往哪边滚：头像被回收时用它兜底判断是从左边还是右边滑出去的。
     val rowScroll = rememberAvatarRowScroll(authorScroll)
     // 没有筛选任何 UP 时，环停在「全部动态」；筛选中则跟着当前 UP 走。
@@ -79,8 +81,9 @@ internal fun FeedAvatarRow(
     // 直播 UP 比动态列表晚到：它们插到最前面时 LazyRow 会按原来的锚点停在「全部动态」，
     // 看起来就像直播头像没排到最前。第一次从无到有时主动回到行首。
     var hadLiveUsers by remember { mutableStateOf(false) }
-    LaunchedEffect(state.liveUsers.isNotEmpty(), includeLive) {
-        val hasLive = includeLive && state.liveUsers.isNotEmpty()
+    val allLiveUsers = if (includeLive) state.liveUsers else emptyList()
+    LaunchedEffect(allLiveUsers.isNotEmpty(), includeLive, liveUpVisible) {
+        val hasLive = liveUpVisible && allLiveUsers.isNotEmpty()
         if (hasLive && !hadLiveUsers) authorScroll.scrollToItem(0)
         hadLiveUsers = hasLive
     }
@@ -92,9 +95,9 @@ internal fun FeedAvatarRow(
             if (count > 0 && last >= count - 3 && state.authorsError == null) state.loadMoreAuthors()
         }
     }
-    val liveUsers = if (includeLive) state.liveUsers else emptyList()
+    val liveUsers = if (liveUpVisible) allLiveUsers else emptyList()
     // 头像行每次重组都会重建这些过滤结果；作者列表/直播列表没变时复用。
-    val liveMids = remember(liveUsers) { liveUsers.map { it.mid }.toSet() }
+    val liveMids = remember(allLiveUsers) { allLiveUsers.map { it.mid }.toSet() }
     val authors = upAuthors ?: remember(state.authors, liveMids) {
         state.authors.filterNot { it.mid in liveMids }
     }

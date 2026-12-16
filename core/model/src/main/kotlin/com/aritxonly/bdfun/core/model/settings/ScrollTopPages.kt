@@ -7,6 +7,7 @@ val scrollTopPageEntries = listOf(
     "live" to "直播页",
     "pgc" to "番剧页",
     "comment" to "评论区",
+    "video_detail" to "视频详情页",
     "space" to "个人空间",
     "library" to "收藏 / 历史 / 稍后再看",
     "message" to "消息页",

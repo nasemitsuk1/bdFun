@@ -34,11 +34,13 @@ internal fun BoxScope.PortraitChrome(
     slots: FullscreenChromeSlots, mode: PortraitMode,
 ) {
     val player = LocalPortraitActions.current ?: return
-    Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null,
-        onClick = {
+    Box(Modifier.fillMaxSize().portraitStoryGestures(
+        onTap = {
             mode.manualPause = playback.playing
             actions.onPlayPause()
-        }))
+        },
+        boost = mode.boostActions,
+    ))
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         PlayerIconButton(mode.directExit ?: actions.onBack, size = 44.dp) { AppGlyph(teakBackIcon(), Color.White, size = 22.dp) }
@@ -89,8 +91,8 @@ internal fun BoxScope.PortraitChrome(
         }
         FullscreenSeekBar(playback.positionMs, playback.durationMs, playback.bufferedMs, actions.onSeek,
             Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(28.dp),
-            onScrubStart = scrub.onScrubStart, onScrubEnd = scrub.onScrubEnd,
-            onLookChanged = scrub.onScrubLook, onScrubPreview = scrub.onScrubPreview)
+            scrub = scrub,
+            accentColor = appearance.accentColor)
         PortraitToolbar(playback.danmakuEnabled, actions, panel, appearance)
     }
 }

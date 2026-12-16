@@ -55,7 +55,8 @@ fun PortraitPreview(
                     VideoAuthorRow(VideoAuthorIdentity(detail?.ownerName ?: item.ownerName,
                         detail?.ownerFace ?: item.ownerFace, videoAuthorSummary(meta?.followers ?: 0, meta?.videos ?: 0, detail),
                         followed ?: detail?.isFollowed ?: item.isFollowed, meta?.followers ?: 0, meta?.videos ?: 0),
-                        VideoAuthorPalette(Color.White, Color.LightGray, FullscreenOptionPanelFill, appearance.accentColor),
+                        VideoAuthorPalette(Color.White, Color.White.copy(alpha = .66f),
+                            FullscreenOptionPanelFill, appearance.accentColor),
                         slots.avatar, {}, {}, compact = true)
                     if (detail != null && (detail.episodes.isNotEmpty() || detail.pages.size > 1)) {
                         PortraitSeason(detail.seasonTitle) {}

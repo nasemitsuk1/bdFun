@@ -134,7 +134,7 @@ internal fun SectionHeader(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = title, color = colors.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text(text = title, color = colors.onBackgroundVariant, fontSize = 12.sp)
         Spacer(Modifier.weight(1f))
         if (action != null && onAction != null) {
             Text(

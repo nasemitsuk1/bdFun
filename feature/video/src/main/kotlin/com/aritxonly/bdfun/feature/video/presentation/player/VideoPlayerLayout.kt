@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -30,7 +32,9 @@ fun VideoPlayerLayout(
     val positionMs by observed.positionMs
     val durationMs by observed.durationMs
     val bufferedMs by observed.bufferedMs
-    val story = fullscreen && LocalPortraitMode.current?.active == true && !presentation.pictureInPicture
+    val storyMode = LocalPortraitMode.current
+    val story = fullscreen && storyMode?.active == true && !presentation.pictureInPicture
+    rememberStoryBoostActions(playback, ui, ports, storyMode, story)
     if (!story) BindRelatedWait(ui, actions.navigation)
     Box(
         modifier = modifier
@@ -79,7 +83,8 @@ fun VideoPlayerLayout(
 // 听视频会把视频轨关掉，整屏只剩一块听视频界面，没有能看的画面，锁按钮也没有意义。
         val audioOnly by ui.fsAudioOnly
         if (!story && !audioOnly) PlayerLockOverlay(ui, fullscreen, ports.page)
-        PlayerScrubOverlay(ui, fullscreen, positionMs, durationMs, bufferedMs, presentation.fullscreenInfo.chapters)
+        PlayerScrubOverlay(ui, fullscreen, positionMs, durationMs, bufferedMs,
+            presentation.fullscreenInfo.chapters, ports.picture.accentColor)
         if (!audioOnly && !presentation.pictureInPicture) {
             PlayerSeekFeedback(ui, fullscreen, durationMs, ports.feedback.seekThumbnail)
         }
@@ -95,6 +100,28 @@ fun VideoPlayerLayout(
         if (!presentation.pictureInPicture) ports.danmakuOverlays(this, danmakuVisible)
         if (!story) FullscreenRecommendations(media, presentation, actions.navigation, ui, ports)
     }
+}
+
+/** 给竖屏模式头像页上的播放器挂上长按加速；加速本身只在画面区域生效。 */
+@Composable
+private fun rememberStoryBoostActions(
+    playback: VideoPlaybackPlatform, ui: VideoPlayerUiStateHolder, ports: PlayerRenderPorts,
+    mode: PortraitMode?, story: Boolean,
+): StoryBoostActions {
+    val context = LocalContext.current
+    val boost = remember(playback, ui, ports.page, ports.gestures) {
+        PlayerBoostController(context, playback, ui, ports.page, ports.gestures, hideControls = false)
+    }
+    val storyBoost = remember(boost, ports.gestures) {
+        StoryBoostActions(boost::start, boost::end, { ports.gestures.boostSwipeEnabled() }, boost::adjust)
+    }
+    SideEffect {
+        when {
+            story -> mode?.boostActions = storyBoost
+            mode?.boostActions === storyBoost -> mode?.boostActions = null
+        }
+    }
+    return storyBoost
 }
 
 @Composable

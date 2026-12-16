@@ -56,6 +56,8 @@ class VideoDetailPlayerActionBindings(
         onHomeClick = { actions.openHome() },
         onRelatedClick = onRelated,
         onAuthorClick = onAuthor,
+        onEnterFullscreen = { fullscreen = true },
+        onExitFullscreen = { fullscreen = false },
     ),
 )
 }

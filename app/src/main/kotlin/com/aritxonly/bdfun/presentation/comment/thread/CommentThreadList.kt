@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teakui.chrome.TeakMotion
+import com.aritxonly.teakui.chrome.TeakListDivider
 
 @Composable
 internal fun CommentThreadList(render: CommentThreadRender) {
@@ -49,11 +51,14 @@ internal fun CommentThreadList(render: CommentThreadRender) {
             CommentThreadSortRow(content, callbacks.onToggleSort, flatList = render.layout.flatList)
         }
 
-        itemsIndexed(allReplies, key = { _, r -> r.rpid }) { _, reply ->
+        itemsIndexed(allReplies, key = { _, r -> r.rpid }) { index, reply ->
             val placement = if (TeakMotion.enabled) Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                 else Modifier
-            Box(placement) {
+            Column(placement) {
                 CommentThreadReplyCard(reply, content.comment, runtime, callbacks)
+                if (render.layout.flatList && index < allReplies.lastIndex) {
+                    TeakListDivider(Modifier.fillMaxWidth(), horizontalInset = 12.dp)
+                }
             }
         }
 

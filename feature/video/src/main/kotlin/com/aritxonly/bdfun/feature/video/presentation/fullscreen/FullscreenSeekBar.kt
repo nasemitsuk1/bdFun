@@ -1,7 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.bdfun.core.model.video.VideoChapter
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -15,19 +13,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.aritxonly.bdfun.core.model.video.VideoChapter
 import com.kyant.shapes.Capsule
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
 @Composable
 fun FullscreenSeekBar(
@@ -38,11 +37,9 @@ fun FullscreenSeekBar(
     modifier: Modifier = Modifier,
     externalPressed: Boolean = false,
     externalLook: Float = 0f,
-    onScrubStart: () -> Unit = {},
-    onScrubEnd: () -> Unit = {},
-    onLookChanged: (Float) -> Unit = {},
-    onScrubPreview: (Long) -> Unit = {},
+    scrub: FullscreenScrubActions = FullscreenScrubActions({}, {}, {}, {}),
     chapters: List<VideoChapter> = emptyList(),
+    accentColor: Color = Color(0xFFFB7299),
     onInteract: () -> Unit = {},
 ) {
 
@@ -60,18 +57,16 @@ fun FullscreenSeekBar(
     BoxWithConstraints(
         modifier = modifier
             .height(24.dp)
-            .fullscreenSeekGestures(durationMs, latestRatio, ui, onInteract, onSeek, onScrubStart, onScrubEnd, onLookChanged, onScrubPreview),
+            .fullscreenSeekGestures(durationMs, latestRatio, ui, onInteract, onSeek, scrub),
         contentAlignment = Alignment.CenterStart,
     ) {
-        FullscreenSeekTrack(maxWidth, shown, durationMs, bufferedMs, pressed || externalPressed, dragLook, externalLook, chapters)
+        FullscreenSeekTrack(maxWidth, shown, durationMs, bufferedMs, pressed || externalPressed, dragLook, externalLook, chapters, accentColor)
     }
 }
 
 private fun Modifier.fullscreenSeekGestures(
     durationMs: Long, latestRatio: State<Float>, ui: FullscreenSeekBarUiStateHolder,
-    onInteract: () -> Unit = {}, onSeek: (Long) -> Unit,
-    onScrubStart: () -> Unit, onScrubEnd: () -> Unit,
-    onLookChanged: (Float) -> Unit, onScrubPreview: (Long) -> Unit,
+    onInteract: () -> Unit = {}, onSeek: (Long) -> Unit, scrub: FullscreenScrubActions,
 ): Modifier {
     var pressed by ui.pressed
     var dragRatio by ui.dragRatio
@@ -99,22 +94,22 @@ private fun Modifier.fullscreenSeekGestures(
                     val dx = change.position.x - lastX
                     if (!dragging && kotlin.math.abs(change.position.x - startX) > touchSlop) {
                         dragging = true
-                        onScrubStart()
-                        onLookChanged(0f)
+                        scrub.onScrubStart()
+                        scrub.onScrubLook(0f)
                         if (durationMs > 0 && size.width > 0) {
                             dragRatio = (anchorRatio + (change.position.x - startX) / size.width)
                                 .coerceIn(0f, 1f)
-                            onScrubPreview((dragRatio * durationMs).toLong())
+                            scrub.onScrubPreview((dragRatio * durationMs).toLong())
                         }
                     } else if (dragging) {
                         if (kotlin.math.abs(dx) > 0.5f && size.width > 0) {
                             dragLook = (dragLook + dx / (size.width * 0.08f))
                                 .coerceIn(-1f, 1f)
-                            onLookChanged(dragLook)
+                            scrub.onScrubLook(dragLook)
                         }
                         if (durationMs > 0 && size.width > 0) {
                             dragRatio = (dragRatio + dx / size.width).coerceIn(0f, 1f)
-                            onScrubPreview((dragRatio * durationMs).toLong())
+                            scrub.onScrubPreview((dragRatio * durationMs).toLong())
                         }
                     }
                     lastX = change.position.x
@@ -133,9 +128,9 @@ private fun Modifier.fullscreenSeekGestures(
                 dragLook = 0f
                 pressed = false
                 if (dragging) {
-                    onScrubEnd()
-                    onLookChanged(0f)
-                    onScrubPreview(-1L)
+                    scrub.onScrubEnd()
+                    scrub.onScrubLook(0f)
+                    scrub.onScrubPreview(-1L)
                 }
             }
         }
@@ -147,19 +142,18 @@ private fun FullscreenSeekTrack(
     w: androidx.compose.ui.unit.Dp, shown: Float, durationMs: Long, bufferedMs: Long,
     thick: Boolean, dragLook: Float, externalLook: Float,
     chapters: List<VideoChapter>,
+    accentColor: Color,
 ) {
     val thickness = if (thick) 4.dp else 2.5.dp
-    val seekPink = Color(0xFFFB7299)
+    val seekPink = accentColor
     val bufferedRatio = if (durationMs > 0) {
         (bufferedMs.toFloat() / durationMs).coerceIn(shown, 1f)
     } else {
         0f
     }
     if (chapters.isNotEmpty() && durationMs > 0L) {
-        ChapterProgressTrack(
-            chapters, durationMs, shown, bufferedRatio, seekPink,
-            Modifier.fillMaxWidth().height(thickness),
-        )
+        ChapterProgressTrack(chapters, durationMs, shown, bufferedRatio, seekPink,
+            Modifier.fillMaxWidth().height(thickness))
     } else {
         Box(Modifier.fillMaxWidth().height(thickness).clip(Capsule()).background(Color.White.copy(alpha = 0.3f)))
         Box(Modifier.width(w * bufferedRatio).height(thickness).clip(Capsule()).background(Color.White.copy(alpha = 0.52f)))

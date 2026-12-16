@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.aritxonly.teakui.LocalTeakThemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -55,7 +56,7 @@ internal fun DiscSpinningFace(runtime: DiscRuntime, visual: DiscVisual) {
                 },
             ),
     ) {
-        DiscGrooves(runtime.size)
+        if (discShowsGrooves(LocalTeakThemeMode.current)) DiscGrooves(runtime.size)
 
         // 中间圆封面。
         DiscCover(runtime, coverRequest)
@@ -68,7 +69,7 @@ private fun androidx.compose.foundation.layout.BoxScope.DiscCover(runtime: DiscR
     val colors = MiuixTheme.colorScheme
     Box(
         modifier = Modifier
-            .fillMaxSize(0.60f)
+            .fillMaxSize(discCoverFraction(LocalTeakThemeMode.current))
             .align(Alignment.Center)
             .clip(CircleShape)
             .background(colors.surfaceContainerHigh),

@@ -100,6 +100,24 @@ internal class AppearanceSettingsStateHolder(
             prefs.edit().putBoolean("dynamic_update_reminder", value).apply()
         }
 
+    private val liveUpDisplayState =
+        stateCell("liveUpDisplayState", prefs.getBoolean("live_up_display", true))
+    override var liveUpDisplay: Boolean
+        get() = liveUpDisplayState.value
+        set(value) {
+            liveUpDisplayState.value = value
+            prefs.edit().putBoolean("live_up_display", value).apply()
+        }
+
+    private val photoViewerDynamicInfoState =
+        stateCell("photoViewerDynamicInfoState", prefs.getBoolean("photo_viewer_dynamic_info", true))
+    override var photoViewerDynamicInfo: Boolean
+        get() = photoViewerDynamicInfoState.value
+        set(value) {
+            photoViewerDynamicInfoState.value = value
+            prefs.edit().putBoolean("photo_viewer_dynamic_info", value).apply()
+        }
+
     private val homeCardStyleState = stateCell("homeCardStyleState", prefs.getInt("home_card_style", 0))
     private val showRecommendationTagsState = stateCell("showRecommendationTagsState", prefs.getBoolean("show_recommendation_tags", true))
 
@@ -147,6 +165,16 @@ internal class AppearanceSettingsStateHolder(
                 .putStringSet("scroll_top_pages", merged)
                 .putBoolean("scroll_top_pages_v3", true)
                 .apply()
+        }
+        // 视频详情简介页：同样只给已经存过集合的老用户补一次。
+        if (!prefs.getBoolean("scroll_top_pages_v4", false)) {
+            val stored = prefs.getStringSet("scroll_top_pages", null)
+            if (stored != null) {
+                val merged = stored + "video_detail"
+                scrollTopPagesState.value = merged
+                prefs.edit().putStringSet("scroll_top_pages", merged).apply()
+            }
+            prefs.edit().putBoolean("scroll_top_pages_v4", true).apply()
         }
     }
 

@@ -47,8 +47,17 @@ class PlaybackNotificationHandoffTest {
             TestController(), TestTitle, TestAuthor, shareUrl = TestShareUrl)
         val service = Robolectric.buildService(TestService::class.java).create()
         fun startService() = service.get().onStartCommand(Intent(PlaybackForegroundService.ACTION_START), 0, 1)
+        fun awaitNotification(): Notification {
+            val deadline = System.currentTimeMillis() + 2_000
+            while (System.currentTimeMillis() < deadline) {
+                notifications.getNotification(PlaybackNotificationArbiter.NOTIFICATION_ID)?.let { return it }
+                Thread.sleep(10)
+            }
+            return notifications.getNotification(PlaybackNotificationArbiter.NOTIFICATION_ID)
+                ?: error("通知未发布")
+        }
         try {
-            val before = notifications.getNotification(PlaybackNotificationArbiter.NOTIFICATION_ID)
+            val before = awaitNotification()
             assertNotNull(before)
             assertShareUrl(before)
             assertTrue(PlaybackNotificationArbiter.reserveServiceStart())
@@ -57,7 +66,7 @@ class PlaybackNotificationHandoffTest {
             service.get().playbackState.value = PlaybackSessionState(active = true, detached = true)
             page.release()
             if (!startBeforePageRelease) {
-                assertNotNull(notifications.getNotification(PlaybackNotificationArbiter.NOTIFICATION_ID))
+                assertNotNull(awaitNotification())
                 startService()
             }
 

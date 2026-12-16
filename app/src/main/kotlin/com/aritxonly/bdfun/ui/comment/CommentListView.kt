@@ -34,6 +34,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.data.CommentItem
+import com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh
+import com.aritxonly.teakui.chrome.TeakListDivider
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.getValue
@@ -66,6 +68,10 @@ internal class CommentListViewActions(
     /** 折叠回复总开关，默认展开。 */
     val repliesCollapsed: () -> Boolean = { false },
     val onToggleAllReplies: () -> Unit = {},
+    /** 半屏视频评论区等可下拉刷新入口；全屏覆盖层不启用，避免抢转场手势。 */
+    val pullRefreshEnabled: Boolean = false,
+    val refreshing: Boolean = false,
+    val onRefresh: () -> Unit = {},
 )
 
 @Composable
@@ -73,23 +79,11 @@ internal fun CommentListView(
     state: CommentListViewState, layout: CommentListViewLayout, actions: CommentListViewActions,
     listState: androidx.compose.foundation.lazy.LazyListState,
 ) {
-    val colors = MiuixTheme.colorScheme
-    val comments = state.comments
     val total = state.total
-    val loading = state.loading
-    val sortHot = state.sortHot
     val bare = layout.bare
     val title = layout.title
     val topInset = layout.topInset
-    val bottomPadding = layout.bottomPadding
-    val showLoading = layout.showLoading
-    val header = layout.header
     val immersive = layout.immersiveStatusBar
-    val horizontalPadding = commentListHorizontalPadding(layout.flatList)
-    val statusInset = if (immersive) {
-        androidx.compose.foundation.layout.WindowInsets.statusBars
-            .asPaddingValues().calculateTopPadding()
-    } else 0.dp
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -98,49 +92,81 @@ internal fun CommentListView(
         CommentListTitle(bare, title, total)
 
         Box(modifier = Modifier.fillMaxSize()) {
-            // 高亮目标只发布一次：主评论行、折叠回复行都从同一份状态里判断自己要不要闪。
-            androidx.compose.runtime.CompositionLocalProvider(
-                LocalCommentFlashTarget provides CommentFlashTarget(state.highlightRpid, state.flashSeq),
-            ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier,
-                contentPadding = PaddingValues(
-                    start = horizontalPadding,
-                    end = horizontalPadding,
-                    top = statusInset + 4.dp + topInset,
-                    bottom = bottomPadding,
-                ),
-            ) {
-                header?.invoke(this)
-                item(key = "comment-count") {
-                    CommentSortRow(
-                        total = total.takeIf { layout.showCommentCount },
-                        sortHot = sortHot,
-                        onSort = actions.onSort,
-                        flatList = layout.flatList,
-                        compactSpacing = layout.compactHeaderSpacing,
-                        repliesCollapsed = actions.repliesCollapsed(),
-                        onToggleReplies = actions.onToggleAllReplies,
-                    )
+            if (actions.pullRefreshEnabled) {
+                AppPullToRefresh(
+                    isRefreshing = actions.refreshing,
+                    onRefresh = actions.onRefresh,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = topInset),
+                ) {
+                    CommentListBody(state, layout, actions, listState)
                 }
-
-                // 视频详情平铺评论，其余入口保留原分组样式。
-                if (loading && comments.isEmpty() && showLoading) {
-                    commentSkeletonItems()
-                }
-                itemsIndexed(comments, key = { _, item -> item.rpid }) { index, item ->
-                    val placement = if (com.aritxonly.teakui.chrome.TeakMotion.enabled) {
-                        Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
-                    } else Modifier
-                    Box(placement) { CommentListCard(index, comments.lastIndex, item, state, actions, layout.flatList) }
-                }
-
-                commentListFooter(state, showLoading, colors.onBackgroundVariant)
+            } else {
+                CommentListBody(state, layout, actions, listState)
             }
-            }
-
         }
     }
 
+}
+
+@Composable
+private fun CommentListBody(
+    state: CommentListViewState, layout: CommentListViewLayout, actions: CommentListViewActions,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+) {
+    val colors = MiuixTheme.colorScheme
+    val horizontalPadding = commentListHorizontalPadding(layout.flatList)
+    val statusInset = if (layout.immersiveStatusBar) {
+        androidx.compose.foundation.layout.WindowInsets.statusBars
+            .asPaddingValues().calculateTopPadding()
+    } else 0.dp
+    // 高亮目标只发布一次：主评论行、折叠回复行都从同一份状态里判断自己要不要闪。
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalCommentFlashTarget provides CommentFlashTarget(state.highlightRpid, state.flashSeq),
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier,
+            contentPadding = PaddingValues(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = statusInset + 4.dp + layout.topInset,
+                bottom = layout.bottomPadding,
+            ),
+        ) {
+            layout.header?.invoke(this)
+            item(key = "comment-count") {
+                CommentSortRow(
+                    total = state.total.takeIf { layout.showCommentCount },
+                    sortHot = state.sortHot,
+                    onSort = actions.onSort,
+                    flatList = layout.flatList,
+                    compactSpacing = layout.compactHeaderSpacing,
+                    repliesCollapsed = actions.repliesCollapsed(),
+                    onToggleReplies = actions.onToggleAllReplies,
+                )
+            }
+
+            // 视频详情平铺评论，其余入口保留原分组样式。
+            if (state.loading && state.comments.isEmpty() && layout.showLoading) {
+                commentSkeletonItems()
+            }
+            itemsIndexed(state.comments, key = { _, item -> item.rpid }) { index, item ->
+                val placement = if (com.aritxonly.teakui.chrome.TeakMotion.enabled) {
+                    Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+                } else Modifier
+                Column(placement) {
+                    CommentListCard(index, state.comments.lastIndex, item, state, actions, layout.flatList)
+                    if (layout.flatList && index < state.comments.lastIndex) {
+                        TeakListDivider(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalInset = 12.dp,
+                        )
+                    }
+                }
+            }
+
+            commentListFooter(state, layout.showLoading, colors.onBackgroundVariant)
+        }
+    }
 }

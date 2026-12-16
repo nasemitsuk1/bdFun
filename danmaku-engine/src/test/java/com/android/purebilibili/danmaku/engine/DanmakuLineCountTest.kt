@@ -13,6 +13,7 @@ class DanmakuLineCountTest {
     @Test
     fun otherAreasStillUseTheViewportAndLineHeight() {
         assertEquals(3, danmakuLineCount(0.25f, 360f, 28f))
-        assertEquals(9, danmakuLineCount(1f, 900f, 28f))
+        assertEquals(32, danmakuLineCount(1f, 900f, 28f))
+        assertEquals(150, danmakuLineCount(1f, 2400f, 16f))
     }
 }

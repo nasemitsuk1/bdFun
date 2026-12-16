@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.ui.*
 import com.aritxonly.teakui.chrome.*
+import com.aritxonly.teakui.chrome.TeakListDivider
 import com.aritxonly.teakui.navigation.TeakPagerTabs
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -50,19 +51,24 @@ internal fun RelationFeedList(runtime: RelationScreenRuntime) {
             Text("共 ${state.total} 人", color = colors.onBackgroundVariant, fontSize = 13.sp,
                 modifier = Modifier.padding(bottom = 12.dp))
         }
-        itemsIndexed(state.items, key = { _, user -> user.mid }) { _, user ->
+        itemsIndexed(state.items, key = { _, user -> user.mid }) { index, user ->
             if (!fans && user.attribute == null && user.mid != currentMid) {
                 LaunchedEffect(controller, user.mid, state.loading) {
                     if (!state.loading) controller.resolveMissingRelation(user.mid)
                 }
             }
-            RelationUserRow(user, user.mid in state.busyUsers, showAction = user.mid != currentMid,
-                    onOpen = {
-                        onOpenSpace(user.mid)
-                    },
-                    onFollow = {
-                        scope.launch { controller.changeFollow(user)?.let(context::showToast) }
-                    })
+            Column(Modifier.fillMaxWidth()) {
+                RelationUserRow(user, user.mid in state.busyUsers, showAction = user.mid != currentMid,
+                        onOpen = {
+                            onOpenSpace(user.mid)
+                        },
+                        onFollow = {
+                            scope.launch { controller.changeFollow(user)?.let(context::showToast) }
+                        })
+                if (index < state.items.lastIndex) {
+                    TeakListDivider(Modifier.fillMaxWidth())
+                }
+            }
         }
         item("footer") { RelationFooter(controller, state, fans, scope) }
     }

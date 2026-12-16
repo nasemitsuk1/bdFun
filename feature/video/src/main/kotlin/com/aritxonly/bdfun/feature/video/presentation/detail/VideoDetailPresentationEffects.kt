@@ -8,7 +8,10 @@ import androidx.compose.runtime.setValue
 import kotlin.math.roundToInt
 
 @Composable
-fun BindVideoFullscreenState(ui: VideoDetailUiStateHolder, publish: (Boolean) -> Unit, autoRotate: Boolean) {
+fun BindVideoFullscreenState(
+    ui: VideoDetailUiStateHolder, publish: (Boolean) -> Unit, autoRotate: Boolean,
+    autoFullscreen: Boolean = false,
+) {
     var fullscreen by ui.fullscreen
     var coinSheet by ui.coinSheet
     var favSheet by ui.favSheet
@@ -30,10 +33,10 @@ fun BindVideoFullscreenState(ui: VideoDetailUiStateHolder, publish: (Boolean) ->
     val landscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     // 横屏宽度会把直板机也判成分栏；用不随旋转交换的最小宽度区分紧凑设备。
     val smallestWidthDp = configuration.smallestScreenWidthDp
-    LaunchedEffect(landscape, smallestWidthDp) {
+    LaunchedEffect(landscape, smallestWidthDp, autoFullscreen) {
         if (portrait?.active == true) return@LaunchedEffect
         com.aritxonly.bdfun.core.domain.fullscreenAfterVideoRotation(
-            landscape, smallestWidthDp, autoRotate,
+            landscape, smallestWidthDp, autoRotate, autoFullscreen,
         )?.let { fullscreen = it }
     }
 }

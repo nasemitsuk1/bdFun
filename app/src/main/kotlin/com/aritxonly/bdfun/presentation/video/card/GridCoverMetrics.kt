@@ -17,6 +17,8 @@ import com.aritxonly.bdfun.core.model.video.VideoItem
 
 @Composable
 internal fun androidx.compose.foundation.layout.BoxScope.GridCoverMetrics(video: VideoItem, reserveMeta: Boolean, scale: Float = 1f) {
+            val gridStyle = LocalGridCardStyle.current
+            val metricScale = scale * gridStyle.metricsScale
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -29,25 +31,27 @@ internal fun androidx.compose.foundation.layout.BoxScope.GridCoverMetrics(video:
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        MetricGlyph(play = true, size = 13.dp * scale)
+                        MetricGlyph(play = true, size = 13.dp * metricScale)
                         Spacer(Modifier.width(3.dp))
                         Text(
                             text = if (reserveMeta && video.play <= 0) "—" else formatCount(video.play),
                             color = Color.White,
-                            fontSize = 10.sp * scale,
-                            lineHeight = 11.sp * scale,
+                            fontSize = 10.sp * metricScale,
+                            lineHeight = 11.sp * metricScale,
                             fontWeight = FontWeight.Normal,
                         )
-                        Spacer(Modifier.width(6.dp))
-                        MetricGlyph(play = false, size = 12.5.dp * scale)
-                        Spacer(Modifier.width(3.dp))
-                        Text(
-                            text = if (reserveMeta && video.danmaku <= 0) "—" else formatCount(video.danmaku),
-                            color = Color.White,
-                            fontSize = 10.sp * scale,
-                            lineHeight = 11.sp * scale,
-                            fontWeight = FontWeight.Normal,
-                        )
+                        if (gridStyle.showDanmaku) {
+                            Spacer(Modifier.width(6.dp))
+                            MetricGlyph(play = false, size = 12.5.dp * metricScale)
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                text = if (reserveMeta && video.danmaku <= 0) "—" else formatCount(video.danmaku),
+                                color = Color.White,
+                                fontSize = 10.sp * metricScale,
+                                lineHeight = 11.sp * metricScale,
+                                fontWeight = FontWeight.Normal,
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.weight(1f))
@@ -55,8 +59,8 @@ internal fun androidx.compose.foundation.layout.BoxScope.GridCoverMetrics(video:
                     Text(
                         text = formatDuration(video.duration),
                         color = Color.White,
-                        fontSize = 10.sp * scale,
-                        lineHeight = 11.sp * scale,
+                        fontSize = 10.sp * metricScale,
+                        lineHeight = 11.sp * metricScale,
                     )
                 }
             }

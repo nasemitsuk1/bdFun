@@ -61,6 +61,8 @@ class MediaPlaybackSession(
     private var lastDuration = 0L
     private var queue: List<MediaQueueEntry> = emptyList()
     private var queueIndex = -1
+    /** 通知的 binder 调用偶尔会阻塞近 1 秒，不能压在 compose 的主线程上。 */
+    private val notificationExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val scope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.Dispatchers.Main.immediate + kotlinx.coroutines.SupervisorJob(),
     )
@@ -272,7 +274,14 @@ class MediaPlaybackSession(
         )
 
     private fun notifyState(playing: Boolean) {
-        runCatching { manager.notify(PlaybackNotificationArbiter.NOTIFICATION_ID, buildStateNotification(playing)) }
+        if (released) return
+        val notification = runCatching { buildStateNotification(playing) }.getOrNull() ?: return
+        runCatching {
+            notificationExecutor.execute {
+                if (released) return@execute
+                runCatching { manager.notify(PlaybackNotificationArbiter.NOTIFICATION_ID, notification) }
+            }
+        }
     }
 
     /** 保活服务使用页面当前的通知样式和同一个媒体会话。 */
@@ -339,6 +348,7 @@ class MediaPlaybackSession(
     override fun release() {
         if (released) return
         released = true
+        notificationExecutor.shutdownNow()
         scope.cancel()
         registry.detach(this)
         PlaybackNotificationArbiter.releasePageSession(this, appContext)

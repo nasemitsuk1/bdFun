@@ -114,7 +114,7 @@ private fun FullscreenAudioBody(info: FullscreenPlayerInfo, playback: Fullscreen
         Spacer(Modifier.width(70.dp))
         Column(modifier = Modifier.weight(1f)) {
             FullscreenAudioMetadata(info)
-            FullscreenAudioTimeline(playback, actions.onSeek)
+            FullscreenAudioTimeline(playback, actions.onSeek, appearance.accentColor)
             FullscreenAudioTransport(playback, actions, appearance)
         }
     }
@@ -141,7 +141,9 @@ private fun FullscreenAudioMetadata(info: FullscreenPlayerInfo) {
 }
 
 @Composable
-private fun FullscreenAudioTimeline(playback: FullscreenPlaybackState, onSeek: (Long) -> Unit) {
+private fun FullscreenAudioTimeline(
+    playback: FullscreenPlaybackState, onSeek: (Long) -> Unit, accentColor: Color,
+) {
     FullscreenSeekBar(
         positionMs = playback.positionMs,
         durationMs = playback.durationMs,
@@ -150,6 +152,7 @@ private fun FullscreenAudioTimeline(playback: FullscreenPlaybackState, onSeek: (
         modifier = Modifier.fillMaxWidth(),
         externalPressed = playback.scrubbing,
         externalLook = playback.seekLook,
+        accentColor = accentColor,
     )
     Row(
         modifier = Modifier.fillMaxWidth(),

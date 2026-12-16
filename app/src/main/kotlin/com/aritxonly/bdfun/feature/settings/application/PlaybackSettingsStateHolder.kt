@@ -60,6 +60,10 @@ internal class PlaybackSettingsStateHolder(
     /** 进入视频是否自动播放（默认开）。 */
     private val autoPlayState = stateCell("autoPlayState", prefs.getBoolean("auto_play", true))
 
+    private val autoFullscreenState = stateCell("autoFullscreenState", prefs.getBoolean("auto_fullscreen", false))
+    private val autoExitFullscreenState =
+        stateCell("autoExitFullscreenState", prefs.getBoolean("auto_exit_fullscreen", false))
+
     /** 播放结束后是否自动连播（默认开，需记住用户关闭状态）。 */
     private val autoPlayNextState = stateCell("autoPlayNextState", prefs.getBoolean("auto_play_next", true))
 
@@ -203,6 +207,20 @@ internal class PlaybackSettingsStateHolder(
         set(value) {
             autoPlayState.value = value
             prefs.edit().putBoolean("auto_play", value).apply()
+        }
+
+    override var autoFullscreen: Boolean
+        get() = autoFullscreenState.value
+        set(value) {
+            autoFullscreenState.value = value
+            prefs.edit().putBoolean("auto_fullscreen", value).apply()
+        }
+
+    override var autoExitFullscreen: Boolean
+        get() = autoExitFullscreenState.value
+        set(value) {
+            autoExitFullscreenState.value = value
+            prefs.edit().putBoolean("auto_exit_fullscreen", value).apply()
         }
 
     override var autoPlayNext: Boolean

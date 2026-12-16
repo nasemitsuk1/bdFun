@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.aritxonly.teakui.material.TeakGlassRecipes
 import com.aritxonly.teakui.material.LocalTeakBackdrop
 import com.aritxonly.teakui.material.LocalTeakMaterialSpec
+import com.aritxonly.teakui.TeakSegmentedBar
 import com.aritxonly.teakui.navigation.AdaptiveScrollableTabs
 import com.aritxonly.teakui.adapter.segment.LocalAdaptiveTabEdgePreview
 
@@ -201,6 +202,7 @@ private fun HomeTopBarTabsBelow(tabs: HomeTopBarTabs) {
         contentAlignment = Alignment.Center,
     ) {
         if (tabs.fillWidthOnPhone && maxWidth < 600.dp) {
+            // 哔哩哔哩布局原有分段样式，与搜索结果页共用同一个组件。
             AdaptiveScrollableTabs(
                 options = tabs.options,
                 selected = tabs.selected,

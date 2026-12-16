@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.aritxonly.bdfun.core.model.video.VideoItem
+import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -32,6 +33,7 @@ internal fun ForwardedFeedBlock(
     val forwardedOneTake = rememberOneTakeAnchor()
     val forwardedRadiusPx = with(LocalDensity.current) { 12.dp.toPx() }
     val photo = LocalPhotoViewer.current
+    val settings = LocalSettingsBindings.current
     val source = rememberPhotoViewerSource()
     Column(
         modifier = Modifier
@@ -60,6 +62,7 @@ internal fun ForwardedFeedBlock(
                         originRadiusPx = radius,
                         origins = origins,
                         imageAspectRatios = item.imageAspectRatios,
+                        footerExpandedOnOpen = settings.photoViewerDynamicInfo,
                         footer = { expanded, animationsEnabled, toggle ->
                             FeedViewerFooter(item, item.liked, expanded, toggle, {}, onOpen, onOpen, animationsEnabled)
                         },

@@ -190,7 +190,8 @@
               "space",
               "library",
               "message",
-              "message_detail"
+              "message_detail",
+              "video_detail"
             ],
             "visible_when": "scroll_top_enabled"
           }
@@ -381,6 +382,20 @@
             "type": "switch",
             "title": "进入视频自动播放",
             "default": true
+          },
+          {
+            "pref_name": "auto_fullscreen",
+            "type": "switch",
+            "title": "自动全屏",
+            "subtitle": "视频开始播放时进入全屏",
+            "default": false
+          },
+          {
+            "pref_name": "auto_exit_fullscreen",
+            "type": "switch",
+            "title": "自动退出全屏",
+            "subtitle": "视频播放结束后退出全屏",
+            "default": false
           },
           {
             "pref_name": "wifi_quality",
@@ -860,6 +875,18 @@
             "default": true
           },
           {
+            "pref_name": "live_up_display",
+            "type": "switch",
+            "title": "直播UP主显示",
+            "default": true
+          },
+          {
+            "pref_name": "photo_viewer_dynamic_info",
+            "type": "switch",
+            "title": "查看大图时显示动态信息",
+            "default": true
+          },
+          {
             "pref_name": "dynamic_auto_play",
             "type": "switch",
             "title": "动态视频自动播放",
@@ -915,6 +942,12 @@
             "pref_name": "show_hot_search",
             "type": "switch",
             "title": "显示热搜",
+            "default": true
+          },
+          {
+            "pref_name": "show_search_suggestions",
+            "type": "switch",
+            "title": "显示搜索建议",
             "default": true
           }
         ]

@@ -189,6 +189,7 @@ private fun PhotoViewerMorphEffect(
         when {
             request != null && request !== current -> {
                 // 上一次拖动关闭可能留下位移/缩放；不重置会让再次打开时位置和背景都不对。
+                view.footerExpandedOnOpen = request.footerExpandedOnOpen
                 view.resetTransient()
                 view.closing = false
                 view.morphDrawn = false
@@ -306,6 +307,7 @@ internal class PhotoViewerTransitionState {
     var dragY by mutableFloatStateOf(0f)
     var zoom by mutableFloatStateOf(1f)
     var informationVisible by mutableStateOf(true)
+    var footerExpandedOnOpen by mutableStateOf(true)
     var size by mutableStateOf(IntSize.Zero)
     var menuVisible by mutableStateOf(false)
     /** 用户手动旋转的第几个 90°：图片查看器不再跟随传感器转向，只认这个值。 */
@@ -323,7 +325,7 @@ internal class PhotoViewerTransitionState {
     fun resetTransient() {
         dragY = 0f
         zoom = 1f
-        informationVisible = true
+        informationVisible = footerExpandedOnOpen
         menuVisible = false
         rotationQuarter = 0
         closing = false

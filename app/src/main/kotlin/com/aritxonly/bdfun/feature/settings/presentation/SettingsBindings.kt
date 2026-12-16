@@ -61,6 +61,16 @@ open class SettingsBindings internal constructor(
         { controller.dynamicUpdateReminder },
         { controller.dynamicUpdateReminder = it },
     )
+    override var liveUpDisplay: Boolean by projection.property(
+        "liveUpDisplayState",
+        { controller.liveUpDisplay },
+        { controller.liveUpDisplay = it },
+    )
+    override var photoViewerDynamicInfo: Boolean by projection.property(
+        "photoViewerDynamicInfoState",
+        { controller.photoViewerDynamicInfo },
+        { controller.photoViewerDynamicInfo = it },
+    )
     override var homeCardStyle: Int by projection.property("homeCardStyleState", { controller.homeCardStyle }, { controller.homeCardStyle = it })
     override var showRecommendationTags: Boolean by projection.property("showRecommendationTagsState", { controller.showRecommendationTags }, { controller.showRecommendationTags = it })
     override var shadowsEnabled: Boolean by projection.property("shadowsState", { controller.shadowsEnabled }, { controller.shadowsEnabled = it })
@@ -102,6 +112,12 @@ open class SettingsBindings internal constructor(
     override var discBreathEnabled: Boolean by projection.property("discBreathEnabledState", { controller.discBreathEnabled }, { controller.discBreathEnabled = it })
     override var discBreathCoverColor: Boolean by projection.property("discBreathCoverColorState", { controller.discBreathCoverColor }, { controller.discBreathCoverColor = it })
     override var autoPlay: Boolean by projection.property("autoPlayState", { controller.autoPlay }, { controller.autoPlay = it })
+    override var autoFullscreen: Boolean by projection.property(
+        "autoFullscreenState", { controller.autoFullscreen }, { controller.autoFullscreen = it },
+    )
+    override var autoExitFullscreen: Boolean by projection.property(
+        "autoExitFullscreenState", { controller.autoExitFullscreen }, { controller.autoExitFullscreen = it },
+    )
     override var autoPlayNext: Boolean by projection.property("autoPlayNextState", { controller.autoPlayNext }, { controller.autoPlayNext = it })
     override var loopMode: Int by projection.property("loopModeState", { controller.loopMode }, { controller.loopMode = it })
     override var dynamicAutoPlay: Boolean by projection.property("dynamicAutoPlayState", { controller.dynamicAutoPlay }, { controller.dynamicAutoPlay = it })
@@ -117,6 +133,9 @@ open class SettingsBindings internal constructor(
     override var showHotSearch: Boolean by projection.property("showHotSearchState", { controller.showHotSearch }, { controller.showHotSearch = it })
     override var showSearchHistory: Boolean by projection.property("showSearchHistoryState", { controller.showSearchHistory }, { controller.showSearchHistory = it })
     override var showSearchDiscovery: Boolean by projection.property("showSearchDiscoveryState", { controller.showSearchDiscovery }, { controller.showSearchDiscovery = it })
+    override var showSearchSuggestions: Boolean by projection.property(
+        "showSearchSuggestionsState", { controller.showSearchSuggestions }, { controller.showSearchSuggestions = it },
+    )
     override var autoCheckUpdate: Boolean by projection.property("autoCheckUpdateState", { controller.autoCheckUpdate }, { controller.autoCheckUpdate = it })
     override var launchPortraitFeed: Boolean by projection.property("launchPortraitFeedState", { controller.launchPortraitFeed }, { controller.launchPortraitFeed = it })
     override var portraitModeDisabled: Boolean by projection.property("portraitModeDisabledState", { controller.portraitModeDisabled }, { controller.portraitModeDisabled = it })

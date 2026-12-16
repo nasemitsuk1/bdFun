@@ -40,6 +40,14 @@ window.SETTINGS_CATALOG = [
               {
                 "title": "Hyper 蓝",
                 "value": 1
+              },
+              {
+                "title": "XM 橙",
+                "value": 2
+              },
+              {
+                "title": "OP 绿",
+                "value": 3
               }
             ]
           },
@@ -47,6 +55,7 @@ window.SETTINGS_CATALOG = [
             "pref_name": "design_style",
             "type": "dropdown",
             "title": "设计风格",
+            "cloud_managed": true,
             "default": 0,
             "options": [
               {
@@ -60,6 +69,10 @@ window.SETTINGS_CATALOG = [
               {
                 "title": "ColorOS",
                 "value": 2
+              },
+              {
+                "title": "OriginOS",
+                "value": 3
               }
             ]
           },
@@ -70,7 +83,7 @@ window.SETTINGS_CATALOG = [
             "default": 2,
             "options": [
               {
-                "title": "HyperOS 4",
+                "title": "现代",
                 "value": 2
               },
               {
@@ -190,7 +203,8 @@ window.SETTINGS_CATALOG = [
               "space",
               "library",
               "message",
-              "message_detail"
+              "message_detail",
+              "video_detail"
             ],
             "visible_when": "scroll_top_enabled"
           }
@@ -240,7 +254,6 @@ window.SETTINGS_CATALOG = [
             "pref_name": "show_fullscreen_recommendations",
             "type": "switch",
             "title": "显示推荐视频",
-            "subtitle": "播放器右侧显示相关推荐视频，向左拉出显示全部",
             "default": true
           },
           {
@@ -382,6 +395,20 @@ window.SETTINGS_CATALOG = [
             "type": "switch",
             "title": "进入视频自动播放",
             "default": true
+          },
+          {
+            "pref_name": "auto_fullscreen",
+            "type": "switch",
+            "title": "自动全屏",
+            "subtitle": "视频开始播放时进入全屏",
+            "default": false
+          },
+          {
+            "pref_name": "auto_exit_fullscreen",
+            "type": "switch",
+            "title": "自动退出全屏",
+            "subtitle": "视频播放结束后退出全屏",
+            "default": false
           },
           {
             "pref_name": "wifi_quality",
@@ -616,6 +643,12 @@ window.SETTINGS_CATALOG = [
         "title": "视频详情页",
         "settings": [
           {
+            "pref_name": "show_portrait_entry",
+            "type": "switch",
+            "title": "显示竖屏模式进入通道",
+            "default": true
+          },
+          {
             "pref_name": "immersive_status",
             "type": "switch",
             "title": "沉浸状态栏",
@@ -632,12 +665,6 @@ window.SETTINGS_CATALOG = [
       {
         "title": "评论区",
         "settings": [
-          {
-            "pref_name": "show_comment_count",
-            "type": "switch",
-            "title": "评论标签显示评论数",
-            "default": true
-          },
           {
             "pref_name": "comment_ai_block",
             "type": "switch",
@@ -747,6 +774,25 @@ window.SETTINGS_CATALOG = [
     "route": "settings/feeds",
     "groups": [
       {
+        "title": "竖屏",
+        "settings": [
+          {
+            "pref_name": "launch_portrait_feed",
+            "type": "switch",
+            "title": "首次启动自动进入竖屏模式",
+            "subtitle": "冷启动直接进入竖屏模式，可手动退出后回到首页",
+            "default": false
+          },
+          {
+            "pref_name": "portrait_mode_disabled",
+            "type": "switch",
+            "title": "竖屏模式屏蔽",
+            "subtitle": "开启后屏蔽所有竖屏模式相关功能",
+            "default": false
+          }
+        ]
+      },
+      {
         "title": "首页推荐",
         "settings": [
           {
@@ -842,6 +888,18 @@ window.SETTINGS_CATALOG = [
             "default": true
           },
           {
+            "pref_name": "live_up_display",
+            "type": "switch",
+            "title": "直播UP主显示",
+            "default": true
+          },
+          {
+            "pref_name": "photo_viewer_dynamic_info",
+            "type": "switch",
+            "title": "查看大图时显示动态信息",
+            "default": true
+          },
+          {
             "pref_name": "dynamic_auto_play",
             "type": "switch",
             "title": "动态视频自动播放",
@@ -897,6 +955,12 @@ window.SETTINGS_CATALOG = [
             "pref_name": "show_hot_search",
             "type": "switch",
             "title": "显示热搜",
+            "default": true
+          },
+          {
+            "pref_name": "show_search_suggestions",
+            "type": "switch",
+            "title": "显示搜索建议",
             "default": true
           }
         ]

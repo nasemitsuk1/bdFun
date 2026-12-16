@@ -10,7 +10,9 @@ import com.aritxonly.bdfun.core.model.feed.FeedUpPage
 const val DYNAMIC_FEED_PATH = "/x/polymer/web-dynamic/v1/feed/all"
 const val DYNAMIC_PORTAL_PATH = "/x/polymer/web-dynamic/v1/portal"
 const val DYNAMIC_UP_LIST_PATH = "/x/polymer/web-dynamic/v1/uplist"
+const val DYNAMIC_OPUS_DETAIL_PATH = "/x/polymer/web-dynamic/v1/opus/detail"
 const val DYNAMIC_FEED_FEATURES = "itemOpusStyle,listOnlyfans,opusBigCover,onlyfansVote,decorationCard,onlyfansAssetsV2,forwardListHidden,ugcDelete,onlyfansQaCard,commentsNewVersion,avatarAutoTheme,sunflowerStyle,cardsEnhance,eva3CardOpus,eva3CardVideo,eva3CardComment,eva3CardVote,eva3CardUser"
+const val DYNAMIC_OPUS_DETAIL_FEATURES = "onlyfansVote,onlyfansAssetsV2,onlyfansOpusCard,decorationCard,htmlNewStyle,ugcDelete,editable,opusPrivateVisible,opusTribeeApprovedThread,opusTribeeRejectThread,opusTribeeFeatured,opusTribeeModifyCategory,opusTribeeRemoveThread,opusTribeeCoin,tribeeEdit,avatarAutoTheme,avatarTypeOpus,sunflowerStyle,articleEnhance,cardsEnhance,eva3CardOpus,eva3CardVideo,eva3CardComment,eva3CardVote,eva3CardUser"
 val dynamicFeedTypes = listOf("all", "video", "pgc", "article", "up")
 val dynamicPortalParams = mapOf("up_list_more" to "1", "web_location" to "333.1365")
 

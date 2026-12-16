@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.common.messageOr
 import com.aritxonly.teakui.chrome.TrackTeakPageScroll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -61,6 +62,7 @@ private fun CommentPageList(
 ) {
     val state by key(runtime.list) { runtime.list.state.collectAsState() }
     val ui = runtime.ui
+    var showRefresh by remember { mutableStateOf(false) }
     // 播放器页面才提供 seek 端口；动态详情等没有播放器时不标时间点。
     val seek = LocalVideoPageState.current.seekAction
     CommentListView(
@@ -80,6 +82,19 @@ private fun CommentPageList(
             onSeek = seek?.let { action -> { seconds: Int -> action(seconds * 1000L) } },
             repliesCollapsed = ui::allRepliesCollapsed,
             onToggleAllReplies = ui::toggleAllReplies,
+            pullRefreshEnabled = !layout.playerFullscreen,
+            refreshing = showRefresh,
+            onRefresh = {
+                runtime.scope.launch {
+                    showRefresh = true
+                    try {
+                        runtime.list.reload()
+                        delay(450)
+                    } finally {
+                        showRefresh = false
+                    }
+                }
+            },
         ),
         listState = runtime.listState,
     )

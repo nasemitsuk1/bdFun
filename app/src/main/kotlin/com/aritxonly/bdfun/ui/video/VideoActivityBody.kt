@@ -44,6 +44,7 @@ internal fun VideoActivityBody(
     val playerTopInset = layout.playerTopInset
     val loadedVideo = scene.video
     val commentRequest = scene.commentRequest
+    BindVideoDetailScrollTop(pageFullscreen, pager)
     var comments by ui.comments
     // 默认清晰度按「打开这个视频时」的网络二选一：网络类型只随 bvid 变化读一次，
     // 避免组合期反复访问系统网络接口；设置值本身仍参与观察，改完后新打开的视频即时生效。
@@ -73,6 +74,8 @@ internal fun VideoActivityBody(
                 paneLayout = paneLayout,
                 pictureInPicture = pipMode,
                 autoRotate = settings.autoRotate,
+                autoFullscreen = settings.autoFullscreen,
+                autoExitFullscreen = settings.autoExitFullscreen,
                 immersiveStatusBar = settings.videoImmersiveStatusBar,
                 // 半屏播放限制到 720P，全屏恢复原档位。
                 fullscreen = pageFullscreen,
@@ -106,4 +109,13 @@ internal fun VideoActivityBody(
             )
         }
     })
+}
+
+/** 视频详情「简介」Tab 的回到顶部：必须挂在页面壳内部注册，否则拿不到 LocalPageChromeState。 */
+@Composable
+private fun BindVideoDetailScrollTop(fullscreen: Boolean, pager: androidx.compose.foundation.pager.PagerState) {
+    val detailList = LocalVideoDetailListState.current
+    if (detailList != null && !fullscreen && pager.currentPage == 0) {
+        RegisterScrollTop(detailList, "video_detail")
+    }
 }

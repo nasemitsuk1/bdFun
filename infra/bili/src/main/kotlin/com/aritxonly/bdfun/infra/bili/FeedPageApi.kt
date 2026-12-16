@@ -135,9 +135,29 @@ private suspend fun BiliApiContext.loadDynamicDetail(target: Map<String, String>
                     "onlyfansQaCard,commentsNewVersion",
             ),
         )
-        mapFeedDetail(data)
+        val item = mapFeedDetail(data) ?: return@cancellableCatching null
+        if (!dynamicDetailNeedsOpusDetail(data)) return@cancellableCatching item
+        val full = cancellableCatching {
+            mapOpusDetail(
+                dataRequest(
+                    DYNAMIC_OPUS_DETAIL_PATH,
+                    mapOf("id" to item.id, "features" to DYNAMIC_OPUS_DETAIL_FEATURES),
+                ),
+            )
+        }.getOrNull()
+        if (full == null) {
+            item
+        } else {
+            item.copy(
+                text = full.text.ifBlank { item.text },
+                attachments = item.attachments.copy(title = full.title.ifBlank { item.title }),
+                images = full.images.keys.toList().ifEmpty { item.images },
+                imageAspectRatios = full.images.ifEmpty { item.imageAspectRatios },
+            )
+        }
     }.getOrNull()
 }
+
 
 /** 动态点赞 / 取消。新接口要求 csrf 放 URL、正文是 JSON（form 会 4100001）。 */
 

@@ -93,7 +93,8 @@ internal fun PlayerFullscreenOverlay(
         val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
             android.content.res.Configuration.ORIENTATION_PORTRAIT
         if (chrome.chapterProgressAlwaysVisible && fullscreenInfo.chapters.isNotEmpty()) {
-            PlayerChapterProgressOverlay(ui, fullscreenInfo, positionMs, durationMs, portrait, chromeVisible, fsActions.onSeek)
+            PlayerChapterProgressOverlay(ui, fullscreenInfo, positionMs, durationMs, portrait, chromeVisible, fsActions.onSeek,
+                chrome.appearance.accentColor)
         }
         val showIdleCorners = !chromeVisible &&
                 !ui.fsLocked.value &&
@@ -204,6 +205,7 @@ internal fun PlayerFullscreenOverlay(
 private fun PlayerChapterProgressOverlay(
     ui: VideoPlayerUiStateHolder, info: FullscreenPlayerInfo, positionMs: Long, durationMs: Long,
     portrait: Boolean, chromeVisible: Boolean, onSelect: (Long) -> Unit,
+    accentColor: Color,
 ) {
     val panelClosed = ui.fsPanel.value == FullscreenPanel.None
     val panelExiting = panelClosed && ui.fsPanelTransitionVisible.value && !ui.fsAudioOnly.value
@@ -214,7 +216,7 @@ private fun PlayerChapterProgressOverlay(
     } else EnterTransition.None
     Box(Modifier.fillMaxSize().zIndex(if (panelExiting) 9f else 12f).clipToBounds()) {
         AnimatedVisibility(visible, modifier = Modifier.align(Alignment.BottomCenter), enter = enter, exit = ExitTransition.None) {
-            AlwaysVisibleChapterProgress(info.chapters, positionMs, durationMs, Modifier, onSelect)
+            AlwaysVisibleChapterProgress(info.chapters, positionMs, durationMs, Modifier, onSelect, accentColor)
         }
     }
 }
@@ -332,6 +334,7 @@ internal fun BoxScope.PlayerScrubOverlay(
     ui: VideoPlayerUiStateHolder, fullscreen: Boolean,
     positionMs: Long, durationMs: Long, bufferedMs: Long,
     chapters: List<com.aritxonly.bdfun.core.model.video.VideoChapter>,
+    accentColor: Color,
 ) {
     val fsScrubbing by ui.fsScrubbing
     val fsBarPreviewMs by ui.fsBarPreviewMs
@@ -369,6 +372,7 @@ internal fun BoxScope.PlayerScrubOverlay(
                 externalPressed = true,
                 externalLook = fsSeekLook,
                 chapters = chapters,
+                accentColor = accentColor,
             )
         }
     }

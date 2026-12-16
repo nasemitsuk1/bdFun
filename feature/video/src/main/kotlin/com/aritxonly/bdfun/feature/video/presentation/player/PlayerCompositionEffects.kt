@@ -8,9 +8,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
 import com.aritxonly.bdfun.feature.video.application.PlaybackTrackingStateHolder
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun BindPlayerInitialEffects(
@@ -85,3 +87,24 @@ fun BindPlayerEngineEffects(
     BindPlayerProgressTracking(playback, media.bvid, ui, tracking, ports.page, ports.progress, ports.settings.resumePlayback)
 }
 
+/** 自动全屏按视频尺寸就绪触发，避免首帧时宽高还是 0 导致竖屏视频先横屏再纠正。 */
+@Composable
+fun BindPlayerAutoFullscreen(
+    bvid: String, presentation: VideoPlayerPresentation,
+    observed: PlayerObservedStateHolder, navigation: VideoNavigationActions,
+) {
+    val mediaKey = "$bvid:${presentation.fullscreenInfo.currentCid}"
+    val story = LocalPortraitMode.current?.active == true
+    val autoFullscreen = presentation.autoFullscreen
+    val autoExitFullscreen = presentation.autoExitFullscreen
+    LaunchedEffect(mediaKey, autoFullscreen, story) {
+        if (story || !autoFullscreen) return@LaunchedEffect
+        snapshotFlow { observed.videoWidth.value > 0 && observed.videoHeight.value > 0 }.first { it }
+        navigation.onEnterFullscreen()
+    }
+    LaunchedEffect(mediaKey, autoExitFullscreen, story) {
+        if (story || !autoExitFullscreen) return@LaunchedEffect
+        snapshotFlow { observed.ended.value }.first { it }
+        navigation.onExitFullscreen()
+    }
+}

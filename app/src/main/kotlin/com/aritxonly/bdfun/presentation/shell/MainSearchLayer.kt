@@ -56,6 +56,7 @@ internal fun MainSearchLayer(settings: SettingsBindings, shell: MainShellState, 
                 LocalTeakBackdrop provides null,
                 LocalTeakPageScrollState provides searchChrome,
                 com.aritxonly.teakui.chrome.LocalTopBarScrollProgress provides searchChrome.materialProgress,
+                com.aritxonly.bdfun.ui.LocalSearchPageBackdrop provides searchBackdrop,
                 com.aritxonly.bdfun.ui.LocalSearchEditTransition provides
                     if (bottomSearch) shell.bottom.searchEditTransition else shell.ui.searchEditTransition,
             ) {

@@ -180,6 +180,7 @@ private fun BoxScope.HalfAudioControls(
             durationMs = durationMs,
             onSeek = onSeek,
             modifier = Modifier.fillMaxWidth(),
+            accentColor = appearance.accentColor,
         )
         Spacer(Modifier.height(2.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

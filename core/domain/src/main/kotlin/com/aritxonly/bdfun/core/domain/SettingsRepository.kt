@@ -20,6 +20,10 @@ interface AppearanceSettings {
     /** 动态页顶部 Tab 的顺序。 */
     var dynamicFeedTabOrder: List<String>
     var dynamicUpdateReminder: Boolean
+    /** 动态页「直播UP主显示」：关闭后头像行不再列出直播 UP。 */
+    var liveUpDisplay: Boolean
+    /** 查看动态/转发动态大图时，底部动态信息面板是否默认展开。 */
+    var photoViewerDynamicInfo: Boolean
     var homeCardStyle: Int
     var showRecommendationTags: Boolean
     /** 首页大卡自动播放：只在大卡样式下生效，默认关闭（避免首页一进来就耗流量）。 */
@@ -72,6 +76,10 @@ interface PlaybackSettings {
     var discBreathEnabled: Boolean
     var discBreathCoverColor: Boolean
     var autoPlay: Boolean
+    /** 视频开始播放时自动进入全屏（默认关）。 */
+    var autoFullscreen: Boolean
+    /** 视频播放结束后自动退出全屏（默认关）。 */
+    var autoExitFullscreen: Boolean
     var autoPlayNext: Boolean
     /** 全屏循环播放：0 不循环 / 1 单集循环 / 2 列表循环。换视频、重进页面都要沿用上次的选择。 */
     var loopMode: Int
@@ -151,6 +159,8 @@ interface GeneralSettings {
     var showSearchHistory: Boolean
     /** 搜索首页是否展示「搜索发现」板块（与热搜是两个独立开关）。 */
     var showSearchDiscovery: Boolean
+    /** 搜索输入时是否展示搜索建议。 */
+    var showSearchSuggestions: Boolean
     var autoCheckUpdate: Boolean
     /** 冷启动直接进入竖屏模式（与长按首页进入的是同一个竖屏信息流）；退出后回首页。 */
     var launchPortraitFeed: Boolean
