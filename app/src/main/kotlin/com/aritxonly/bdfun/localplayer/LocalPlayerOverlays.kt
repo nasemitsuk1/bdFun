@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.ui.FullscreenSeekBar
+import com.aritxonly.bdfun.ui.FullscreenScrubActions
 import com.aritxonly.bdfun.ui.TeakIcon
 import com.aritxonly.bdfun.ui.formatPlayTime
 import com.aritxonly.bdfun.design.PauseGlyph
@@ -118,9 +119,12 @@ internal fun BoxScope.LocalPlayerBottomBar(
             modifier = Modifier.weight(1f),
             externalPressed = ui.scrubbing,
             externalLook = ui.seekLook,
-            onScrubStart = { ui.scrubbing = true },
-            onScrubEnd = { ui.scrubbing = false },
-            onScrubPreview = { ui.previewMs = it },
+            scrub = FullscreenScrubActions(
+                            onScrubStart = { ui.scrubbing = true },
+                            onScrubEnd = { ui.scrubbing = false },
+                            onScrubLook = {},
+                            onScrubPreview = { ui.previewMs = it },
+                        ),
         )
         Spacer(Modifier.width(8.dp))
         Text("${formatPlayTime(shownMs)} / ${formatPlayTime(ui.durationMs)}", color = Color.White, fontSize = 11.5.sp, maxLines = 1)
