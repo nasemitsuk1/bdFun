@@ -132,15 +132,15 @@ object TeakOneTake {
             val prepared = nativeReturnIntent?.invoke(intent) ?: intent
             OplusOneTake.clearIntent(intent)
             OplusOneTake.clearIntent(prepared)
-            val openPublic = {
-                try {
-                    activity.startActivity(intent)
-                    onLaunched()
-                } catch (error: ActivityNotFoundException) {
-                    fail("系统无法解析路由：${error.message}", fallback)
-                }
-            }
             val afterNativeLaunch = if (nativeReturnIntent != null) ({}) else onLaunched
+                        val openPublic = {
+                            try {
+                                activity.startActivity(prepared)
+                                afterNativeLaunch()
+                            } catch (error: ActivityNotFoundException) {
+                                fail("系统无法解析路由：${error.message}", fallback)
+                            }
+                        }
             fun openExistingPaths() {
                 val vivo = VivoSharedViewTransition.isVivoDevice
                 fun openSharedView(): Boolean {
