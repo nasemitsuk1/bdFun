@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.infra.bili.mapper
 
 import com.aritxonly.bdfun.infra.bili.mapper.readVideoStats
+import com.aritxonly.bdfun.core.model.video.VideoDimension
 import com.aritxonly.bdfun.core.model.video.VideoItemExtras
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.infra.bili.biliAvatar as avatar
@@ -17,7 +18,8 @@ internal fun readFeedVideo(item: JSONObject): VideoFeedDto? {
         bvid, item.l("id").takeIf { it > 0 } ?: item.l("aid"), item.s("title"), item.s("pic"),
         VideoOwnerDto(owner?.s("name").orEmpty(), owner?.s("face").orEmpty(), owner?.l("mid") ?: 0),
         readVideoStats(item.optJSONObject("stat")),
-        VideoTimingDto(item.l("pubdate"), item.optInt("duration", 0), item.l("cid")),
+        VideoTimingDto(item.l("pubdate"), item.optInt("duration", 0), item.l("cid"),
+            readVideoDimension(item.optJSONObject("dimension"))),
         item.s("tname"), item.s("track_id"), reason.takeUnless { it.isFollowLabel() }.orEmpty(),
         item.hasFollowFlag() || reason.isFollowLabel(), item.hasChargeBadge(),
     )
@@ -42,6 +44,7 @@ internal fun mapFeedVideo(dto: VideoFeedDto, cleanHtml: (String) -> String): Vid
         reason = dto.reason,
         isFollowed = dto.followed,
         isCharge = dto.isCharge,
+        videoDimension = VideoDimension(dto.timing.dimension.width, dto.timing.dimension.height),
     ),
 )
 

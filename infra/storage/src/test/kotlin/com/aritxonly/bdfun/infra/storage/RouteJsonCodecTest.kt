@@ -37,6 +37,7 @@ class RouteJsonCodecTest {
             categoryName = "游戏",
             recommendationTrackId = "track",
             appRecommendation = true,
+            videoDimension = VideoDimension(1080, 1920),
             dislikeReasons = listOf(RecommendationReason(1, "原因")),
         ),
     )

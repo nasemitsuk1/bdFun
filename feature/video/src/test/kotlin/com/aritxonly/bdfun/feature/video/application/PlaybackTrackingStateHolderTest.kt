@@ -13,8 +13,9 @@ class PlaybackTrackingStateHolderTest {
         var gate: CompletableDeferred<Unit>? = null
         var calls = 0
         var progress = 0L
-        override suspend fun reportHistory(aid: Long, cid: Long, progressSec: Long): Outcome<Unit> {
-            calls++; progress = progressSec; gate?.await(); return Outcome.Success(Unit)
+        var report: PlaybackHistoryReport? = null
+        override suspend fun reportHistory(report: PlaybackHistoryReport): Outcome<Unit> {
+            calls++; progress = report.progressSec; this.report = report; gate?.await(); return Outcome.Success(Unit)
         }
         override suspend fun segments(bvid: String, cid: Long): Outcome<List<SponsorSegment>> {
             gate?.await(); return Outcome.Success(listOf(SponsorSegment(0, 1000, "sponsor", "skip", bvid)))
@@ -59,5 +60,12 @@ class PlaybackTrackingStateHolderTest {
         assertNull(holder.activeSegment(snapshot, "video-two", 1, 1000, emptySet()))
         assertNull(holder.activeSegment(snapshot, "video-one", 2, 1000, emptySet()))
         assertNull(holder.activeSegment(snapshot, "video-one", 1, 1000, setOf("one")))
+    }
+    @Test fun pgcReportCarriesEpisodeAndSeason() = runBlocking {
+        val fake = Fake()
+        val holder = PlaybackTrackingStateHolder(fake, fake)
+        val tick = PlaybackSnapshot(playing = true, positionMs = 5000)
+        holder.reportIfDue(1, 2, tick, 15000, "BV1", 77, 88)
+        assertEquals(PlaybackHistoryReport(1, "BV1", 2, 5, 77, 88), fake.report)
     }
 }

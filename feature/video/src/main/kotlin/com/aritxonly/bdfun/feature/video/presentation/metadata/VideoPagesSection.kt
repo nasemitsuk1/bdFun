@@ -56,6 +56,9 @@ internal fun VideoPagesSection(
     val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
     var open by remember { mutableStateOf(false) }
     val colors = MiuixTheme.colorScheme
+    val currentPart = detail.pages.firstOrNull { it.cid == currentCid }
+        ?.let { it.part.ifBlank { "P${it.page}" } }
+        .orEmpty()
     // 必须自己套一层 Column：调用方把本组件放在 Box 里，Row / Spacer / VideoPageStrip
     // 如果直接作为 Box 的三个子项会全部叠在一起，横向分P条会把头部行盖住、点击也落在条上。
     Column(Modifier.fillMaxWidth()) {
@@ -73,8 +76,21 @@ internal fun VideoPagesSection(
                 color = colors.onBackground,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
             )
+            Spacer(Modifier.width(6.dp))
+            if (currentPart.isNotBlank()) {
+                Text(
+                    text = "播放中：$currentPart",
+                    color = colors.onBackgroundVariant,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.width(6.dp))
             Text(
                 text = "共${detail.pages.size}P",
                 color = colors.onBackgroundVariant,
@@ -238,6 +254,10 @@ private fun VideoPageRow(
                 fontSize = 11.5.sp,
                 maxLines = 1,
             )
+        }
+        if (active) {
+            Spacer(Modifier.width(6.dp))
+            CollectionPulse(colors.primary)
         }
     }
 }

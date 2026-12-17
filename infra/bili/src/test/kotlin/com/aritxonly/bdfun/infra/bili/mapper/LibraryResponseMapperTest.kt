@@ -33,9 +33,10 @@ class LibraryResponseMapperTest {
     }
 
     @Test fun historyUsesTopLevelKidSeparatelyFromOid() {
-        val entry = mapHistoryPage(JSONObject("""{"list":[{"kid":123,"history":{"bvid":"BV1","oid":456,"business":"pgc"}}]}""")).items.single()
+        val entry = mapHistoryPage(JSONObject("""{"list":[{"kid":123,"history":{"bvid":"BV1","oid":456,"business":"pgc","epid":789}}]}""")).items.single()
         assertEquals(123L, entry.historyKid)
         assertEquals(456L, entry.aid)
+        assertEquals(789L, entry.epId)
     }
 
     @Test fun historyKeepsWatchedCidFromTheNestedArchiveRecord() {
@@ -65,11 +66,14 @@ class LibraryResponseMapperTest {
         assertEquals(8L, later.viewedAt)
         assertEquals(7, later.play)
         val valid = JSONObject("""{"bvid":"BV1orW46aEba","id":117584544403664,"upper":{"mid":9,"name":"UP"},
-            "cnt_info":{"play":11,"danmaku":12},"pubtime":99}""")
+            "cnt_info":{"play":11,"danmaku":12},"pubtime":99,
+            "ugc":{"first_cid":3,"dimension":{"width":1080,"height":1920,"rotate":0}}}""")
         val mapped = mapFavoriteVideos(JSONObject().put("medias", JSONArray().put(valid)))
         assertEquals(117584544403664L, mapped.first.single().aid)
         assertEquals(11L, mapped.first.single().play)
         assertEquals(99L, mapped.first.single().pubdate)
+        assertEquals(1080, mapped.first.single().videoWidth)
+        assertEquals(1920, mapped.first.single().videoHeight)
         assertFalse(mapped.second)
         val raw = JSONObject().put("medias", JSONArray().apply { repeat(20) { put(JSONObject()) } })
         assertTrue(mapFavoriteVideos(raw).first.isEmpty())

@@ -135,6 +135,32 @@ internal class BiliApiContext(
         synchronized(videoStatCache) { videoStatCache[bvid] = stat }
     }
 
+    /** 列表预取的视频画面尺寸：bvid -> dimension，最多 512 条；供进详情页前同步查询。 */
+    internal val videoDimensionCache = object : LinkedHashMap<String, VideoDimension>(64, 0.75f, true) {
+        override fun removeEldestEntry(
+            eldest: MutableMap.MutableEntry<String, VideoDimension>?,
+        ): Boolean = size > 512
+    }
+    internal val videoDimensionPending = HashSet<String>()
+    /** 紧贴上限的全局并发闸门：多个列表同时预取也不会超过 5 路请求。 */
+    internal val videoDimensionLimiter = Semaphore(5)
+    /** 预取失败的 bvid -> 失败时间；冷却期内不在刷新/翻页时反复重试。 */
+    internal val videoDimensionFailedAt = object : LinkedHashMap<String, Long>(64, 0.75f, true) {
+        override fun removeEldestEntry(
+            eldest: MutableMap.MutableEntry<String, Long>?,
+        ): Boolean = size > 512
+    }
+
+    internal fun cachedVideoDimension(bvid: String): VideoDimension? =
+        synchronized(videoDimensionCache) { videoDimensionCache[bvid.trim()] }
+
+    internal fun putVideoDimension(bvid: String, dimension: VideoDimension) {
+        synchronized(videoDimensionCache) {
+            videoDimensionCache[bvid.trim()] = dimension
+            videoDimensionFailedAt.remove(bvid.trim())
+        }
+    }
+
     /** 消息卡片补封面 / UP 主用的小缓存：bvid -> (封面, UP 主 mid)。 */
 
     internal val messageVideoCache =

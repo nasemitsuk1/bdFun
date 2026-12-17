@@ -21,6 +21,7 @@ fun BindPlayerProgressTracking(
     ui: VideoPlayerUiStateHolder,
     trackingController: PlaybackTrackingStateHolder, page: PlayerPageHost,
     progress: com.aritxonly.bdfun.core.domain.PlaybackProgressRepository, resumePlayback: () -> Boolean,
+    epId: Long = 0L, seasonId: Long = 0L,
 ) {
     val state = playback.state.collectAsState()
     val playing by remember(playback) { derivedStateOf { state.value.playing } }
@@ -28,6 +29,9 @@ fun BindPlayerProgressTracking(
     var lastProgressSaveAt by ui.lastProgressSaveAt
     val mediaSession by ui.mediaSession
     val historyScope = rememberCoroutineScope()
+    // 详情可能晚于首次 effect 到达；每轮上报读最新归属，不能捕获首帧的 0。
+    val currentEpId by androidx.compose.runtime.rememberUpdatedState(epId)
+    val currentSeasonId by androidx.compose.runtime.rememberUpdatedState(seasonId)
     LaunchedEffect(playback, playing, ready, bvid, mediaSession) {
         while (ready && playback.state.value.ready) {
             val tick = playback.refresh()
@@ -47,7 +51,11 @@ fun BindPlayerProgressTracking(
                 }
             }
             // 历史记录上报的节流与 busy 由状态容器处理。
-            historyScope.launch { trackingController.reportIfDue(page.aid, page.cid, tick, now) }
+            historyScope.launch {
+                trackingController.reportIfDue(
+                    page.aid, page.cid, tick, now, bvid, currentEpId, currentSeasonId,
+                )
+            }
             mediaSession?.onPlayerState(tick)
             // 进度与通知每秒一次即可：播放/暂停/缓冲这些离散状态由播放器回调即时发布。
             if (playing || tick.playWhenReady && !tick.ended) {

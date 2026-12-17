@@ -28,6 +28,10 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     internal val api = BiliApiContext(context, debug, log, cdnResolver)
     val webSocketClient get() = api.webSocketClient
     val cookieJar get() = api.cookieJar
+    /** 列表预取过的横竖屏尺寸缓存；未命中返回 null。 */
+    fun cachedVideoDimension(bvid: String): VideoDimension? = api.cachedVideoDimension(bvid)
+    suspend fun videoDimension(bvid: String): VideoDimension? = api.fetchVideoDimension(bvid)
+    fun prefetchVideoDimensions(items: List<VideoItem>) = api.prefetchVideoDimensions(items)
     /** 播放器拉流用的 Cookie 头（直播 CDN 需要）。 */
     fun cookieHeader(): String = api.cookieJar.header()
     val isLoggedIn get() = api.isLoggedIn
@@ -116,7 +120,7 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     suspend fun history() = api.history()
     suspend fun historyPage( maxCursor: Long, viewAtCursor: Long, businessCursor: String = "", ) = api.historyPage(maxCursor, viewAtCursor, businessCursor)
     suspend fun cloudResumePositionMs( aid: Long, cid: Long, durationSec: Int = 0, ) = api.cloudResumePositionMs(aid, cid, durationSec)
-    suspend fun reportHistory( aid: Long, cid: Long, progressSec: Long, ) = api.reportHistory(aid, cid, progressSec)
+    suspend fun reportHistory(report: com.aritxonly.bdfun.core.domain.PlaybackHistoryReport) = api.reportHistory(report)
     suspend fun enrichHistoryStats(items: List<HistoryItem>) = api.enrichHistoryStats(items)
     suspend fun watchLater() = api.watchLater()
     suspend fun favoriteFolders() = api.favoriteFolders()

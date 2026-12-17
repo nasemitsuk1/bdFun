@@ -13,7 +13,8 @@ class LibraryLifetimeTest {
         val calls=mutableListOf<String>()
         var hook:suspend (String)->Unit={}
         val videos=(1..2).map { VideoItem("BV$it",it.toLong(),"title","","UP","",0,0,0,10,0) }
-        val entries=(1..2).map { HistoryItem("BV$it","title","","UP",0,0,10,aid=it.toLong()) }
+        val entries=(1..2).map { HistoryItem("BV$it","title","","UP",0,0,10,
+            source=com.aritxonly.bdfun.core.model.library.HistoryItemSource(aid=it.toLong())) }
         private suspend fun hit(key:String) { calls+=key; hook(key) }
         override suspend fun folders():Outcome<List<FavoriteFolder>> { hit("folders"); return Outcome.Success(listOf(FavoriteFolder(1,"source",2,""),FavoriteFolder(2,"target",2,""))) }
         override suspend fun videos(folderId:Long,page:Int):Outcome<Pair<List<VideoItem>,Boolean>> { hit("videos"); return Outcome.Success(videos to true) }

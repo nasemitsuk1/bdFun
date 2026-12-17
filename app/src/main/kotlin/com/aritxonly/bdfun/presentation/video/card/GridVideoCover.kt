@@ -14,7 +14,7 @@ import com.aritxonly.bdfun.core.model.video.VideoItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 封面底部压暗，让白色播放量/时长在任何封面上都可读；常量复用，避免每张卡每次重组重建 Brush。 */
-private val CoverScrim = Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color(0x36000000), 1f to Color(0x66000000))
+private val CoverScrim = Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color(0x66000000), 1f to Color(0x99000000))
 
 @Composable
 internal fun GridVideoCover(
@@ -31,7 +31,8 @@ internal fun GridVideoCover(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(31.dp)
+                // 比文字区高出一截，避免渐变只压在底部文字上显得生硬。
+                .height(44.dp)
                 .background(CoverScrim),
         )
 

@@ -248,6 +248,7 @@ internal suspend fun BiliApiContext.spaceCollectionArchives(
             if (batch.isEmpty() || result.size == before) break
             page++
         }
+        prefetchVideoDimensions(result)
         result
     }.getOrThrow()
 }

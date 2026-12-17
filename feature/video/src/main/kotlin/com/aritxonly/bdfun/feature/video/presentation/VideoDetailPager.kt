@@ -51,6 +51,16 @@ fun androidx.compose.foundation.layout.BoxScope.VideoDetailPager(
     val colors = MiuixTheme.colorScheme
     val fullscreen = state.fullscreen
     val pictureInPicture = state.pictureInPicture
+    // 展开/收起过程中详情页继续垫在播放器下面，等播放器完全盖住再隐藏；
+    // 否则中间会先露出页面背景（竖屏模式是黑底），看起来像闪一下黑屏。
+    val fullscreenProgress = com.aritxonly.teakui.chrome.rememberManualProgress(
+        if (fullscreen) 1f else 0f, 240f,
+    )
+    val contentAlpha = when {
+        pictureInPicture -> 0f
+        fullscreen && fullscreenProgress >= 1f -> 0f
+        else -> 1f
+    }
     val splitPanes = state.splitPanes
     val paneLayout = state.paneLayout
     val listState = LocalVideoDetailListState.current ?: rememberLazyListState()
@@ -85,7 +95,7 @@ fun androidx.compose.foundation.layout.BoxScope.VideoDetailPager(
                 .onSizeChanged {
                     if (!fullscreen && !pictureInPicture) portrait.size = it
                 }
-                .graphicsLayer { alpha = if (fullscreen || pictureInPicture) 0f else 1f }
+                .graphicsLayer { alpha = contentAlpha }
                 .blockTouches(fullscreen || pictureInPicture),
         ) {
             VideoDetailPagerContent(state, pager, collapseConnection, listState, metadata, tail, comments, maxWidth)

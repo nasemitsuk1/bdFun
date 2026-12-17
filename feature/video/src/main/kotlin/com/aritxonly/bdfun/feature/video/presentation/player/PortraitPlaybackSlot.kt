@@ -23,7 +23,10 @@ import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
 val LocalPortraitSlot = staticCompositionLocalOf<PortraitPlaybackSlot?> { null }
 
 /** 每个分页独占播放器和原生输出。只有当前页挂载媒体会话、进度上报和手势。 */
-class PortraitPlaybackSlot(create: () -> VideoPlaybackPlatform) {
+class PortraitPlaybackSlot(
+    directAllowed: Boolean = true,
+    create: () -> VideoPlaybackPlatform,
+) {
     private val engine = lazy(create)
     internal val player get() = engine.value
     private var source: PlaybackSource? = null
@@ -32,6 +35,11 @@ class PortraitPlaybackSlot(create: () -> VideoPlaybackPlatform) {
     private var disposed = false
     var frame by mutableStateOf<String?>(null)
         private set
+    /**
+     * 从详情页点「竖屏」进入时，当前页先继续用原来的直连输出，避免换输出表面时黑一帧；
+     * 页面被滑走、不再显示当前画面后，再切到 PinnedOutput 的图层输出。
+     */
+    var directAllowed by mutableStateOf(directAllowed)
     private val listener = object : PlaybackController.Listener {
         override fun onRenderedFirstFrame() { frame = source?.mediaKey }
     }

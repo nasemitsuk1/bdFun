@@ -13,7 +13,10 @@ class VideoScreenStateHolders(
 )
 
 @Composable
-fun rememberVideoScreenStateHolders(request: VideoScreenRequest, ports: VideoDetailStatePorts): VideoScreenStateHolders {
+fun rememberVideoScreenStateHolders(
+    request: VideoScreenRequest, ports: VideoDetailStatePorts,
+    publishFullscreen: (Boolean) -> Unit = {},
+): VideoScreenStateHolders {
     val settings = ports.settings
     val readCache = ports.readCache
     val video = request.video
@@ -38,7 +41,12 @@ fun rememberVideoScreenStateHolders(request: VideoScreenRequest, ports: VideoDet
             if (prepared != null) it.restoreCid(prepared.cid, video.cid)
         }
     }
-    val ui = remember { VideoDetailUiStateHolder().apply { metaReady.value = prepared != null; fullscreen.value = portrait?.active == true } }
+    val ui = remember {
+        VideoDetailUiStateHolder(
+            publishFullscreen = publishFullscreen,
+            initialFullscreen = portrait?.active == true,
+        ).apply { metaReady.value = prepared != null }
+    }
     val interaction = remember(video.bvid) { prepared?.interaction ?: ports.controllers.interaction() }
     val metadata = remember(video.bvid) { prepared?.metadata ?: ports.controllers.metadata() }
     val description = remember(video.bvid) { VideoDescriptionStateHolder() }

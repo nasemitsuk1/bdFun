@@ -128,7 +128,9 @@ private fun VideoBrowsingScene(
     val portrait = LocalPortraitMode.current?.active == true
     val fullscreen = portrait || page.playerUi.fullscreen || pipMode
     val transitionAlpha = rememberManualProgress(if (fullscreen) 0f else 1f, 200f)
-    val alpha = if (portrait) 0f else transitionAlpha
+    // 进入全屏时详情渐变和 Tab 必须立刻消失，不能跟着过渡在播放器上闪一下；
+    // 只有退出全屏才播放 200ms 淡入。
+    val alpha = if (portrait || fullscreen) 0f else transitionAlpha
     val pager = androidx.compose.foundation.pager.rememberPagerState(
         initialPage = if (scene.commentRequest.first > 0L) 1 else 0, pageCount = { 2 },
     )

@@ -11,7 +11,7 @@ class BiliSpaceRepository(private val backend: BiliBackend) : SpaceRepository {
                 mapOf("mid" to mid.toString(), "keyword" to keyword, "pn" to page.toString(),
                     "ps" to "30", "order" to "pubdate"), signed = true,
                 referer = "https://space.bilibili.com/$mid")
-            mapSpaceVideos(data, backend.api::parseSpaceVideo)
+            mapSpaceVideos(data, backend.api::parseSpaceVideo).also(backend.api::prefetchVideoDimensions)
         }
     }
     override suspend fun block(mid: Long) = biliOutcome { backend.blockUser(mid) }

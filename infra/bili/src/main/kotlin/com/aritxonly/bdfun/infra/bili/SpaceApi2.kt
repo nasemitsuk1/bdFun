@@ -83,7 +83,7 @@ internal suspend fun BiliApiContext.spaceVideos(mid: Long, page: Int, byPlay: Bo
             signed = true,
             referer = "https://space.bilibili.com/$mid",
         )
-        mapSpaceVideos(data, this@spaceVideos::parseSpaceVideo)
+        mapSpaceVideos(data, this@spaceVideos::parseSpaceVideo).also(::prefetchVideoDimensions)
     }.getOrThrow()
 }
 

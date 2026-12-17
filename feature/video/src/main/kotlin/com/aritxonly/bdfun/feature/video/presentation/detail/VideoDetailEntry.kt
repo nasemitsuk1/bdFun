@@ -14,7 +14,7 @@ fun VideoDetailEntry(
     isLoggedIn: () -> Boolean, request: VideoScreenRequest, presentation: VideoScreenPresentation, events: VideoScreenEvents,
     pager: PagerState, ports: VideoDetailScreenPorts,
 ) {
-    val holders = rememberVideoScreenStateHolders(request, ports.state)
+    val holders = rememberVideoScreenStateHolders(request, ports.state, ports.effects.publishFullscreen)
     // 稍后再看入口：按当前 bvid 取本地合集，塞进详情后选集/连播都走合集系统。
     val localCollection = ports.localCollectionFor(request.video.bvid)
     androidx.compose.runtime.LaunchedEffect(request.video.bvid, localCollection.first) {
@@ -47,10 +47,8 @@ fun VideoDetailEntry(
     // 半屏不再压清晰度：设置里选多少就是多少，「自动」档则由自动选档器按网络决定。
     // 之前「半屏先 720P、全屏再升级」的策略会让手动选的最高档在小窗里被悄悄降掉。
     val quality = selectedQuality
-    // 用当前清晰度的真实宽高比判断竖屏视频；读不到就按原来的 16:9 处理。
-    val videoAspectRatio = quality?.let { q ->
-        if (q.width > 0 && q.height > 0) q.width.toFloat() / q.height.toFloat() else null
-    }
+    // 用当前清晰度/详情/入口快照的真实宽高比判断竖屏视频；都读不到才按原来的 16:9 处理。
+    val videoAspectRatio = resolveVideoAspectRatio(quality, detail.detail, request.video)
     val inlineLayout = rememberVideoInlineLayout(selection.bvid, playing, pager.currentPage,
         presentation.paneLayout, presentation.immersiveStatusBar, presentation.statusBarTop, ports.collapse,
         videoAspectRatio)

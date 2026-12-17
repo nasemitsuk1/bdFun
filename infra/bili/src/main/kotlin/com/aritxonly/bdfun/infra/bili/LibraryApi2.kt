@@ -103,7 +103,7 @@ internal suspend fun BiliApiContext.enrichHistoryStats(items: List<HistoryItem>)
 
 internal suspend fun BiliApiContext.watchLater(): List<HistoryItem> = withContext(Dispatchers.IO) {
     val data = dataRequest("/x/v2/history/toview", emptyMap())
-    mapWatchLater(data)
+    mapWatchLater(data).also(::prefetchHistoryDimensions)
 }
 
 internal suspend fun BiliApiContext.favoriteFolders(): List<FavoriteFolder> = withContext(Dispatchers.IO) {
@@ -131,7 +131,7 @@ internal suspend fun BiliApiContext.favoriteVideosPage(folderId: Long, page: Int
                 "platform" to "web",
             ),
         )
-        mapFavoriteVideos(data)
+        mapFavoriteVideos(data).also { (videos, _) -> prefetchVideoDimensions(videos) }
     }
 
 internal suspend fun BiliApiContext.relationStat(mid: Long): Pair<Long, Long> = withContext(Dispatchers.IO) {

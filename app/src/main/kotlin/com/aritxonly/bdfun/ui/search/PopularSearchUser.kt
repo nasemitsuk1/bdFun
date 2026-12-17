@@ -92,8 +92,9 @@ private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit
                         ) {
                             androidx.compose.runtime.CompositionLocalProvider(
                                 LocalGridCardStyle provides GridCardStyle(
-                                    textScale = 1.10f,
-                                    metricsScale = 1.15f,
+                                    // 在原来的 10%/15% 基础上再放大 10%；卡片外框比例由固定行高保持。
+                                    textScale = 1.21f,
+                                    metricsScale = 1.265f,
                                     showDanmaku = false,
                                 ),
                             ) {

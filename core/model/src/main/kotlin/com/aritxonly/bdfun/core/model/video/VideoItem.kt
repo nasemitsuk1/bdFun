@@ -24,6 +24,8 @@ data class VideoItem(
     val recommendationEpisodeId get() = extras.recommendationEpisodeId
     val dislikeReasons get() = extras.dislikeReasons
     val isCharge get() = extras.isCharge
+    val videoWidth get() = extras.videoDimension.width
+    val videoHeight get() = extras.videoDimension.height
 }
 
 /** 列表来源/跳转与推荐扩展；不改变各字段的存储键与默认值。 */
@@ -43,4 +45,6 @@ data class VideoItemExtras(
     val isCharge: Boolean = false,
     /** 首页 App 推荐的番剧卡片以剧集 ID 打开。 */
     val recommendationEpisodeId: Long = 0L,
+    /** 列表接口下发的画面宽高（已按 rotate 归一化）；缺失为 0，进详情页可先按它排竖屏布局。 */
+    val videoDimension: VideoDimension = VideoDimension(),
 )

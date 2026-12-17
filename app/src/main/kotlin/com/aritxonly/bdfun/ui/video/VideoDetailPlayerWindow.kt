@@ -29,8 +29,10 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow
     val fullscreen by pageUi.fullscreen
     val immersiveStatusBar = presentation.immersiveStatusBar
     val pictureInPicture = presentation.pictureInPicture
+    val portraitVideo = isPortraitAspectRatio(resolveVideoAspectRatio(activeQuality, detail, video))
     VideoDetailPlayerViewport(presentation, inlineLayout, viewport, pageUi,
-        publishBottom = { VideoPageBus.playerBottomPx = it }) {
+        publishBottom = { VideoPageBus.playerBottomPx = it },
+        portraitVideo = portraitVideo) {
         // 画面直接铺满不断收缩的播放器窗口：BiliPai 的 continuousPlayerViewportHeight。
         // 窗口变矮时 PlayerView 会按高度贴合，视频底边始终贴住窗口底边（Tab 行）。
         val playerAssembly = assembleVideoPlayer(

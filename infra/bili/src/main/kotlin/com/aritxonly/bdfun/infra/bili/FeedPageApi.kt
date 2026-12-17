@@ -82,7 +82,7 @@ internal suspend fun BiliApiContext.userFeeds(mid: Long, offset: String = ""): F
             ),
             referer = "https://space.bilibili.com/$mid/dynamic",
         )
-        mapFeedPage(data)
+        mapFeedPage(data).also { prefetchFeedDimensions(it.items) }
     }
 
 /** UP 主投稿视频数。 */
@@ -99,7 +99,7 @@ internal suspend fun BiliApiContext.dynamicPage(type: String, offset: String = "
             if (error.code == 4101132) return@withContext FeedPage(emptyList(), "", false)
             throw error
         }
-        mapFeedPage(data)
+        mapFeedPage(data).also { prefetchFeedDimensions(it.items) }
     }
 
 internal suspend fun BiliApiContext.dynamicPortal(): FeedPortal = withContext(Dispatchers.IO) {

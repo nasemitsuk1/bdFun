@@ -37,6 +37,7 @@ internal fun mapAppRecommendations(data: JSONObject, cleanHtml: (String) -> Stri
         val bvid = if (episodeId > 0L) "ep$episodeId" else directBvid.ifBlank { aidToBvid(aid) }
         if (bvid.isBlank() || (isVideoCard && aid <= 0L)) return@mapNotNull null
         val reason = raw.recommendationLabel()
+        val uriDimension = readFeedUriDimension(raw.s("uri"))
         VideoItem(
             bvid = bvid,
             aid = aid,
@@ -64,6 +65,7 @@ internal fun mapAppRecommendations(data: JSONObject, cleanHtml: (String) -> Stri
                 isFollowed = args.hasFollowFlag() || raw.hasFollowFlag() || reason.isFollowLabel(),
                 recommendationEpisodeId = episodeId,
                 isCharge = raw.hasChargeBadge(),
+                videoDimension = VideoDimension(uriDimension.width, uriDimension.height),
             ),
         )
     }

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "revision": 3,
+  "revision": 4,
   "settings": [],
   "rollout": {
-    "percent": 80,
+    "percent": 100,
     "minVersionCode": 0,
     "settings": [
       { "pref_name": "design_style", "visible": true }

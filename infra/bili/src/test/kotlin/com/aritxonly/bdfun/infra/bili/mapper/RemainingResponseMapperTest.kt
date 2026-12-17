@@ -93,6 +93,22 @@ class RemainingResponseMapperTest {
         assertTrue(video.isFollowed)
     }
 
+    @Test fun appRecommendationUriProvidesVideoDimensions() {
+        val portrait = JSONObject("""{"card_goto":"av","param":"1","bvid":"BV1orW46aEba",
+            "uri":"bilibili://video/123?player_width=1080&player_height=1920&player_rotate=0"}""")
+        val rotated = JSONObject("""{"card_goto":"av","param":"2","bvid":"BV1orW46aEba",
+            "uri":"bilibili://video/456?player_width=1920&player_height=1080&player_rotate=1"}""")
+        val plain = JSONObject("""{"card_goto":"av","param":"3","bvid":"BV1orW46aEba"}""")
+        val items = mapAppRecommendations(
+            JSONObject().put("items", JSONArray().put(portrait).put(rotated).put(plain)),
+        ) { it }.items
+        assertEquals(1080, items[0].videoWidth)
+        assertEquals(1920, items[0].videoHeight)
+        assertEquals(1080, items[1].videoWidth)
+        assertEquals(1920, items[1].videoHeight)
+        assertEquals(0, items[2].videoWidth)
+    }
+
     @Test fun appDislikeReasonsKeepV2FirstAndPlayerDurationOverridesCoverText() {
         val card = JSONObject("""{"card_type":"small_cover_v9","param":"7","bvid":"BV1orW46aEba",
             "player_args":{"duration":12,"cid":99},"cover_right_text":"01:23",

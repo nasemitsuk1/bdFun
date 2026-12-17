@@ -35,12 +35,20 @@ class PlaybackTrackingStateHolder(
         if (version == segmentRevision) mutableState.update { it.copy(bvid = bvid, cid = cid,
             segments = (result as? Outcome.Success)?.value.orEmpty()) }
     }
-    suspend fun reportIfDue(aid: Long, cid: Long, playback: PlaybackSnapshot, nowMs: Long) {
+    suspend fun reportIfDue(
+        aid: Long, cid: Long, playback: PlaybackSnapshot, nowMs: Long,
+        bvid: String = "", epId: Long = 0L, seasonId: Long = 0L,
+    ) {
         val before = state.value
         if (before.reporting || !shouldReportPlaybackHistory(playback.playing, playback.ended,
                 playback.positionMs, nowMs, before.lastReportedAtMs)) return
         mutableState.update { it.copy(reporting = true, lastReportedAtMs = nowMs) }
-        try { history.reportHistory(aid, cid, playback.positionMs / 1000) }
+        try {
+            history.reportHistory(PlaybackHistoryReport(
+                aid = aid, bvid = bvid, cid = cid, progressSec = playback.positionMs / 1000,
+                epId = epId, seasonId = seasonId,
+            ))
+        }
         finally { mutableState.update { it.copy(reporting = false) } }
     }
 }

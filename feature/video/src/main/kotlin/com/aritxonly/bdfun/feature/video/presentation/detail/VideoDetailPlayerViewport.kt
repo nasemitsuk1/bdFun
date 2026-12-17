@@ -3,6 +3,7 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,7 +28,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerViewport(
     presentation: VideoScreenPresentation, inlineLayout: VideoInlineLayout, viewport: VideoPlayerViewport,
-    pageUi: VideoDetailUiStateHolder, publishBottom: (Float) -> Unit, content: @Composable () -> Unit,
+    pageUi: VideoDetailUiStateHolder, publishBottom: (Float) -> Unit,
+    portraitVideo: Boolean = false, content: @Composable () -> Unit,
 ) {
     val fullscreen by pageUi.fullscreen
     val pictureInPicture = presentation.pictureInPicture
@@ -37,8 +39,33 @@ fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerViewport(
     androidx.compose.runtime.SideEffect {
         publishBottom(with(playerDensity) { playerBlockHeight.toPx() })
     }
-    Box(modifier = videoDetailViewportModifier(presentation, inlineLayout, viewport, fullscreen, splitPanes)) {
-        content()
+    val sheetHeight = LocalPortraitSheetHeight.current
+    val animateVerticalFullscreen = portraitVideo && !pictureInPicture && sheetHeight <= 0f &&
+        !presentation.paneLayout.isSplit
+    // 始终走同一个布局节点：branch 切换时 content()（含 AndroidView/VideoPlayer）不能被拆掉重挂，
+    // 否则竖屏视频加载中比值就绪、或打开竖屏抽屉等恰逢条件变化时会整体重建播放器并闪一下黑屏。
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val progress = com.aritxonly.teakui.chrome.rememberManualProgress(
+            if (fullscreen && portraitVideo) 1f else 0f, 240f,
+        )
+        val modifier = if (animateVerticalFullscreen) {
+            // 竖屏视频在竖屏里进全屏不旋转屏幕，原本窗口会硬切到满屏；
+            // 用高度/顶部内边距补间让播放器从半屏位置展开，退出时反向收回。
+            val expandedHeight = maxHeight
+            val inlineHeight = inlineLayout.playerBlockHeight
+            val height = inlineHeight + (expandedHeight - inlineHeight) * progress
+            val topPadding = viewport.playerTopInset * (1f - progress)
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(height)
+                .background(Color.Black)
+                .padding(top = topPadding)
+                .clipToBounds()
+        } else {
+            videoDetailViewportModifier(presentation, inlineLayout, viewport, fullscreen, splitPanes)
+        }
+        Box(modifier = modifier) { content() }
     }
 }
 

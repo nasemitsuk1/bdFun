@@ -29,10 +29,13 @@ internal fun mapHistoryPage(data: JSONObject): HistoryPage {
                 danmaku = stat?.optInt("danmaku", 0) ?: 0,
                 isCharge = item.hasChargeBadge(),
             ),
-            aid = history.l("oid"),
-            cid = history.l("cid").coerceAtLeast(0L),
-            business = history.s("business"),
-            historyKid = item.l("kid"),
+            source = HistoryItemSource(
+                aid = history.l("oid"),
+                cid = history.l("cid").coerceAtLeast(0L),
+                business = history.s("business"),
+                epId = history.l("epid"),
+                historyKid = item.l("kid"),
+            ),
         )
     }
     val cursor = data.optJSONObject("cursor")
@@ -78,8 +81,10 @@ internal fun mapWatchLater(data: JSONObject): List<HistoryItem> =
                 danmaku = stat?.optInt("danmaku", 0) ?: 0,
                 isCharge = item.hasChargeBadge(),
             ),
-            aid = item.l("aid"),
-            cid = item.l("cid").coerceAtLeast(0L),
+            source = HistoryItemSource(
+                aid = item.l("aid"),
+                cid = item.l("cid").coerceAtLeast(0L),
+            ),
         )
     }
 

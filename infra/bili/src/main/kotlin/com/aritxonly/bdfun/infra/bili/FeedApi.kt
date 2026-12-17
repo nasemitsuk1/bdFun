@@ -86,6 +86,7 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
             "source=${if (web) "web" else "app"} count=${primary.size} " +
                 "first=${primary.firstOrNull()?.bvid}",
         )
+        prefetchVideoDimensions(primary)
         return@withContext primary
     }
 
@@ -107,6 +108,7 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
             "source=${if (web) "web->app-fallback" else "app->web-fallback"} " +
                 "count=${fallback.size} first=${fallback.firstOrNull()?.bvid}",
         )
+        prefetchVideoDimensions(fallback)
         return@withContext fallback
     }
     if (primaryError != null) throw primaryError
@@ -249,7 +251,9 @@ internal suspend fun BiliApiContext.popular(page: Int = 1): PopularPage = withCo
         "/x/web-interface/popular",
         mapOf("pn" to page.toString(), "ps" to "20"),
     )
-    readPopularPage(data)
+    val pageData = readPopularPage(data)
+    prefetchVideoDimensions(pageData.videos)
+    pageData
 }
 
 internal suspend fun BiliApiContext.ranking(rid: Int = 0): List<VideoItem> = withContext(Dispatchers.IO) {

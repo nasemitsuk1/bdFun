@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun
 
 import com.aritxonly.bdfun.navigation.createRouteIntent
+import com.aritxonly.bdfun.core.model.video.VideoDimension
 import com.aritxonly.bdfun.core.model.video.VideoItemExtras
 import android.content.Context
 import android.content.Intent
@@ -90,12 +91,20 @@ fun navigateToFeed(
     ))
 }
 
+/** 列表项没带画面尺寸时，用后台预取缓存补上，详情页首帧就能按真实横竖屏排布。 */
+internal fun VideoItem.withKnownVideoDimension(): VideoItem {
+    if (videoWidth > 0 && videoHeight > 0) return this
+    val dimension = runCatching { AppGraph.api.cachedVideoDimension(bvid) }.getOrNull() ?: return this
+    return copy(extras = extras.copy(videoDimension = VideoDimension(dimension.width, dimension.height)))
+}
+
 fun navigateToVideo(context: Context, video: VideoItem, fromVideoPage: Boolean = false) {
     context.teakTapHaptic()
+    val snapshot = video.withKnownVideoDimension()
     context.startActivity(createRouteIntent(context,
-        Route.Video(video.bvid, video.aid, video, fromVideoPage,
-            seekMs = if (video.extras.startPositionIsExplicit) video.startPositionMs.coerceAtLeast(1L) else 0L,
-            epId = video.recommendationEpisodeId)))
+        Route.Video(snapshot.bvid, snapshot.aid, snapshot, fromVideoPage,
+            seekMs = if (snapshot.extras.startPositionIsExplicit) snapshot.startPositionMs.coerceAtLeast(1L) else 0L,
+            epId = snapshot.recommendationEpisodeId)))
 }
 
 /** 只有 BV 号时直接开播放页，由 VideoActivity 自己拉详情。 */
@@ -146,6 +155,8 @@ fun navigateToVideoAtComment(
         pubdate = 0L,
         extras = VideoItemExtras(
             startPositionMs = seekMs,
+            videoDimension = runCatching { AppGraph.api.cachedVideoDimension(resolvedBvid) }.getOrNull()
+                ?.let { VideoDimension(it.width, it.height) } ?: VideoDimension(),
         ),
     ) else null
     context.teakTapHaptic()

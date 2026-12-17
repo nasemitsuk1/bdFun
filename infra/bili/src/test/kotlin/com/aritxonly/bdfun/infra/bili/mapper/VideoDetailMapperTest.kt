@@ -61,6 +61,19 @@ class VideoDetailMapperTest {
         assertFalse(video.liked)
         assertFalse(video.coined)
         assertFalse(video.favorited)
+        // 竖屏样本：2160x2880，进详情页第一帧就能按竖屏排布。
+        assertEquals(2160, video.videoWidth)
+        assertEquals(2880, video.videoHeight)
+    }
+
+    @Test fun dimensionSwapsAxesWhenRotated() {
+        val rotated = readVideoDimension(JSONObject("""{"width":1920,"height":1080,"rotate":1}"""))
+        assertEquals(1080, rotated.width)
+        assertEquals(1920, rotated.height)
+        val missing = readVideoDimension(JSONObject("""{"width":0,"height":1080}"""))
+        assertEquals(0, missing.width)
+        assertEquals(0, missing.height)
+        assertEquals(0, readVideoDimension(null).width)
     }
 
     @Test fun missingOptionalFieldsKeepLegacyDefaults() {
@@ -107,6 +120,10 @@ class VideoDetailMapperTest {
         assertEquals(first.getJSONObject("owner").getLong("mid"), video.ownerMid)
         assertEquals(first.getJSONObject("stat").getLong("view"), video.play)
         assertTrue(video.cover.endsWith("@480w_270h_1c.webp"))
+        // 相关推荐样本第 2 条是 2160x2880 的竖屏视频，列表快照要带上宽高。
+        val portrait = mapFeedVideo(readFeedVideo(sample("related.json").getJSONArray("data").getJSONObject(1))!!) { it }
+        assertEquals(2160, portrait.videoWidth)
+        assertEquals(2880, portrait.videoHeight)
         assertNull(readFeedVideo(JSONObject()))
     }
 }

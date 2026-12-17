@@ -133,7 +133,6 @@ private val ChapterProgressShade: Brush = run {
 internal fun AlwaysVisibleChapterProgress(
     chapters: List<VideoChapter>, positionMs: Long, durationMs: Long, modifier: Modifier,
     onSelect: (Long) -> Unit,
-    accentColor: Color = Color(0xFFFB7299),
 ) {
     if (durationMs <= 0L) return
     val intervals = remember(chapters, durationMs) { chapterIntervals(chapters, durationMs) }
@@ -141,7 +140,8 @@ internal fun AlwaysVisibleChapterProgress(
         Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(1.dp)) {
             ChapterProgressLabels(chapters, durationMs, positionMs, Modifier.fillMaxWidth())
-            ChapterProgressTrack(chapters, durationMs, positionMs.toFloat() / durationMs, 0f, accentColor,
+            // 常显分段进度条固定用白色；播放器底部拖动进度条仍由主题色驱动。
+            ChapterProgressTrack(chapters, durationMs, positionMs.toFloat() / durationMs, 0f, Color.White,
                 Modifier.fillMaxWidth().height(2.5.dp))
         }
         Row(Modifier.matchParentSize().padding(horizontal = 14.dp)) {

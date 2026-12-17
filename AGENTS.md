@@ -1097,3 +1097,13 @@ bdFun 通用图标使用 `TeakIcons.*`，已有的 `AdaptiveTeakUIIcons.current`
 ### 2026-12-15 静态媒体卡片复用
 
 推荐小卡检查点为 a7e69d91。Hyper 风格、HyperOS 4 布局开启高级模糊时，视频小卡、横排视频结果、直播及番剧等静态媒体列表项在组件内使用 Modifier.reuseMediaCardLayer。调用页面不要再包第二层，转场、菜单、粒子锚点保留原位。单卡最多 524288 像素，超过预算回到 Auto。内嵌播放和下载中的进度行不走离屏复用。回归要覆盖图片更新、长按菜单、批量选择、动态播放切换和滚动，单独核对 GPU 内存。BdFunGlassRaw、BdFunGlassBands、BdFunGlassLegacy 对照时均关闭卡片复用。
+
+### 2026-12-16 番剧历史/续播、分P提示与全屏首帧
+
+- PGC 历史：`HistoryItemSource` 保存 `history.epid`，`toVideoItem` 转成 `recommendationEpisodeId`，历史打开番剧按 epId 取整季；心跳上报新增 `PlaybackHistoryReport`，PGC 走 type=4 并带 `epid`/`sid`，修正服务端 last_ep_id 不更新导致搜索重进回到旧集。播放器进度上报的 epId/seasonId 用 rememberUpdatedState 读取，避免详情后到捕获 0。
+- 常显章节分段进度条固定白色，仅此进度条；被选中的分P列表/分片复用 `CollectionPulse`，分P标题行显示灰色“播放中：<名称>”。
+- 进入全屏时 `VideoActivityContent` 的详情遮罩/Tab alpha 立即归零，仅退出全屏保留 200ms 淡入。
+- 首页封面底部遮罩保持 `Brush.verticalGradient`，加高并加深（Grid 44dp、Large 50dp）；热门UP区在现有缩放上再放大 10%，行高固定避免改变卡片比例。
+- 个人空间投稿“播放全部”先用已加载第一页起播，后台用队列 generation 补全分页并更新本地合集，不再导航前 await 全部投稿；mode 2 合集保持原行为。
+- `InAppWebActivity` 删除；`openInAppWebPage` 仅走默认浏览器 CustomTab/ACTION_VIEW，只有登录 `WebLoginScreen` 保留 WebView。
+- 验证：`:app:assembleDebug`、`:app:testDebugUnitTest`、`:feature:video:testDebugUnitTest`、`:infra:bili:testDebugUnitTest`、`:core:domain:test`、`checkLayering`（PSI 0 violations）通过。UI 效果与起播手感需真机复核。

@@ -11,6 +11,8 @@ data class VideoDetail(
     val info: VideoDetailInfo,
     val interaction: VideoDetailInteraction = VideoDetailInteraction(),
     val descriptionMentions: List<VideoDescriptionMention> = emptyList(),
+    /** 详情接口下发的画面宽高（已按 rotate 归一化）；用于播放源返回前判断竖屏。 */
+    val videoDimension: VideoDimension = VideoDimension(),
 ) {
     val ownerName get() = owner.ownerName
     val ownerFace get() = owner.ownerFace
@@ -42,6 +44,8 @@ data class VideoDetail(
     val liked get() = interaction.liked
     val coined get() = interaction.coined
     val favorited get() = interaction.favorited
+    val videoWidth get() = videoDimension.width
+    val videoHeight get() = videoDimension.height
 }
 
 data class VideoDescriptionMention(val start: Int, val end: Int, val mid: Long)

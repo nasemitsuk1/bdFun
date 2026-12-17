@@ -238,6 +238,7 @@ internal suspend fun BiliApiContext.historyPage(
         ),
     )
     val mapped = mapHistoryPage(data)
+    prefetchHistoryDimensions(mapped.items)
     log("HISTORY", "page max=$maxCursor viewAt=$viewAtCursor items=${mapped.items.size} " + describeHistoryCursor(data))
     mapped
 }
@@ -269,29 +270,34 @@ internal suspend fun BiliApiContext.cloudResumePositionMs(
  */
 
 internal suspend fun BiliApiContext.reportHistory(
-    aid: Long,
-    cid: Long,
-    progressSec: Long,
+    report: com.aritxonly.bdfun.core.domain.PlaybackHistoryReport,
 ): Boolean = withContext(Dispatchers.IO) {
-    if (aid <= 0 || cid <= 0 || !isLoggedIn) return@withContext false
+    if (report.aid <= 0 || report.cid <= 0 || !isLoggedIn) return@withContext false
+    val progress = report.progressSec.coerceAtLeast(0)
+    val params = buildMap {
+        put("aid", report.aid.toString())
+        if (report.bvid.isNotBlank()) put("bvid", report.bvid)
+        put("cid", report.cid.toString())
+        put("mid", mid.toString())
+        put("csrf", csrf)
+        put("played_time", progress.toString())
+        put("real_played_time", progress.toString())
+        put("realtime", progress.toString())
+        put("start_ts", (System.currentTimeMillis() / 1000).toString())
+        if (report.epId > 0L) {
+            // 番剧心跳必须走 type=4 并带 epid/sid，否则服务端不更新 last_ep_id。
+            put("type", "4")
+            put("epid", report.epId.toString())
+            if (report.seasonId > 0L) put("sid", report.seasonId.toString())
+        } else {
+            put("type", "3")
+            put("sub_type", "0")
+        }
+        put("dt", "2")
+        put("play_type", "0")
+    }
     cancellableCatching {
-        postRequest(
-            "/x/click-interface/web/heartbeat",
-            mapOf(
-                "aid" to aid.toString(),
-                "cid" to cid.toString(),
-                "mid" to mid.toString(),
-                "csrf" to csrf,
-                "played_time" to progressSec.coerceAtLeast(0).toString(),
-                "real_played_time" to progressSec.coerceAtLeast(0).toString(),
-                "realtime" to progressSec.coerceAtLeast(0).toString(),
-                "start_ts" to (System.currentTimeMillis() / 1000).toString(),
-                "type" to "3",
-                "sub_type" to "0",
-                "dt" to "2",
-                "play_type" to "0",
-            ),
-        )
+        postRequest("/x/click-interface/web/heartbeat", params)
         true
     }.getOrDefault(false)
 }

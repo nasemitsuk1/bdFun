@@ -22,7 +22,7 @@ import com.aritxonly.bdfun.core.model.video.VideoItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 大卡封面底部压暗；常量复用，避免每次重组重建 Brush。 */
-private val LargeCoverScrim = Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color(0x40000000), 1f to Color(0x70000000))
+private val LargeCoverScrim = Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color(0x73000000), 1f to Color(0xAA000000))
 
 @Composable
 internal fun LargeVideoCover(
@@ -36,7 +36,7 @@ internal fun LargeVideoCover(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(36.dp)
+                .height(50.dp)
                 .background(LargeCoverScrim),
         )
         LargeCoverMetrics(video)

@@ -59,15 +59,45 @@ internal class SpaceContentActions(private val runtime: SpaceScreenRuntime, priv
         ui.preparingPlayback = true
         scope.launch {
             try {
-                val videos = if (ui.submissionMode == 2) com.aritxonly.bdfun.feature.space.application.sortSpaceVideos(controller.state.value.collection.items, ui.videoByPlay) else controller.allVideos()
-                if (ui.submissionMode != mode || ui.selectedCollection != collection || ui.videoByPlay != order) return@launch
-                val first = videos?.firstOrNull() ?: run { context.showToast("暂无可播放视频或加载失败"); return@launch }
                 val dependencies = runtime.dependencies
-                val title = if (ui.submissionMode == 2) ui.selectedCollection?.title.orEmpty()
-                    else "${content.snapshot.profile.space?.profile?.name.orEmpty()}的全部视频"
-                dependencies.playbackQueue.set(videos, first.bvid, title)
-                if (ui.submissionMode == 2) dependencies.localCollection.clear()
-                else dependencies.localCollection.set(first.bvid, videos, title)
+                if (mode == 2) {
+                    val videos = com.aritxonly.bdfun.feature.space.application.sortSpaceVideos(
+                        controller.state.value.collection.items, order,
+                    )
+                    if (ui.submissionMode != mode || ui.selectedCollection != collection || ui.videoByPlay != order) return@launch
+                    val first = videos.firstOrNull() ?: run { context.showToast("暂无可播放视频或加载失败"); return@launch }
+                    val title = collection?.title.orEmpty()
+                    dependencies.playbackQueue.set(videos, first.bvid, title)
+                    dependencies.localCollection.clear()
+                    navigateToVideo(context, first)
+                    return@launch
+                }
+                // 投稿列表可能有很多页。先用已经加载出来的条目起播，剩余分页在后台补进
+                // 播放队列；不要像以前那样等所有分页拉完才进入播放页。
+                val state = controller.state.value.videos
+                val videos = state.items
+                if (ui.submissionMode != mode || ui.videoByPlay != order) return@launch
+                val first = videos.firstOrNull() ?: run { context.showToast("暂无可播放视频或加载失败"); return@launch }
+                val title = "${content.snapshot.profile.space?.profile?.name.orEmpty()}的全部视频"
+                val queue = dependencies.playbackQueue
+                queue.set(videos, first.bvid, title)
+                dependencies.localCollection.set(first.bvid, videos, title)
+                val generation = queue.generation()
+                val hasMore = !state.end
+                if (hasMore) {
+                    queue.setLoadingMore(generation, true)
+                    scope.launch {
+                        try {
+                            val all = controller.allVideos()
+                            if (all != null && queue.generation() == generation &&
+                                queue.replaceItems(generation, all)) {
+                                dependencies.localCollection.set(first.bvid, all, title)
+                            }
+                        } finally {
+                            queue.setLoadingMore(generation, false)
+                        }
+                    }
+                }
                 navigateToVideo(context, first)
             } finally { ui.preparingPlayback = false }
         }

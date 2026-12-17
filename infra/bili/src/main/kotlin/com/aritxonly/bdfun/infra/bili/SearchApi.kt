@@ -158,7 +158,9 @@ internal suspend fun BiliApiContext.search(
         params,
         signed = true,
     )
-    mapSearchVideos(data, ::cleanHtml)
+    val videos = mapSearchVideos(data, ::cleanHtml)
+    prefetchVideoDimensions(videos)
+    videos
 }
 
 /** 搜索用户（综合页 / 用户 Tab）。 */

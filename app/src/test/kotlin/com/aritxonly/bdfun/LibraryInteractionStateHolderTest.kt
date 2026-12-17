@@ -17,7 +17,9 @@ class LibraryInteractionStateHolderTest {
         override fun close() { holder.close(); scope.cancel() }
     }
     private fun video(id: Int, title: String = "猫咪", owner: String = "UP") = VideoItem("BV$id", id.toLong(), title, "", owner, "", 1, 0, 0, 1, 0)
-    private fun entry(id: Int, title: String = "猫咪", author: String = "UP") = HistoryItem("BV$id", title, "", author, 0, 0, 10, aid = id.toLong())
+    private fun entry(id: Int, title: String = "猫咪", author: String = "UP", business: String = "") =
+        HistoryItem("BV$id", title, "", author, 0, 0, 10,
+            source = com.aritxonly.bdfun.core.model.library.HistoryItemSource(aid = id.toLong(), business = business))
     @Test fun backClosesTransferBeforeSearchAndBatchWithoutClearingTheirSelection() {
         Fixture().use { f ->
             val h=f.holder; h.toggleSearch(); h.toggleBatch(); h.toggleSelected("BV1")
@@ -93,9 +95,9 @@ class LibraryInteractionStateHolderTest {
         Fixture().use { f ->
             val h = f.holder
             val data = LibraryUiState(history = HistoryUiState(entries = listOf(
-                entry(1, "猫").copy(business = "archive"),
-                entry(2, "猫").copy(business = "live"),
-                entry(3, "狗").copy(business = "live"),
+                entry(1, "猫", business = "archive"),
+                entry(2, "猫", business = "live"),
+                entry(3, "狗", business = "live"),
             )))
             h.submitQuery("猫")
             h.setHistoryCategory(HistoryCategory.Live)

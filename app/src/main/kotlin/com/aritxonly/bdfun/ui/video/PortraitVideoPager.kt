@@ -35,9 +35,9 @@ internal fun PortraitVideoPager(
     }
     val context = LocalContext.current
     val mode = remember(context) {
-        PortraitMode(settings.bottomBarRaise) {
+        PortraitMode(settings.bottomBarRaise, search = {
             context.startActivity(android.content.Intent(context, com.aritxonly.bdfun.PortraitSearchActivity::class.java))
-        }.apply {
+        }, enteredFromDetail = directFeed == null).apply {
             active = directFeed != null
             if (active) directExit = onExit
         }
@@ -166,23 +166,31 @@ private fun PortraitPage(
     val context = LocalContext.current
     val page = LocalVideoPageState.current
     val dependencies = page.dependencies
-    val slot = remember { PortraitPlaybackSlot { dependencies.createPlayback(context, settings.decoderMode) } }
+    val slot = remember {
+        PortraitPlaybackSlot(directAllowed = current && mode.enteredFromDetail) {
+            dependencies.createPlayback(context, settings.decoderMode)
+        }
+    }
     DisposableEffect(slot) { onDispose { slot.dispose() } }
     DisposableEffect(item?.bvid, slot) {
         if (item != null) mode.residents[item.bvid] = slot
         onDispose { if (item != null) mode.residents.remove(item.bvid, slot) }
     }
-    val ownsPage = current && (!active || item?.bvid == bvid)
+    // 进入竖屏的瞬间 feed 可能还没把当前视频放进 items；当前页仍要保留详情内容，不能先黑屏。
+    val ownsPage = current && (item == null || !active || item.bvid == bvid)
     DisposableEffect(ownsPage, active, slot) {
         if (ownsPage) {
             mode.foreground = slot
             if (active) slot.activate(bvid)
         }
+        // 当前页从详情页直接进竖屏时保留直连输出；滑走后再换成图层输出。
+        if (!active && ownsPage) slot.directAllowed = true
+        if (active && !ownsPage) slot.directAllowed = false
         onDispose { if (mode.foreground === slot) mode.foreground = null }
     }
     CompositionLocalProvider(LocalPortraitSlot provides slot) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            if (active && item != null) slot.PinnedOutput()
+            if (active && item != null && !(ownsPage && slot.directAllowed)) slot.PinnedOutput()
             if (ownsPage) content()
             if (!active || item == null) return@Box
             if (!ownsPage) {

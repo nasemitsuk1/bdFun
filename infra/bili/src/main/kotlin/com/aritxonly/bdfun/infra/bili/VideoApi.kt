@@ -176,7 +176,9 @@ internal suspend fun BiliApiContext.related(bvid: String): List<VideoItem> = wit
     // 该接口的 data 是数组而不是对象，不能用 dataRequest
     val root = rawRequest("/x/web-interface/archive/related", mapOf("bvid" to bvid))
     if (root.optInt("code", 0) != 0) return@withContext emptyList()
-    mapRelatedVideos(root, this@related::parseFeedVideo)
+    val videos = mapRelatedVideos(root, this@related::parseFeedVideo)
+    prefetchVideoDimensions(videos)
+    videos
 }
 
 /**

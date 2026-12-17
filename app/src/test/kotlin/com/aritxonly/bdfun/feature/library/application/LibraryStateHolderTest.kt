@@ -11,7 +11,8 @@ import org.junit.Test
 
 class LibraryStateHolderTest {
     private fun video(id: Long) = VideoItem("BV$id", id, "标题", "", "UP", "", 1, 0, 0, 1, 0)
-    private fun history(id: Long) = HistoryItem("BV$id", "标题", "", "UP", 0, 0, 10, aid = id)
+    private fun history(id: Long, business: String = "") = HistoryItem("BV$id", "标题", "", "UP", 0, 0, 10,
+        source = com.aritxonly.bdfun.core.model.library.HistoryItemSource(aid = id, business = business))
     private class Fake : LibraryRepository {
         var videos = emptyList<VideoItem>()
         var history = HistoryPage(emptyList(), 0, 0, "", false)
@@ -107,7 +108,10 @@ class LibraryStateHolderTest {
 
     @Test fun historyAndLaterUseChunksAndRetainFailedBatch() = runBlocking {
         for (mode in 1..2) {
-            val source = Fake(); val entries = (1L..25L).map { history(it).copy(historyKid = it + 1000, business = "pgc") }
+            val source = Fake(); val entries = (1L..25L).map {
+                history(it).copy(source = com.aritxonly.bdfun.core.model.library.HistoryItemSource(
+                    aid = it, historyKid = it + 1000, business = "pgc"))
+            }
             source.history = HistoryPage(entries, 0, 0, "", false); source.later = entries
             source.historyBatch = 20; source.laterBatch = 20; source.failBatch = true
             val holder = LibraryStateHolder(source, deleteWait = {})
@@ -162,7 +166,7 @@ class LibraryStateHolderTest {
     }
 
     @Test fun historyPreservesBusinessAndStopsAfterConsecutiveFailures() = runBlocking {
-        val source = Fake(); source.history = HistoryPage((1L..4L).map { history(it).copy(business = if (it == 1L) "pgc" else "archive") }, 0, 0, "", false)
+        val source = Fake(); source.history = HistoryPage((1L..4L).map { history(it, if (it == 1L) "pgc" else "archive") }, 0, 0, "", false)
         val waits = mutableListOf<Long>(); val holder = LibraryStateHolder(source, deleteWait = { waits += it })
         holder.loadHistory(); source.success = false
         holder.deleteSelected(1, (1L..4L).map { "BV$it" }.toSet())

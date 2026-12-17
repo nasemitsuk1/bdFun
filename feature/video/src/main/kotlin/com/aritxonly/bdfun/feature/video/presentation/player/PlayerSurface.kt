@@ -62,7 +62,8 @@ fun PlayerSurface(
         Box(modifier = Modifier.fillMaxSize()
             .then(if (directSurface) Modifier else Modifier.playerPictureTransform(ui))) {
             val slot = LocalPortraitSlot.current
-            if (slot != null && LocalPortraitMode.current?.active == true && !presentation.pictureInPicture) {
+            if (slot != null && LocalPortraitMode.current?.active == true && !slot.directAllowed &&
+                !presentation.pictureInPicture) {
                 slot.DrawOutput(ui)
             } else AndroidView(
                 factory = { ctx -> PlayerOutputHost(ctx) },

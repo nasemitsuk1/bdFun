@@ -28,6 +28,7 @@ internal fun createRecommendationOptimizer(
 /** 两种排序的兜底快照分开保存，关闭优化不会读到优化后缓存的顺序。 */
 internal fun createHomeRecommendationCache(
     context: Context, account: Long, web: Boolean, optimizer: RecommendationOptimizer,
+    prefetchDimensions: (List<com.aritxonly.bdfun.core.model.video.VideoItem>) -> Unit = {},
 ): com.aritxonly.bdfun.core.domain.HomeFeedCache {
     fun delegate(): com.aritxonly.bdfun.core.domain.HomeFeedCache {
         val suffix = if (optimizer.state.value.enabled) "_optimized" else ""
@@ -35,7 +36,9 @@ internal fun createHomeRecommendationCache(
             File(context.cacheDir, "home_feed/${account}_${web}$suffix.json"))
     }
     return object : com.aritxonly.bdfun.core.domain.HomeFeedCache {
-        override suspend fun read() = delegate().read()
+        override suspend fun read() = delegate().read().also { result ->
+            (result as? com.aritxonly.bdfun.core.common.Outcome.Success)?.value?.let(prefetchDimensions)
+        }
         override suspend fun write(items: List<com.aritxonly.bdfun.core.model.video.VideoItem>) = delegate().write(items)
     }
 }
