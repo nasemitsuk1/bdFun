@@ -285,11 +285,11 @@ private fun HomeTopBarSearchRow(
     resultActions: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth().height(HomeTopBarHeight).padding(start = 2.dp, end = 16.dp),
+        Modifier.fillMaxWidth().height(HomeTopBarHeight).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HomeTopBarLeft(content, search, actions)
-        Spacer(Modifier.width(1.dp))
+        Spacer(Modifier.width(10.dp))
         HomeSearchSurface(search, actions, material)
         if (resultActions != null) {
             Spacer(Modifier.width(12.dp))
