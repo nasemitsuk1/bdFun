@@ -94,7 +94,7 @@ internal fun PortraitVideoPager(
             beyondViewportPageCount = if (active) 1 else 0,
         ) { index ->
             if (active && kotlin.math.abs(index - shown) > 1) return@VerticalPager
-            if (active && index == items.size) {
+            if (active && index == items.size && items.isNotEmpty()) {
                 Box(Modifier.fillMaxSize().background(Color.Black).clickable { retry++ }, contentAlignment = Alignment.Center) {
                     Text(if (appendFailed) "加载失败，点击重试" else "正在加载…", color = Color.White)
                 }

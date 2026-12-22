@@ -23,6 +23,7 @@ class VideoTransportActions(
     val onCacheVideo: (Quality) -> Unit,
     /** 选集缓存：一次把当前视频的全部分 P / 合集单集加入队列。 */
     val onCacheAll: (Quality) -> Unit = {},
+    val onRetrySubtitles: () -> Unit = {},
 )
 class VideoInteractionActions(
     val onLikeClick: () -> Unit, val onDislikeClick: () -> Unit, val onCommentClick: () -> Unit,

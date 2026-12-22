@@ -1,0 +1,52 @@
+// ChargeLensDemo charge_wave.agsl, adapted for a cropped, transparent button overlay.
+uniform shader page;
+uniform shader normals;
+uniform shader animation;
+uniform shader environment;
+uniform float2 crop;
+uniform float radius;
+uniform float phase;
+uniform float opacity;
+
+float3 lightAt(float2 uv) {
+    float3 s = environment.eval(uv * float2(1024, 512)).rgb;
+    return s * s * 32.0;
+}
+
+half4 main(float2 xy) {
+    float2 delta = xy - radius;
+    float dist = length(delta) / radius;
+    float inner = 0.08 / 0.23;
+    if (dist <= inner || dist >= 1.0) return half4(0);
+    float radial = (dist - inner) / (1.0 - inner);
+    float energy = animation.eval(float2(radial, phase) * float2(256, 68)).g;
+    float3 raw = normals.eval(float2(radial, 1.0 - phase) * float2(256, 68)).rbg;
+    float3 n = float3(raw.xy * 2.0 - 1.0, raw.z);
+    float2 dir = -delta / (dist * radius);
+    float2 uv = xy - crop;
+    // One bilinear lookup per colour channel, without the demo's repeated noise loop.
+    float2 shift = dir * (n.x * radius * (0.5 / (20.0 * 0.23)));
+    float3 bg = float3(page.eval(uv + shift * (1.0 - energy)).r,
+                       page.eval(uv + shift * (1.4 - energy)).g,
+                       page.eval(uv + shift * (1.8 - energy)).b);
+    float2 ray = reflect(float3(dir.x, -dir.y, -1.0), n).xy;
+    float spec = (lightAt(ray * -0.1 + 0.5 * n.x).r +
+                  1.5 * lightAt(ray * 1.4 - 2.5 * n.x).r)
+                  * max(0.0, 2.0 * energy * energy * n.x * n.x * n.x);
+    // Fixed normal-stage environment rotation, precomputed from (-1.06, -0.31, -1.23).
+    float3 normal = normalize(float3(dir.yx * n.x, max(n.z, 0.001) * 0.125));
+    float3 rotated = float3x3(0.318306, 0.549704, 0.772339,
+                              -0.897564, -0.087415, 0.432132,
+                              0.305059, -0.830773, 0.465569) * normal;
+    float2 pos = float2(atan(rotated.z, rotated.x) * 0.159155 + 0.5,
+                        acos(clamp(rotated.y, -1.0, 1.0)) * 0.31831);
+    float fresnel = clamp(1.0 - dot(normalize(float3(dir * dist, 1.0)), normal), 0.0, 1.0);
+    float3 lighting = spec * float3(0.2, 0.4, 0.9) +
+                      lightAt(pos) * fresnel * energy * float3(0.5, 0.7, 0.9);
+    // The normal map still carries outgoing ripples at the time seam.
+    // Mask only the button and the outside edge, never the low-energy troughs.
+    float alpha = opacity * smoothstep(inner, inner + 0.04, dist)
+                  * (1.0 - smoothstep(0.94, 1.0, dist));
+    float3 rgb = bg * (1.0 - energy * 0.38) + lighting * 1.2;
+    return half4(clamp(rgb, 0.0, 1.0) * alpha, alpha);
+}

@@ -91,7 +91,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.FullscreenBottomControl
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                DanmakuToggleGlyph(appearance.icons.danmakuOn, appearance.icons.danmakuOff, enabled = playback.danmakuEnabled)
+                DanmakuToggleGlyph(appearance.icons.danmakuOn, appearance.icons.danmakuOff, enabled = playback.danmakuEnabled, checkRes = appearance.icons.danmakuCheck, checkTint = appearance.accentColor)
             }
             if (!portrait) Spacer(Modifier.width(8.dp))
             PlayerIconButton(

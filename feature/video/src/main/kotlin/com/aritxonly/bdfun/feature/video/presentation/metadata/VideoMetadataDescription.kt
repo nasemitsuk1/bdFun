@@ -6,8 +6,6 @@ import com.aritxonly.teakui.theme.LocalTeakContentColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,12 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.VideoDescriptionMention
+import com.aritxonly.bdfun.core.model.video.VideoTag
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -45,37 +42,25 @@ internal fun VideoMetadataIdentifier(
     val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
     val detail = content.detail
     val video = content.video
-    val bvid = detail?.bvid ?: video.bvid
+    val bvid = detail?.bvid?.takeIf { it.isNotBlank() } ?: video.bvid
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 1.dp),
+        modifier = Modifier.fillMaxWidth()
+            .combinedClickable(
+                interactionSource = null,
+                indication = null,
+                onClick = { if (description.expandable) { tapFeedback(); description.toggle() } },
+                onLongClickLabel = "复制 BV 号",
+                onLongClick = if (bvid.isNotBlank()) ({ slots.copyText(bvid) }) else null,
+            )
+            .padding(start = 17.dp, end = 16.dp)
+            .heightIn(min = 28.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 单独的热区在简介动画之外，折叠时也能直接长按复制。
-        Box(
-            modifier = Modifier
-                .combinedClickable(
-                    interactionSource = null,
-                    indication = null,
-                    onClick = {},
-                    onLongClickLabel = "复制 BV 号",
-                    onLongClick = { slots.copyText(bvid) },
-                )
-                .heightIn(min = 28.dp)
-                .padding(end = 8.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Text(text = bvid, color = colors.onBackgroundVariant, fontSize = 12.sp)
-        }
+        Text(text = bvid, color = colors.onBackgroundVariant, fontSize = 12.sp)
         Spacer(Modifier.weight(1f))
         if (description.expandable) {
             Box(
-                modifier = Modifier
-                    .size(width = 34.dp, height = 24.dp)
-                    .clip(Capsule())
-                    .clickable(
-                        interactionSource = null,
-                        indication = null,
-                    ) { tapFeedback(); description.toggle() },
+                modifier = Modifier.size(width = 34.dp, height = 24.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 VideoDescriptionChevron(colors.onBackgroundVariant) { descProgress }
@@ -99,68 +84,41 @@ fun VideoDescriptionChevron(tint: Color, progress: () -> Float) {
 @Composable
 internal fun VideoMetadataDescription(
     descText: String?, description: VideoDescriptionStateHolder, slots: VideoMetadataSlots,
-    tags: List<com.aritxonly.bdfun.core.model.video.VideoTag> = emptyList(),
+    tags: List<VideoTag> = emptyList(),
     mentions: List<VideoDescriptionMention> = emptyList(),
 ) {
     val colors = MiuixTheme.colorScheme
     val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
     var selecting by remember(descText) { mutableStateOf(false) }
-    val tagLabels = tags.map { tag ->
-        when (tag.type) {
-            "bgm" -> "♫ ${tag.name.removePrefix("发现")}"
-            "topic" -> "#${tag.name}"
-            else -> tag.name
-        }
-    }
-    if (tagLabels.isNotEmpty()) {
+    if (tags.isNotEmpty()) {
         // 有标签时必须有展开入口，即使简介本身只有一行、甚至没有简介。
-        androidx.compose.runtime.LaunchedEffect(tagLabels.size) { description.expandable = true }
+        androidx.compose.runtime.LaunchedEffect(tags.size) { description.expandable = true }
     }
     if (selecting && descText != null) {
         Spacer(Modifier.height(2.dp))
         androidx.activity.compose.BackHandler { selecting = false }
-        DescriptionSelectionText(descText, colors.onBackgroundVariant, Modifier.fillMaxWidth().padding(start = 1.dp)) {
-            selecting = false
+        androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
+            DescriptionSelectionText(descText, colors.onBackgroundVariant, Modifier.fillMaxWidth().padding(start = 1.dp)) {
+                selecting = false
+            }
+            if (tags.isNotEmpty()) VideoTagFlow(tags, slots.onSearchTag)
         }
-        if (tagLabels.isNotEmpty()) VideoTagFlow(tagLabels)
         return
     }
-    if (descText != null || tagLabels.isNotEmpty()) {
+    if (descText != null || tags.isNotEmpty()) {
         Spacer(Modifier.height(2.dp))
-        // 抬手时从 Final 阶段读取消费状态，让正文里的链接先处理点击。
-        // Column 而不是 Box：标签必须排在简介正文下面，不能和正文叠在同一层。
         androidx.compose.foundation.layout.Column(
-            Modifier
-                .fillMaxWidth()
-                .pointerInput(descText, description.expandable, tapFeedback) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                            while (true) {
-                                val change = awaitPointerEvent(PointerEventPass.Final).changes
-                                    .firstOrNull { it.id == down.id } ?: break
-                                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
-                                if (!change.pressed) {
-                                    if (!change.isConsumed && !down.isConsumed && description.expandable) {
-                                        tapFeedback()
-                                        description.toggle()
-                                    }
-                                    break
-                                }
-                            }
-                            true
-                        }
-                        if (released == null && descText != null) {
-                            do {
-                                val change = awaitPointerEvent(PointerEventPass.Initial).changes
-                                    .firstOrNull { it.id == down.id } ?: break
-                                change.consume()
-                            } while (change.pressed)
-                            description.expanded = true
-                            selecting = true
-                        }
-                    }
-                },
+            Modifier.fillMaxWidth()
+                .combinedClickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClick = { if (description.expandable) { tapFeedback(); description.toggle() } },
+                    onLongClick = if (descText == null) null else ({
+                        description.expanded = true
+                        selecting = true
+                    }),
+                )
+                .padding(horizontal = 16.dp),
         ) {
             // 标签作为简介的尾部内容传进去，和正文共用同一条高度动画。
             // 收起时一起裁掉，展开时一起长出来，不会再单独 fade/撑开一次。
@@ -172,8 +130,8 @@ internal fun VideoMetadataDescription(
                 modifier = Modifier.fillMaxWidth().padding(start = 1.dp),
                 slots = slots,
                 mentions = mentions,
-                trailing = if (tagLabels.isNotEmpty()) {
-                    { VideoTagFlow(tagLabels) }
+                trailing = if (tags.isNotEmpty()) {
+                    { VideoTagFlow(tags, slots.onSearchTag, description.expanded) }
                 } else null,
             )
         }
@@ -182,19 +140,27 @@ internal fun VideoMetadataDescription(
 
 /** 视频标签：32dp 高灰色胶囊，和简介正文同属一个展开块。 */
 @Composable
-private fun VideoTagFlow(labels: List<String>) {
+private fun VideoTagFlow(tags: List<VideoTag>, onSearch: (String) -> Unit, expanded: Boolean = true) {
     val colors = MiuixTheme.colorScheme
     androidx.compose.foundation.layout.FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
     ) {
-        labels.forEach { label ->
+        tags.forEach { tag ->
+            val keyword = (if (tag.type == "bgm") tag.name.removePrefix("发现") else tag.name).trim()
+            val label = when (tag.type) {
+                "bgm" -> "♫ $keyword"
+                "topic" -> "#$keyword"
+                else -> keyword
+            }
             Box(
                 modifier = Modifier
                     .height(32.dp)
                     .clip(Capsule())
                     .background(colors.surfaceContainerHigh)
+                    // 收起时标签仍参与测量，不能截获下方操作栏的点击。
+                    .then(if (expanded && keyword.isNotEmpty()) Modifier.clickable { onSearch(keyword) } else Modifier)
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {

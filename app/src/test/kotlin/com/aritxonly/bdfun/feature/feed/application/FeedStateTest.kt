@@ -70,6 +70,38 @@ class FeedStateTest {
         catch (failure: Exception) { Outcome.Failure(AppError.Unknown(failure.message.orEmpty())) }
     }
 
+    @Test fun homePrefetchOnlyRequestsOnePageAndNoPortal() = runBlocking {
+        val source = Source().apply { feed = { _, _, _ -> page(offset = "next", more = true) } }
+        val state = FeedStateHolder(source)
+        state.prefetchFirstPage()
+        state.prefetchFirstPage()
+        assertEquals(listOf(Triple("all", "", null)), source.requests)
+        assertEquals(0, source.portalCalls)
+    }
+
+    @Test fun homePrefetchFailureDoesNotLoopAndVisibleRetryWorks() = runBlocking {
+        val source = Source().apply { feed = { _, _, _ -> error("offline") } }
+        val state = FeedStateHolder(source)
+        state.prefetchFirstPage()
+        state.prefetchFirstPage()
+        assertEquals(1, source.requests.size)
+        source.feed = { _, _, _ -> page("ok") }
+        state.ensureLoaded(true)
+        assertEquals(listOf("ok"), state.items.map { it.id })
+    }
+
+    @Test fun visibleLoadTakesOverCancelledPrefetch() = runBlocking {
+        val gate = CompletableDeferred<FeedPage>()
+        val source = Source().apply { feed = { _, _, _ -> if (requests.size == 1) gate.await() else page("visible") } }
+        val state = FeedStateHolder(source)
+        val prefetch = launch(start = CoroutineStart.UNDISPATCHED) { state.prefetchFirstPage() }
+        val visible = launch(start = CoroutineStart.UNDISPATCHED) { state.ensureLoaded(true) }
+        prefetch.cancelAndJoin()
+        visible.join()
+        assertEquals(listOf("visible"), state.items.map { it.id })
+        assertEquals(2, source.requests.size)
+    }
+
     @Test fun composingNeighborTabsKeepsTheOriginalFeedAndScrollState() = runBlocking {
         val source = Source()
         val slots = com.aritxonly.bdfun.di.DynamicFeedSlots(

@@ -15,6 +15,7 @@ data class VideoMetadataState(
     val onlineCount: Long = 0, val onlineText: String = "",
     val subtitles: List<SubtitleTrack> = emptyList(), val selectedSubtitle: SubtitleTrack? = null,
     val subtitleCues: List<SubtitleCue> = emptyList(),
+    val subtitleLoading: Boolean = false, val subtitleError: String? = null,
     val tags: List<VideoTag> = emptyList(),
     val chapterCid: Long = 0, val chapters: List<VideoChapter> = emptyList(),
 )
@@ -24,7 +25,9 @@ class VideoMetadataStateHolder(private val repository: VideoMetadataRepository) 
     val state = mutableState.asStateFlow()
     private var authorRevision = 0L
     private var pageRevision = 0L
+    private var subtitlePage: SubtitlePage? = null
     private var subtitleRevision = 0L
+    private val subtitleCache = mutableMapOf<String, List<SubtitleCue>>()
     private var onlineRevision = 0L
     private var tagsRevision = 0L
 
@@ -52,30 +55,59 @@ class VideoMetadataStateHolder(private val repository: VideoMetadataRepository) 
         if (version == tagsRevision) mutableState.update { it.copy(tags = tags) }
     }
 
-    suspend fun loadSubtitles(aid: Long, cid: Long) = coroutineScope {
+    suspend fun loadSubtitles(detail: VideoDetail, cid: Long) =
+        loadSubtitles(SubtitlePage(detail.aid, cid, detail.bvid, detail.seasonId, detail.epId))
+
+    suspend fun loadSubtitles(page: SubtitlePage) = coroutineScope {
+        val (aid, cid) = page
         val version = ++pageRevision
-        // 旧字幕响应不能在切 P 后恢复旧字幕；列表仍等接口返回后再按旧行为重置。
+        subtitlePage = page
+        // 换分 P 时立即清除旧轨道和内容，避免等待网络时显示上一集字幕。
         subtitleRevision++
-        mutableState.update { it.copy(chapterCid = cid, chapters = emptyList()) }
-        val chapters = async { repository.chapters(aid, cid).valueOr(emptyList()) }
-        val tracks = repository.subtitles(aid, cid).valueOr(emptyList())
-        if (version == pageRevision) {
-            subtitleRevision++
-            mutableState.update { it.copy(subtitles = tracks, selectedSubtitle = null, subtitleCues = emptyList()) }
+        subtitleCache.clear()
+        mutableState.update { it.copy(chapterCid = cid, chapters = emptyList(), subtitles = emptyList(), selectedSubtitle = null, subtitleCues = emptyList(), subtitleLoading = true, subtitleError = null) }
+        try {
+            val chapters = async { repository.chapters(aid, cid).valueOr(emptyList()) }
+            val result = repository.subtitles(page)
+            if (version == pageRevision) {
+                subtitleRevision++
+                mutableState.update { it.copy(subtitles = result.valueOr(emptyList()), selectedSubtitle = null,
+                    subtitleCues = emptyList(), subtitleLoading = false,
+                    subtitleError = if (result is Outcome.Failure) "字幕列表加载失败" else null) }
+            }
+            val loadedChapters = chapters.await()
+            if (version == pageRevision) mutableState.update { it.copy(chapterCid = cid, chapters = loadedChapters) }
+        } finally {
+            if (version == pageRevision) mutableState.update { it.copy(subtitleLoading = false) }
         }
-        val loadedChapters = chapters.await()
-        if (version == pageRevision) mutableState.update { it.copy(chapterCid = cid, chapters = loadedChapters) }
+    }
+
+    suspend fun retrySubtitles() {
+        subtitlePage?.let { loadSubtitles(it) }
     }
 
     suspend fun selectSubtitle(track: SubtitleTrack?) {
         val version = ++subtitleRevision
-        mutableState.update { it.copy(selectedSubtitle = track) }
-        if (track == null) {
-            mutableState.update { it.copy(subtitleCues = emptyList()) }
-            return
+        mutableState.update { it.copy(selectedSubtitle = track, subtitleCues = emptyList(),
+            subtitleLoading = track != null, subtitleError = null) }
+        if (track == null) return
+        try {
+            val cached = subtitleCache[track.url]
+            val result = if (cached != null) Outcome.Success(cached) else repository.subtitleCues(track.url)
+            if (version != subtitleRevision) return
+            when (result) {
+                is Outcome.Success -> {
+                    subtitleCache[track.url] = result.value
+                    mutableState.update { it.copy(subtitleCues = result.value, subtitleLoading = false) }
+                }
+                is Outcome.Failure -> mutableState.update { it.copy(selectedSubtitle = null,
+                    subtitleLoading = false, subtitleError = "字幕加载失败，请重试") }
+            }
+        } finally {
+            if (version == subtitleRevision && mutableState.value.subtitleLoading) {
+                mutableState.update { it.copy(selectedSubtitle = null, subtitleLoading = false) }
+            }
         }
-        val cues = repository.subtitleCues(track.url).valueOr(emptyList())
-        if (version == subtitleRevision) mutableState.update { it.copy(subtitleCues = cues) }
     }
 
     suspend fun reportDanmaku(report: DanmakuReport): Outcome<Unit> =

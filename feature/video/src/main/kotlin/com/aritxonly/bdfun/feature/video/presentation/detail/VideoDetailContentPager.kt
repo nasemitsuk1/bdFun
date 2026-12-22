@@ -103,6 +103,7 @@ private fun VideoScreenComments(
     if (d != null) {
         slots.comments(VideoCommentPane(
             detail = d, root = initialCommentRoot, target = initialCommentTarget,
+            playerFullyExpanded = com.aritxonly.bdfun.core.domain.canRefreshVideoComments(splitPanes, inlineLayout.collapseState.offsetPx, inlineLayout.playerBlockHeight.value, inlineLayout.expandedPlayerHeight.value),
             // 竖屏：评论列表自己会补一次状态栏，这里按「tab 行底边 + 12dp」反算，
             // 不再用固定 24+36：既贴合 tab，也不会在高状态栏机型上离得太远。
             // 横屏分栏：tab 行在详情栏顶部自带状态栏，只需要 52dp 行高。

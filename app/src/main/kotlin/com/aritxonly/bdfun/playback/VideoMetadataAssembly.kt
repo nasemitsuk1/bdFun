@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
+import com.aritxonly.bdfun.PortraitSearchActivity
 import com.aritxonly.bdfun.BrandPink
 import com.aritxonly.bdfun.navigateToVideoByBvid
 import com.aritxonly.bdfun.navigateToSpace
@@ -45,6 +46,10 @@ internal fun rememberVideoMetadataAssembly(): VideoMetadataAssembly {
                         onOpenUser = { navigateToSpace(linkContext, it) },
                         onOpen = { openInAppWebPage(linkContext, it) })
                 }
+            },
+            onSearchTag = { keyword ->
+                context.startActivity(android.content.Intent(context, PortraitSearchActivity::class.java)
+                    .putExtra(PortraitSearchActivity.EXTRA_TAG_QUERY, keyword))
             },
             copyText = { text ->
                 context.copyToClipboard("BV 号", text)

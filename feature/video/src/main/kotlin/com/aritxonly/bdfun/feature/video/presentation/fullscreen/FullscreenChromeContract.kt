@@ -10,6 +10,7 @@ data class FullscreenIconAssets(
     val likeOutline: Int,
     val likeFilled: Int,
     val share: Int,
+    val danmakuCheck: Int,
 )
 data class FullscreenAppearance(
     val accentColor: Color, val icons: FullscreenIconAssets,

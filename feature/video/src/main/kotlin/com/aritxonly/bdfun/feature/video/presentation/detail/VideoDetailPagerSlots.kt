@@ -23,4 +23,5 @@ data class VideoCommentPane(
     val threadPaneWidth: Dp?, val fullscreen: Boolean,
     /** 竖屏主评论区：标题上下留白收紧；横屏分栏（threadPaneWidth != null）保持原样。 */
     val compactHeaderSpacing: Boolean = false,
+    val playerFullyExpanded: Boolean = true,
 )

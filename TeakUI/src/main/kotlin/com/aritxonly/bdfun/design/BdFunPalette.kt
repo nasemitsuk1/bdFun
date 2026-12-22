@@ -91,6 +91,8 @@ fun appMaterialColors(dark: Boolean, brand: Color, brandDeep: Color): androidx.c
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = colors.primary,
+        error = colors.primary,
+        onError = colors.onPrimary,
         background = colors.background,
         onBackground = colors.onBackground,
         surface = colors.surface,

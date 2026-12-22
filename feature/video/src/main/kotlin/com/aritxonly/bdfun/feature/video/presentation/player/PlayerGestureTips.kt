@@ -25,6 +25,7 @@ import com.kyant.shapes.Capsule
 internal fun GestureIconTip(
     brightness: Boolean,
     value: Float,
+    accentColor: Color,
     modifier: Modifier = Modifier,
 ) {
 
@@ -49,7 +50,7 @@ internal fun GestureIconTip(
                     .fillMaxWidth(value.coerceIn(0f, 1f))
                     .height(4.dp)
                     .clip(Capsule())
-                    .background(Color(0xFFFB7299)),
+                    .background(accentColor),
             )
         }
     }

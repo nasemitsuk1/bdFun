@@ -28,7 +28,7 @@ data class VideoMetadataContent(
 class VideoMetadataActions(
     val toggleFollow: () -> Unit, val toggleLike: () -> Unit, val toggleDislike: () -> Unit,
     val giveCoin: () -> Unit, val toggleFavorite: () -> Unit, val shareVideo: () -> Unit,
-    val tripleAction: () -> Unit, val onOpenSpace: () -> Unit,
+    val tripleAction: (onResult: (Boolean) -> Unit) -> Unit, val onOpenSpace: () -> Unit,
 )
 class VideoDescriptionStateHolder {
     var expanded by mutableStateOf(false)
@@ -81,13 +81,15 @@ fun VideoMetadataSection(
         modifier = Modifier
             // 元信息文字密集，滚动到标签栏玻璃下面时复用整块合成结果。
             .reuseMediaCardLayer(maxPixels = 1_500_000f)
-            .padding(start = 16.dp, end = 16.dp, top = 9.dp, bottom = 6.dp),
+            .padding(vertical = 10.dp),
     ) {
-        VideoMetadataAuthor(content, interaction, actions, appearance, slots)
-        Spacer(Modifier.height(10.dp))
-        VideoMetadataTitle(content)
-        Spacer(Modifier.height(4.dp))
-        VideoMetadataStatistics(content, slots)
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            VideoMetadataAuthor(content, interaction, actions, appearance, slots)
+            Spacer(Modifier.height(10.dp))
+            VideoMetadataTitle(content)
+            Spacer(Modifier.height(4.dp))
+            VideoMetadataStatistics(content, slots)
+        }
         val descText = content.detail?.desc?.takeIf { it.isNotBlank() }
         val descProgress = rememberManualProgress(
             if (description.expanded) 1f else 0f,
@@ -97,6 +99,8 @@ fun VideoMetadataSection(
         VideoMetadataIdentifier(content, description, descProgress, slots)
         VideoMetadataDescription(descText, description, slots, content.tags, content.detail?.descriptionMentions.orEmpty())
         Spacer(Modifier.height(8.dp))
-        VideoMetadataInteractions(interaction, actions, appearance, slots)
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            VideoMetadataInteractions(interaction, actions, appearance, slots)
+        }
     }
 }

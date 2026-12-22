@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.data.CommentItem
@@ -57,6 +58,7 @@ internal data class CommentListViewLayout(
     /** 沉浸页：状态栏高度并入列表 contentPadding，内容可以滚到状态栏下面。 */
     val immersiveStatusBar: Boolean = false,
     val showCommentCount: Boolean = true,
+    val refreshIndicatorTop: Dp? = null,
 )
 internal class CommentListViewActions(
     val onSort: () -> Unit, val onLike: (CommentItem) -> Unit, val onDislike: (CommentItem) -> Unit,
@@ -84,6 +86,11 @@ internal fun CommentListView(
     val title = layout.title
     val topInset = layout.topInset
     val immersive = layout.immersiveStatusBar
+    val listContent = androidx.compose.runtime.remember {
+        androidx.compose.runtime.movableContentOf<CommentListViewState, CommentListViewLayout, CommentListViewActions, androidx.compose.foundation.lazy.LazyListState> { s, l, a, list ->
+            CommentListBody(s, l, a, list)
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -97,12 +104,12 @@ internal fun CommentListView(
                     isRefreshing = actions.refreshing,
                     onRefresh = actions.onRefresh,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = topInset),
+                    contentPadding = PaddingValues(top = layout.refreshIndicatorTop ?: topInset),
                 ) {
-                    CommentListBody(state, layout, actions, listState)
+                    listContent(state, layout, actions, listState)
                 }
             } else {
-                CommentListBody(state, layout, actions, listState)
+                listContent(state, layout, actions, listState)
             }
         }
     }

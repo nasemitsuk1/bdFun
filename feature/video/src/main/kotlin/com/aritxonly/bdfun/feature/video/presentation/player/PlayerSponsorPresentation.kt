@@ -13,6 +13,7 @@ import com.aritxonly.bdfun.feature.video.application.PlaybackTrackingStateHolder
 
 /** [prompt] 用于右下角提示条，[autoSkip] 用于进入片段后直接跳转；两者互斥。 */
 data class PlayerSponsorPresentation(
+    val segments: List<SponsorSegment>,
     val prompt: SponsorSegment?,
     val autoSkip: SponsorSegment?,
     val dismiss: (SponsorSegment) -> Unit,
@@ -36,6 +37,7 @@ fun rememberPlayerSponsor(
     val positionMs by observed.positionMs
     val active = tracking.activeSegment(state, bvid, cid, positionMs, dismissed).takeIf { enabled }
     return PlayerSponsorPresentation(
+        segments = if (enabled && state.bvid == bvid && state.cid == cid) state.segments else emptyList(),
         prompt = active.takeIf { action == SponsorSkipAction.Prompt },
         autoSkip = active.takeIf { action == SponsorSkipAction.Auto },
         dismiss = ui::dismiss,

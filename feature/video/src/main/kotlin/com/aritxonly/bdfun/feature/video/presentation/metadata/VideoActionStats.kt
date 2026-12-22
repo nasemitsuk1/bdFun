@@ -22,14 +22,14 @@ internal fun ActionStat(
     label: String,
     value: Long,
     kind: ActionKind,
-    icon: Painter, accentColor: Color, activity: android.app.Activity?,
+    icon: Painter, accentColor: Color, waveAnchor: WaveAnchor? = null,
+    state: VideoActionPressStateHolder = remember { VideoActionPressStateHolder() },
     active: Boolean = false,
     onClick: () -> Unit,
-    onLongPress: (() -> Unit)? = null,
+    onLongPress: TriplePressAction? = null,
 ) {
     val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
     val colors = MiuixTheme.colorScheme
-    val state = remember { VideoActionPressStateHolder() }
     VideoActionPressDecay(state, kind)
     val colorTarget = if (active || state.isPressing || state.press > 0.01f) accentColor else colors.onBackgroundVariant
     val animatedTint by androidx.compose.animation.animateColorAsState(
@@ -42,7 +42,8 @@ internal fun ActionStat(
     )
     VideoActionLongPress(state, onLongPress)
     VideoActionVisual(
-        modifier, label, value, icon, { tapFeedback(); onClick() }, onLongPress != null, state, animatedTint, activity,
+        modifier, label, value, icon, { tapFeedback(); onClick() }, state, animatedTint, waveAnchor,
+        tripleEnabled = onLongPress != null,
         iconSize = if (kind == ActionKind.Share) 28.dp else 27.dp,
     )
 }

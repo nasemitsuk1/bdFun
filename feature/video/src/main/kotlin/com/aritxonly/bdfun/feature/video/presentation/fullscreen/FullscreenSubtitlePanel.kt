@@ -54,7 +54,11 @@ internal fun SubtitlesPanel(
             Spacer(Modifier.weight(1f))
             if (info.selectedSubtitle == null) CheckGlyph(accentColor)
         }
-        if (info.subtitles.isEmpty()) {
+        val error = info.subtitleError
+        if (!info.subtitleLoading && error != null) {
+            SubtitleErrorHint(error, retryable = info.subtitles.isEmpty(), onRetry = actions.onRetrySubtitles)
+        }
+        if (info.subtitles.isEmpty() && !info.subtitleLoading && info.subtitleError == null) {
             Text(
                 text = "该视频暂无字幕",
                 color = Color.White.copy(alpha = 0.5f),
@@ -74,7 +78,6 @@ internal fun SubtitlesPanel(
                             )
                             .clickable(interactionSource = null, indication = null) {
                                 actions.onSubtitleSelected(track)
-                                onClose()
                             }
                             .padding(horizontal = 12.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -95,6 +98,17 @@ internal fun SubtitlesPanel(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SubtitleErrorHint(error: String, retryable: Boolean, onRetry: () -> Unit) {
+    Text(error, color = Color.White.copy(alpha = 0.6f),
+        fontSize = 13.sp, modifier = Modifier
+            .then(if (retryable) Modifier.clickable { onRetry() } else Modifier)
+            .padding(vertical = 12.dp))
+    if (retryable) {
+        Text("点击上方文字重试", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
     }
 }
 

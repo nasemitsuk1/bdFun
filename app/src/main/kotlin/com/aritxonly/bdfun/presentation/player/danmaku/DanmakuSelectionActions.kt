@@ -22,7 +22,7 @@ internal fun DanmakuSelectionActions(playback: PlaybackController, cid: Long) {
     val context = LocalContext.current
     var confirmation by remember(cid) { mutableStateOf<Pair<DanmakuItem, DanmakuMenuAction>?>(null) }
     var followText by remember(cid) { mutableStateOf<String?>(null) }
-    LaunchedEffect(controller) { controller.loadRules() }
+    LaunchedEffect(controller) { syncDanmakuWords(controller) }
     fun choose(item: DanmakuItem, action: DanmakuMenuAction) {
         when (action) {
             // 跳转类操作也顺带起播：暂停/播完时只挪进度条等于没反应。

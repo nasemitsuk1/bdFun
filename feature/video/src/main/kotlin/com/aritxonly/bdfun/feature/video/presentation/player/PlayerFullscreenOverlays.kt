@@ -56,6 +56,9 @@ internal fun PlayerFullscreenOverlay(
     ui: VideoPlayerUiStateHolder,
     fsActions: FullscreenActions,
     playing: Boolean, positionMs: Long, durationMs: Long, bufferedMs: Long, ports: PlayerRenderPorts,
+    chromeVisible: Boolean = rememberFullscreenChromeVisible(
+        presentation.fullscreen, ui.controlsVisible.value, LocalPortraitMode.current?.active == true, ui.fsAudioOnly.value,
+    ),
 ) {
     val PlayerUiState = ports.page
     val fullscreen = presentation.fullscreen
@@ -83,7 +86,6 @@ internal fun PlayerFullscreenOverlay(
             mode.bufferReady = bufferedMs - positionMs >= 2200L || (durationMs > 0 && bufferedMs >= durationMs - 250L)
         }
     }
-    val chromeVisible = rememberFullscreenChromeVisible(fullscreen, controlsVisible, story, fsAudioOnly)
     val controlsAlpha = if (chromeVisible && !pictureInPicture) 1f else 0f
     if (fullscreen && !pictureInPicture) {
         val chrome = ports.fullscreenVisuals()
@@ -163,6 +165,7 @@ internal fun PlayerFullscreenOverlay(
             }
         }
         FullscreenPlayerChrome(
+            visibility = FullscreenChromeVisibility(scrubOnly = fsScrubbing, headerVisible = chromeVisible && !fsInputOpen),
             info = fullscreenInfo,
             playback = fullscreenPlaybackProjection(media, ui, playing, positionMs, durationMs, bufferedMs, chrome, qualities, story),
             actions = fsActions,
@@ -177,7 +180,6 @@ internal fun PlayerFullscreenOverlay(
                     val remaining = recommendationChromeOpacity(ui.recommendationDrawer.fraction)
                     alpha = if (fsInputOpen) 0f else controlsAlpha * remaining
                 },
-            scrubOnly = fsScrubbing,
             scrub = FullscreenScrubActions(
             onScrubStart = { fsScrubbing = true },
             onScrubEnd = {
@@ -201,7 +203,7 @@ internal fun PlayerFullscreenOverlay(
 }
 
 @Composable
-private fun rememberFullscreenChromeVisible(
+internal fun rememberFullscreenChromeVisible(
     fullscreen: Boolean, controlsVisible: Boolean, story: Boolean, fsAudioOnly: Boolean,
 ): Boolean {
     // 进入全屏首帧 inline 的 controlsVisible 可能还是 true；等它被重置后再允许
@@ -289,7 +291,7 @@ private fun fullscreenPlaybackProjection(
 }
 
 @Composable
-internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen: Boolean, page: PlayerPageHost) {
+internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen: Boolean, page: PlayerPageHost, chromeVisible: Boolean) {
     val PlayerUiState = page
     var fsLocked by ui.fsLocked
     var fsLockHint by ui.fsLockHint
@@ -312,7 +314,7 @@ internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen
         )
     }
     if (fullscreen && ((fsLocked && fsLockHint) ||
-            (!fsLocked && controlsVisible && fsPanel == FullscreenPanel.None && !ui.fsPanelTransitionVisible.value && !fsInputOpen))
+            (!fsLocked && chromeVisible && fsPanel == FullscreenPanel.None && !ui.fsPanelTransitionVisible.value && !fsInputOpen))
     ) {
         Box(
             modifier = Modifier
@@ -396,23 +398,33 @@ internal fun BoxScope.PlayerScrubOverlay(
 @Composable
 internal fun PlayerSubtitleLayer(
     fullscreenInfo: FullscreenPlayerInfo, fullscreen: Boolean,
-    ui: VideoPlayerUiStateHolder, positionMs: Long,
+    ui: VideoPlayerUiStateHolder, playback: com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform,
+    playing: Boolean, positionMs: Long,
 ) {
     val fsAudioOnly by ui.fsAudioOnly
     val fsSubtitlesOn by ui.fsSubtitlesOn
     val fsPanel by ui.fsPanel
     val controlsVisible by ui.controlsVisible
-    // 字幕层：控件自动隐藏后仍然保留当前句
-    if (!fsAudioOnly && fsSubtitlesOn && fsPanel == FullscreenPanel.None &&
-        !fullscreenInfo.subtitleCues.isEmpty()
-    ) {
+    val visible = !fsAudioOnly && fsSubtitlesOn && fsPanel == FullscreenPanel.None &&
+        fullscreenInfo.subtitleCues.isNotEmpty()
+    val subtitleClock = androidx.compose.runtime.remember(playback) { androidx.compose.runtime.mutableLongStateOf(positionMs) }
+    androidx.compose.runtime.LaunchedEffect(playback, playing, visible, fullscreenInfo.subtitleCues) {
+        if (playing && visible) {
+            while (true) {
+                subtitleClock.longValue = playback.currentPositionMs()
+                kotlinx.coroutines.delay(100L)
+            }
+        }
+    }
+    if (visible) {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.BottomCenter,
         ) {
             SubtitleOverlay(
+                fullscreen = fullscreen,
                 cues = fullscreenInfo.subtitleCues,
-                positionMs = positionMs,
+                positionMs = if (playing) subtitleClock.longValue else positionMs,
                 // 控件打开时字幕抬到进度条上方，控件收起时贴到底部。
                 bottomPadding = if (controlsVisible) {
                     if (fullscreen) 116.dp else 52.dp

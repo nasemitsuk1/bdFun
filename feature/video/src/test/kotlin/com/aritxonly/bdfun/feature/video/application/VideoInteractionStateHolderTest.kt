@@ -8,6 +8,7 @@ import com.aritxonly.bdfun.core.model.video.VideoDetailCounts
 
 import com.aritxonly.bdfun.core.common.*
 import com.aritxonly.bdfun.core.domain.VideoActionsRepository
+import com.aritxonly.bdfun.core.domain.VideoFolders
 import com.aritxonly.bdfun.core.model.library.FavoriteFolder
 import com.aritxonly.bdfun.core.model.video.VideoDetail
 import kotlinx.coroutines.*
@@ -58,6 +59,11 @@ class VideoInteractionStateHolderTest {
     }
 
     private class Fake : VideoActionsRepository {
+        var relationAction: suspend () -> Outcome<com.aritxonly.bdfun.core.domain.VideoActionRelation> = { Outcome.Failure(AppError.Network("offline")) }
+        override suspend fun videoRelation(aid: Long, bvid: String) = relationAction()
+        var tripleCalls = 0
+        var tripleResult: Outcome<com.aritxonly.bdfun.core.domain.TripleResult> = Outcome.Success(com.aritxonly.bdfun.core.domain.TripleResult(true, false, true, 0))
+        override suspend fun triple(aid: Long): Outcome<com.aritxonly.bdfun.core.domain.TripleResult> { tripleCalls++; return tripleResult }
         var seasonValue = false
         var seasonFail = false
         override suspend fun seasonFavorite(bvid: String): Outcome<Boolean> = Outcome.Success(seasonValue)
@@ -68,7 +74,7 @@ class VideoInteractionStateHolderTest {
         }
         var likeAction: suspend () -> Outcome<Unit> = { Outcome.Success(Unit) }
         var favoriteAction: suspend () -> Outcome<Boolean> = { Outcome.Success(true) }
-        var foldersAction: suspend () -> Outcome<List<FavoriteFolder>> = { Outcome.Success(listOf(FavoriteFolder(1, "默认", 0, ""))) }
+        var foldersAction: suspend () -> Outcome<VideoFolders> = { Outcome.Success(VideoFolders(listOf(FavoriteFolder(1, "默认", 0, "")), setOf(1L))) }
         var coinResult: Outcome<Unit> = Outcome.Success(Unit)
         var calls = 0
         var removals = mutableListOf<Long>()
@@ -77,8 +83,7 @@ class VideoInteractionStateHolderTest {
         override suspend fun coin(aid: Long, count: Int, alsoLike: Boolean) = coinResult
         override suspend fun follow(mid: Long, enabled: Boolean) = likeAction()
         override suspend fun watchLater(aid: Long): Outcome<Boolean> = Outcome.Success(false)
-        override suspend fun folders() = foldersAction()
-        override suspend fun folderIds(aid: Long): Outcome<Set<Long>> = Outcome.Success(setOf(1))
+        override suspend fun videoFolders(aid: Long) = foldersAction()
         override suspend fun setFavorite(aid: Long, folderId: Long, enabled: Boolean): Outcome<Boolean> {
             removals += folderId
             return favoriteAction()
@@ -170,6 +175,36 @@ class VideoInteractionStateHolderTest {
         assertFalse(holder.state.value.busy)
     }
 
+    @Test fun partialRemovalKeepsFailedFoldersUntilRetry() = runBlocking {
+        val fake = Fake().apply {
+            foldersAction = { Outcome.Success(VideoFolders(emptyList(), linkedSetOf(1L, 2L))) }
+            favoriteAction = { Outcome.Success(removals.last() == 1L) }
+        }
+        val holder = holder(fake)
+        holder.tripleAction()
+        val count = holder.state.value.favoriteCount
+        assertEquals("部分收藏夹取消失败", holder.removeFavorites())
+        assertEquals(setOf(2L), holder.state.value.folderIds)
+        assertTrue(holder.state.value.favorited)
+        assertEquals(count, holder.state.value.favoriteCount)
+        fake.favoriteAction = { Outcome.Success(true) }
+        assertEquals("已取消收藏", holder.removeFavorites())
+        assertEquals(listOf(1L, 2L, 2L), fake.removals)
+        assertFalse(holder.state.value.favorited)
+        assertEquals(count - 1, holder.state.value.favoriteCount)
+    }
+
+    @Test fun failedFolderLookupDoesNotEraseFavoriteOrWrite() = runBlocking {
+        val fake = Fake().apply { foldersAction = { Outcome.Failure(AppError.Network("offline")) } }
+        val holder = holder(fake)
+        holder.tripleAction()
+        holder.loadFavorites()
+        assertFalse(holder.state.value.favoritesLoaded)
+        assertNotNull(holder.removeFavorites())
+        assertTrue(holder.state.value.favorited)
+        assertTrue(fake.removals.isEmpty())
+    }
+
     @Test fun cancelledFolderPrefetchCanRetry() = runBlocking {
         val fake = Fake().apply { foldersAction = { awaitCancellation() } }
         val holder = holder(fake)
@@ -177,7 +212,7 @@ class VideoInteractionStateHolderTest {
         job.cancelAndJoin()
         assertFalse(holder.state.value.favoritesLoading)
         assertFalse(holder.state.value.favoritesLoaded)
-        fake.foldersAction = { Outcome.Success(emptyList()) }
+        fake.foldersAction = { Outcome.Success(VideoFolders(emptyList(), emptySet())) }
         holder.loadFavorites()
         assertTrue(holder.state.value.favoritesLoaded)
     }
@@ -186,11 +221,49 @@ class VideoInteractionStateHolderTest {
         val fake = Fake().apply { coinResult = Outcome.Failure(AppError.Network("offline")) }
         val holder = holder(fake)
         assertEquals("一键三连部分失败", holder.tripleAction())
+        assertEquals(1, fake.tripleCalls)
+        assertEquals(0, fake.calls)
+        assertTrue(fake.removals.isEmpty())
         assertTrue(holder.state.value.liked)
         assertFalse(holder.state.value.coined)
         assertTrue(holder.state.value.favorited)
         assertEquals(11L, holder.state.value.likeCount)
         assertEquals(3L, holder.state.value.coinCount)
+    }
+
+    @Test fun tripleFailureLeavesInteractionUntouched() = runBlocking {
+        val fake = Fake().apply { tripleResult = Outcome.Failure(AppError.Network("offline")) }
+        val holder = holder(fake)
+        val before = holder.state.value
+        assertTrue(holder.tripleAction()!!.contains("失败"))
+        assertEquals(before.liked, holder.state.value.liked)
+        assertEquals(before.coined, holder.state.value.coined)
+        assertEquals(before.favorited, holder.state.value.favorited)
+        assertEquals(1, fake.tripleCalls)
+        assertEquals(0, fake.calls)
+    }
+
+    @Test fun delayedRelationCannotOverwriteNewLike() = runBlocking {
+        val pending = CompletableDeferred<Outcome<com.aritxonly.bdfun.core.domain.VideoActionRelation>>()
+        val fake = Fake().apply { relationAction = { pending.await() } }
+        val holder = holder(fake)
+        val read = launch(start = CoroutineStart.UNDISPATCHED) { holder.loadVideoRelation() }
+        holder.toggleLike()
+        pending.complete(Outcome.Success(com.aritxonly.bdfun.core.domain.VideoActionRelation(false, false, false, false)))
+        read.join()
+        assertTrue(holder.state.value.liked)
+    }
+
+    @Test fun tripleInvalidatesPrefetchedFavoriteFolders() = runBlocking {
+        val fake = Fake()
+        val holder = holder(fake)
+        holder.loadFavorites()
+        assertEquals(setOf(1L), holder.state.value.folderIds)
+        holder.tripleAction()
+        assertFalse(holder.state.value.favoritesLoaded)
+        assertTrue(holder.state.value.folderIds.isEmpty())
+        holder.loadFavorites()
+        assertEquals(setOf(1L), holder.state.value.folderIds)
     }
 
     @Test fun declinedWatchLaterDoesNotReportSuccess() = runBlocking {

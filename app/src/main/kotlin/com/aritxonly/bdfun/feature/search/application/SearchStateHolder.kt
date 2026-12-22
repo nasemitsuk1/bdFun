@@ -143,7 +143,7 @@ internal class SearchStateHolder(
                     is Outcome.Success -> {
                         lastRequest = request
                         current.copy(results = result.value, loadedOnce = true, loading = false,
-                            videoPaging = SearchUserPagingState(end = result.value.size < SEARCH_PAGE_SIZE))
+                            videoPaging = SearchUserPagingState(end = result.value.isEmpty()))
                     }
                     is Outcome.Failure -> current.copy(error = when (val error = result.error) {
                         is AppError.Unknown -> error.message
@@ -178,7 +178,7 @@ internal class SearchStateHolder(
                     usersPage = 1
                     mutable.update { it.copy(
                         users = result.value,
-                        userPaging = SearchUserPagingState(end = result.value.size < SEARCH_PAGE_SIZE),
+                        userPaging = SearchUserPagingState(end = result.value.isEmpty()),
                     ) }
                 }
                 is Outcome.Failure -> Unit
@@ -200,9 +200,11 @@ internal class SearchStateHolder(
                 is Outcome.Success -> {
                     lastRequest = next
                     mutable.update {
+                        val known = it.results.mapTo(HashSet()) { video -> video.bvid }
+                        val added = result.value.filter { video -> known.add(video.bvid) }
                         it.copy(
-                            results = it.results + result.value,
-                            videoPaging = SearchUserPagingState(end = result.value.size < SEARCH_PAGE_SIZE),
+                            results = it.results + added,
+                            videoPaging = SearchUserPagingState(end = added.isEmpty()),
                         )
                     }
                 }
@@ -227,9 +229,10 @@ internal class SearchStateHolder(
                     usersPage = next
                     mutable.update { current ->
                         val known = current.users.mapTo(HashSet()) { it.mid }
+                        val added = result.value.filter { known.add(it.mid) }
                         current.copy(
-                            users = current.users + result.value.filter { known.add(it.mid) },
-                            userPaging = SearchUserPagingState(end = result.value.size < SEARCH_PAGE_SIZE),
+                            users = current.users + added,
+                            userPaging = SearchUserPagingState(end = added.isEmpty()),
                         )
                     }
                 }

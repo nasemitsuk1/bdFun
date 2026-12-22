@@ -88,6 +88,8 @@ internal class AppContainer(
     internal val portraitPreloader = PortraitPreloader(context?.applicationContext, api, automaticVideoQuality)
     val videoRepository: VideoRepository = portraitPreloader.repository()
     val videoMetadataRepository: VideoMetadataRepository = com.aritxonly.bdfun.infra.bili.BiliVideoMetadataRepository(api)
+    private val liveDanmakuCache = LiveDanmakuRulesCache(videoMetadataRepository)
+    fun liveDanmakuRules() = liveDanmakuCache.current(sessionController.identity)
     val videoActionsRepository: VideoActionsRepository = com.aritxonly.bdfun.infra.bili.BiliVideoActionsRepository(api)
     val videoPlaybackRepository: VideoPlaybackRepository = com.aritxonly.bdfun.infra.bili.BiliVideoPlaybackRepository(
         portraitPreloader::play,
@@ -395,5 +397,4 @@ internal class AppContainer(
             if (BuildConfig.DEBUG) FreezeWatchdog.start(app)
         }
     }
-
 }

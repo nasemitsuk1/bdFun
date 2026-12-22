@@ -28,7 +28,7 @@ class PortraitPreparedVideo(val item: VideoItem, factory: VideoStateFactory) {
                     val token = interaction.relationToken()
                     launch { metadata.loadOnline(d.aid, part) }
                     launch { metadata.loadTags(d.bvid) }
-                    launch { metadata.loadSubtitles(d.aid, part) }
+                    launch { metadata.loadSubtitles(d, part) }
                     if (d.ownerMid > 0) launch {
                         metadata.loadAuthor(d.ownerMid, loggedIn, d.isFollowed) {
                             interaction.restoreFollowed(it, token)

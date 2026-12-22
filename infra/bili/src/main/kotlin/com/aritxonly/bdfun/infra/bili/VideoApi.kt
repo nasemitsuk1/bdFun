@@ -83,6 +83,14 @@ internal suspend fun BiliApiContext.viewByAid(aid: Long): VideoDetail = withCont
     parseVideoDetail(data)
 }
 
+internal suspend fun BiliApiContext.videoActionRelation(aid: Long, bvid: String): com.aritxonly.bdfun.core.domain.VideoActionRelation = withContext(Dispatchers.IO) {
+    val token = csrf
+    require(token.isNotBlank()) { "请先登录" }
+    val data = dataRequest("/x/web-interface/archive/relation", mapOf("aid" to aid.toString(), "bvid" to bvid))
+    check(csrf == token) { "账号已切换" }
+    parseVideoActionRelation(data)
+}
+
 internal suspend fun BiliApiContext.playInfo(
     detail: VideoDetail,
     preferredQuality: Int,

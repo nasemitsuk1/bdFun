@@ -15,6 +15,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.platform.LocalContext
+import com.aritxonly.bdfun.core.domain.DanmakuRuleKind
+import com.aritxonly.bdfun.feature.video.application.DanmakuModerationStateHolder
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import com.aritxonly.bdfun.AppGraph
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,15 +55,7 @@ internal fun DanmakuPanelTools(runtime: DanmakuPanelRuntime) {
             onInteract = onInteract,
         ) { settings.danmakuKeywordFilter = it }
 
-        DmActionRow(
-            title = "添加屏蔽词",
-            onClick = {
-                onInteract()
-                runtime.controller.toggleKeywords()
-            },
-            trailing = if (settings.danmakuKeywords.isEmpty()) "" else "${settings.danmakuKeywords.size} 个",
-        )
-        if (runtime.ui.showKeywords) DanmakuKeywordEditor(runtime)
+        DanmakuKeywordManager(runtime)
 
         if (!runtime.liveMode) {
             DmActionRow(
@@ -63,9 +71,83 @@ internal fun DanmakuPanelTools(runtime: DanmakuPanelRuntime) {
     }
 }
 
+private val keywordSync = Mutex()
+
+// 本地集合保留未上传的词。上传确认后由账号规则接管，避免官网删词后又被自动加回。
+internal suspend fun syncDanmakuWords(controller: DanmakuModerationStateHolder): Boolean = keywordSync.withLock {
+    val identity = AppGraph.session.identity
+    val settings = AppGraph.settings
+    controller.syncKeywords(settings.danmakuKeywords, { AppGraph.session.identity == identity && AppGraph.api.csrf.isNotBlank() }) { confirmed ->
+        if (confirmed.isNotEmpty()) settings.danmakuKeywords = settings.danmakuKeywords - confirmed
+    }
+}
+
 @Composable
-internal fun DanmakuKeywordEditor(runtime: DanmakuPanelRuntime) {
+private fun DanmakuKeywordManager(runtime: DanmakuPanelRuntime) {
     val settings = runtime.settings
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val controller = if (runtime.liveMode) {
+        remember(AppGraph.session.identity) { AppGraph.liveDanmakuRules() }
+    } else LocalVideoPageState.current.danmakuModeration
+    val rules = controller?.state?.collectAsState()?.value?.rules.orEmpty()
+    val cloud = remember(rules) { rules.filter { it.kind == DanmakuRuleKind.Keyword }.associateBy { it.value } }
+    val local = settings.danmakuKeywords
+    val words = remember(local, cloud) { (local + cloud.keys).sorted() }
+    var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var confirming by remember { mutableStateOf<String?>(null) }
+    var additions by remember { mutableStateOf(0) }
+    LaunchedEffect(controller, runtime.ui.showKeywords, additions) {
+        if (controller != null && runtime.ui.showKeywords && AppGraph.api.csrf.isNotBlank()) {
+            busy = true
+            try { failed = !syncDanmakuWords(controller) } finally { busy = false }
+        }
+    }
+    DmActionRow(
+        title = "屏蔽词管理",
+        trailing = if (busy) "同步中…" else "${words.size} 个",
+        onClick = { runtime.onInteract(); runtime.controller.toggleKeywords() },
+    )
+    if (!runtime.ui.showKeywords) return
+    DanmakuKeywordEditor(runtime, !busy) { additions++ }
+    val hint = when {
+        AppGraph.api.csrf.isBlank() -> "未登录，新增词保存在本机"
+        failed -> "同步未完成，稍后自动重试"
+        else -> "自动同步至 B 站，移除后两端都将生效"
+    }
+    Text(hint, color = LocalDanmakuPanelPalette.current.muted, fontSize = 11.sp)
+    LazyColumn(Modifier.fillMaxWidth().height(minOf(200, words.size * 40).dp)) {
+        items(words, key = { it }) { word ->
+            Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(word, color = DmText, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f))
+                if (confirming == word) {
+                    Text("取消", color = DmText, modifier = Modifier.clickable { confirming = null }.padding(8.dp))
+                }
+                Text(if (confirming == word) "确认移除" else "移除", color = DmPink, fontSize = 12.sp,
+                    modifier = Modifier.clickable(enabled = !busy) {
+                        runtime.onInteract()
+                        if (confirming != word) confirming = word else {
+                            confirming = null
+                            busy = true
+                            scope.launch {
+                                try {
+                                    val rule = cloud[word]
+                                    if (rule == null || controller?.deleteRule(rule.id) == true) {
+                                        settings.danmakuKeywords = settings.danmakuKeywords - word
+                                    } else context.showToast("移除失败，已保留屏蔽词")
+                                } finally { busy = false }
+                            }
+                        }
+                    }.padding(8.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DanmakuKeywordEditor(runtime: DanmakuPanelRuntime, enabled: Boolean, onAdded: () -> Unit) {
     val palette = LocalDanmakuPanelPalette.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
@@ -102,28 +184,16 @@ internal fun DanmakuKeywordEditor(runtime: DanmakuPanelRuntime) {
             fontSize = 12.sp,
             fontWeight = FontWeight.Normal,
             modifier = Modifier.clickable(
+                enabled = enabled,
                 interactionSource = null,
                 indication = null,
             ) {
                 runtime.controller.addKeyword()
+                onAdded()
             },
         )
     }
-    if (settings.danmakuKeywords.isNotEmpty()) {
-        Text(
-            text = settings.danmakuKeywords.joinToString(" · "),
-            color = palette.muted,
-            fontSize = 11.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 6.dp)
-                .clickable(interactionSource = null, indication = null) {
-                    runtime.controller.clearKeywords()
-                },
-        )
-    }
+
 }
 
 @Composable

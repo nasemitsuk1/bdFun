@@ -10,6 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalView
+import android.view.HapticFeedbackConstants
+import com.aritxonly.teakui.theme.LocalHapticsEnabled
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -20,10 +23,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun HomeRefreshBoundary(onRefresh: () -> Unit) {
     val color = MiuixTheme.colorScheme.primary
+    val view = LocalView.current
+    val hapticsEnabled = LocalHapticsEnabled.current
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(
             role = Role.Button,
-            onClick = onRefresh,
+            onClick = {
+                if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                onRefresh()
+            },
         ),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,

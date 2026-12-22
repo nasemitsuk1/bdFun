@@ -35,6 +35,7 @@ fun BoxScope.PlayerStatusOverlays(
     ui: VideoPlayerUiStateHolder,
     fullscreen: Boolean,
     playIcon: Int,
+    accentColor: Color,
     buffering: @Composable (Modifier) -> Unit,
 ) {
     val showBuffering by ui.showBuffering
@@ -46,7 +47,7 @@ fun BoxScope.PlayerStatusOverlays(
     }
 
     PlayerBoostOverlay(ui, fullscreen, playIcon)
-    PlayerGestureTips(ui)
+    PlayerGestureTips(ui, accentColor)
 }
 
 @Composable
@@ -81,13 +82,14 @@ private fun BoxScope.PlayerBoostOverlay(ui: VideoPlayerUiStateHolder, fullscreen
 }
 
 @Composable
-private fun BoxScope.PlayerGestureTips(ui: VideoPlayerUiStateHolder) {
+private fun BoxScope.PlayerGestureTips(ui: VideoPlayerUiStateHolder, accentColor: Color) {
     val brightnessTip by ui.brightnessTip
     val volumeTip by ui.volumeTip
     brightnessTip?.let { value ->
         GestureIconTip(
             brightness = true,
             value = value,
+            accentColor = accentColor,
             modifier = Modifier.align(Alignment.Center),
         )
     }
@@ -95,6 +97,7 @@ private fun BoxScope.PlayerGestureTips(ui: VideoPlayerUiStateHolder) {
         GestureIconTip(
             brightness = false,
             value = value,
+            accentColor = accentColor,
             modifier = Modifier.align(Alignment.Center),
         )
     }

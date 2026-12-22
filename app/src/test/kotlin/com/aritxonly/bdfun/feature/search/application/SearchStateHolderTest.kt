@@ -227,19 +227,36 @@ class SearchStateHolderTest {
         assertTrue(times.isEmpty())
     }
 
-    @Test fun loadMoreAppendsTheNextPageAndStopsAtAShortPage() = runBlocking {
+    @Test fun loadMoreContinuesAfterAShortPageAndStopsOnEmpty() = runBlocking {
         val source = Fake()
         val firstPage = (1..SEARCH_PAGE_SIZE).map { video("a$it") }
         val secondPage = (1..3).map { video("b$it") }
-        source.videos = { if (it.page == 1) Outcome.Success(firstPage) else Outcome.Success(secondPage) }
+        source.videos = { Outcome.Success(when (it.page) { 1 -> firstPage; 2 -> secondPage; else -> emptyList() }) }
         val holder = SearchStateHolder(source, wait = {})
         holder.search("word", SearchFilterState())
         assertFalse(holder.state.value.end)
         holder.loadMore()
         assertEquals(2, source.requests[1].page)
         assertEquals(SEARCH_PAGE_SIZE + 3, holder.state.value.results.size)
+        assertFalse(holder.state.value.end)
+        holder.loadMore()
+        assertEquals(3, source.requests.last().page)
         assertTrue(holder.state.value.end)
         assertFalse(holder.state.value.loadingMore)
+    }
+
+    @Test fun shortFirstPageStillRequestsTheNextPage() = runBlocking {
+        val source = Fake()
+        source.videos = { request -> Outcome.Success(when (request.page) {
+            1 -> listOf(video("first"))
+            2 -> listOf(video("second"))
+            else -> emptyList()
+        }) }
+        val holder = SearchStateHolder(source, wait = {})
+        holder.search("word", SearchFilterState())
+        assertFalse(holder.state.value.end)
+        holder.loadMore()
+        assertEquals(listOf("first", "second"), holder.state.value.results.map { it.bvid })
     }
 
     @Test fun loadMoreDoesNothingBeforeASearchOrAfterTheEnd() = runBlocking {
@@ -258,7 +275,7 @@ class SearchStateHolderTest {
         val first = (1..SEARCH_PAGE_SIZE).map { SearchUser(it.toLong(), "u$it", "", "") }
         val second = (1..3).map { SearchUser((SEARCH_PAGE_SIZE + it).toLong(), "v$it", "", "") }
         source.peoplePage = { _, page ->
-            Outcome.Success(if (page == 1) first else second)
+            Outcome.Success(when (page) { 1 -> first; 2 -> second; else -> emptyList() })
         }
         val holder = SearchStateHolder(source, wait = {})
         holder.search("word", SearchFilterState())
@@ -266,6 +283,8 @@ class SearchStateHolderTest {
         holder.loadMoreUsers()
         assertEquals(listOf(1, 2), source.userPages)
         assertEquals(SEARCH_PAGE_SIZE + 3, holder.state.value.users.size)
+        assertFalse(holder.state.value.userPaging.end)
+        holder.loadMoreUsers()
         assertTrue(holder.state.value.userPaging.end)
         assertFalse(holder.state.value.userPaging.loadingMore)
     }
@@ -280,7 +299,7 @@ class SearchStateHolderTest {
         holder.search("old", SearchFilterState())
         holder.search("new", SearchFilterState())
         holder.loadMore()
-        assertEquals(1, source.requests.last().page)
+        assertEquals(2, source.requests.last().page)
         assertEquals("new", source.requests.last().keyword)
         assertEquals(1, holder.state.value.results.size)
     }

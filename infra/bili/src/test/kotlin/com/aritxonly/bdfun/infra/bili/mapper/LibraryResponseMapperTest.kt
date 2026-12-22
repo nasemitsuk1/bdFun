@@ -49,10 +49,12 @@ class LibraryResponseMapperTest {
         assertEquals(0L, mapHistoryPage(JSONObject().put("list", JSONArray().put(history()))).items.single().cid)
     }
 
-    @Test fun collectionIdsKeepNumericValuesAndObjectFallbackWithoutAddingStringSupport() {
-        val ids = JSONArray("""[-1,0,7,7,"8",{"id":9},{"id":0,"media_id":10},{"id":-2}]""")
-        assertEquals(setOf(-1L, 0L, 7L, 9L, 10L), mapFavoriteFolderIds(JSONObject().put("data", ids)))
-        assertEquals(setOf(5L), mapFavoriteFolderIds(JSONObject("""{"data":{"list":[{"media_id":5}]}}""")))
+    @Test fun videoFoldersOnlySelectValidCheckedFolders() {
+        val data = JSONObject("""{"list":[{"id":7,"fav_state":1},{"id":8,"fav_state":0},
+            {"id":9},{"id":0,"fav_state":1},{"id":10,"fav_state":"1"}]}""")
+        val result = mapVideoFolders(data)
+        assertEquals(setOf(7L, 10L), result.selected)
+        assertEquals(5, result.folders.size)
         val folder = mapFavoriteFolders(JSONObject("""{"list":[{"id":9,"title":"收藏夹","media_count":3}]}""")).single()
         assertEquals(9L, folder.id)
         assertEquals("收藏夹", folder.title)

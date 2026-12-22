@@ -238,6 +238,7 @@ internal class VideoFullscreenActionBindings(
             onCacheSelected = onCacheSelected,
             onSpeedSelected = onSpeedSelected,
             onSubtitleSelected = onSubtitleSelected,
+            onRetrySubtitles = actions.transport.onRetrySubtitles,
             onToggleDanmaku = onToggleDanmaku,
             onSeekRelative = onSeekRelative,
         ),

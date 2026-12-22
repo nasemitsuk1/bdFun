@@ -26,7 +26,7 @@ fun FullscreenPlayerChrome(
     panel: FullscreenPanel,
     onPanelChanged: (FullscreenPanel) -> Unit,
     modifier: Modifier = Modifier,
-    scrubOnly: Boolean = false,
+    visibility: FullscreenChromeVisibility = FullscreenChromeVisibility(),
     scrub: FullscreenScrubActions = FullscreenScrubActions({}, {}, {}, {}),
     onPanelHidden: () -> Unit = {},
     appearance: FullscreenAppearance,
@@ -54,7 +54,7 @@ fun FullscreenPlayerChrome(
     val lastPanel by ui.lastPanel
     val panelVisible = lastPanel != FullscreenPanel.None
     val controlsOpacity = {
-        if (scrubOnly) 0f else if (panelVisible) ui.shade.value.x else 1f
+        if (visibility.scrubOnly) 0f else if (panelVisible) ui.shade.value.x else 1f
     }
     val panelOpacity = { if (panelVisible) ui.shade.value.y else 0f }
     Box(
@@ -82,7 +82,10 @@ fun FullscreenPlayerChrome(
                 return@Box
             }
             FullscreenChromeStatus(appearance, portrait, slots.deviceStatus)
-            FullscreenHeader(info, actions, onPanelChanged, appearance, portrait, playback.danmakuEnabled)
+            // 隐藏时移除跑马灯，每次唤起控件都从标题开头静止显示。
+            if (visibility.headerVisible && !visibility.scrubOnly) {
+                FullscreenHeader(info, actions, onPanelChanged, appearance, portrait, playback.danmakuEnabled)
+            }
             FullscreenAuthor(info, actions, appearance, slots, portrait)
             FullscreenTimeline(playback, actions, scrub, portrait, info.chapters,
                 onOpenChapters = { onPanelChanged(FullscreenPanel.Chapters) },
@@ -112,6 +115,8 @@ class FullscreenScrubActions(
     val onScrubStart: () -> Unit, val onScrubEnd: () -> Unit,
     val onScrubLook: (Float) -> Unit, val onScrubPreview: (Long) -> Unit,
 )
+
+class FullscreenChromeVisibility(val scrubOnly: Boolean = false, val headerVisible: Boolean = true)
 
 private class FullscreenPanelPresentationStateHolder(initial: FullscreenPanel) {
     val lastPanel = mutableStateOf(initial)

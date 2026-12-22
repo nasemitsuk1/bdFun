@@ -60,8 +60,10 @@ fun VideoPlayerEntry(
     val visiblePresentation = if (media.autoQuality || visibleQualityId == media.quality?.id) presentation else {
         presentation.withQualityLabel(media.info?.qualities?.firstOrNull { it.id == visibleQualityId }?.label)
     }
-    VideoPlayerLayout(playback, observed, media, visiblePresentation, actions, ui, danmakuVisible, latencyMs, sponsor, modifier,
-        ports.render(playback, media, visiblePresentation, actions, ui), continuing)
+    androidx.compose.runtime.CompositionLocalProvider(LocalSponsorSegments provides sponsor.segments) {
+        VideoPlayerLayout(playback, observed, media, visiblePresentation, actions, ui, danmakuVisible, latencyMs, sponsor, modifier,
+            ports.render(playback, media, visiblePresentation, actions, ui), continuing)
+    }
 }
 
 private fun VideoPlayerPresentation.withQualityLabel(label: String?): VideoPlayerPresentation {

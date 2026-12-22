@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.aritxonly.teakui.chrome.TeakContinuousCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -64,30 +64,71 @@ fun SubtitleOverlay(
     cues: List<SubtitleCue>,
     positionMs: Long,
     bottomPadding: androidx.compose.ui.unit.Dp,
+    fullscreen: Boolean,
 ) {
 
     if (cues.isEmpty()) return
-    val cue = remember(cues, positionMs) {
-        cues.lastOrNull { positionMs >= it.fromMs && positionMs <= it.toMs }
-    } ?: return
+    val index = remember(cues) { SubtitleTimeIndex(cues) }
+    val text = index.textAt(positionMs)
+    if (text.isEmpty()) return
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 40.dp)
+            .padding(horizontal = if (fullscreen) 40.dp else 16.dp)
             .padding(bottom = bottomPadding),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Text(
-            text = cue.text,
+            text = text,
             color = Color.White,
-            fontSize = 17.sp,
+            fontSize = if (fullscreen) 17.sp else 13.sp,
+            lineHeight = if (fullscreen) 22.sp else 17.sp,
             fontWeight = FontWeight.Normal,
             textAlign = TextAlign.Center,
             modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
+                .clip(remember { TeakContinuousCornerShape(16.dp) })
                 .background(Color.Black.copy(alpha = 0.45f))
-                .padding(horizontal = 12.dp, vertical = 5.dp),
+                .padding(horizontal = 8.dp, vertical = 2.dp),
         )
+    }
+}
+
+/** 建立不重叠的时间段；同一段复用已拼接的文本，拖动进度时可直接二分定位。 */
+internal class SubtitleTimeIndex(cues: List<SubtitleCue>) {
+    private data class Event(val time: Long, val index: Int, val start: Boolean)
+    private val times: LongArray
+    private val texts: List<String>
+
+    init {
+        val events = cues.flatMapIndexed { index, cue ->
+            if (cue.toMs <= cue.fromMs) emptyList()
+            else listOf(Event(cue.fromMs, index, true), Event(cue.toMs, index, false))
+        }.sortedBy { it.time }
+        val active = java.util.TreeSet<Int>()
+        val boundaries = mutableListOf<Long>()
+        val segments = mutableListOf<String>()
+        var i = 0
+        while (i < events.size) {
+            val time = events[i].time
+            while (i < events.size && events[i].time == time) {
+                val event = events[i++]
+                if (event.start) active.add(event.index) else active.remove(event.index)
+            }
+            boundaries.add(time)
+            segments.add(active.asSequence().map { cues[it].text }.distinct().joinToString("\n"))
+        }
+        times = boundaries.toLongArray()
+        texts = segments
+    }
+
+    fun textAt(positionMs: Long): String {
+        var low = 0
+        var high = times.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (times[mid] <= positionMs) low = mid + 1 else high = mid
+        }
+        return if (low == 0) "" else texts[low - 1]
     }
 }
 

@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.teakui.icons.AppGlyph
@@ -82,6 +83,24 @@ internal fun BoxScope.FullscreenChromeStatus(
 }
 
 @Composable
+private fun FullscreenVideoTitle(title: String, modifier: Modifier) {
+    androidx.compose.runtime.key(title) {
+        Text(
+            text = title.replace('\n', ' '),
+            color = Color.White,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Normal,
+            maxLines = 1,
+            softWrap = false,
+            modifier = modifier.basicMarquee(
+                iterations = Int.MAX_VALUE, initialDelayMillis = 1200,
+                repeatDelayMillis = 1200, velocity = 36.dp,
+            ),
+        )
+    }
+}
+
+@Composable
 internal fun FullscreenHeader(
     info: FullscreenPlayerInfo, actions: FullscreenActions,
     onPanelChanged: (FullscreenPanel) -> Unit, appearance: FullscreenAppearance,
@@ -113,15 +132,7 @@ internal fun FullscreenHeader(
             BackChevron()
         }
         Spacer(Modifier.width(3.dp))
-        Text(
-            text = info.title,
-            color = Color.White,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Normal,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        FullscreenVideoTitle(info.title, Modifier.weight(1f))
         FullscreenHeaderActions(info, actions, onPanelChanged, appearance)
     }
 
@@ -146,10 +157,7 @@ private fun FullscreenHeaderPortrait(
                 contentAlignment = Alignment.Center,
             ) { BackChevron() }
             Spacer(Modifier.width(4.dp))
-            Text(
-                text = info.title, color = Color.White, fontSize = 16.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-            )
+            FullscreenVideoTitle(info.title, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
             if (appearance.showViewerCount) {

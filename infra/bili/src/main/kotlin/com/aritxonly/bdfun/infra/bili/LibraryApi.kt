@@ -63,15 +63,12 @@ import com.aritxonly.bdfun.infra.bili.parseBiliCountText as parseCountText
 import com.aritxonly.bdfun.infra.bili.parseBiliDurationText as parseDurationText
 import com.aritxonly.bdfun.infra.bili.biliQualityLabel as qualityLabel
 
-internal suspend fun BiliApiContext.favoriteFolderIds(aid: Long): Set<Long> = withContext(Dispatchers.IO) {
-    cancellableCatching {
-        val root = rawRequest(
-            "/x/v3/fav/resource/ids",
-            mapOf("rid" to aid.toString(), "type" to "2"),
-        )
-        if (root.optInt("code", 0) != 0) return@cancellableCatching emptySet()
-        mapFavoriteFolderIds(root)
-    }.getOrDefault(emptySet())
+internal suspend fun BiliApiContext.videoFolders(aid: Long) = withContext(Dispatchers.IO) {
+    val data = dataRequest(
+        "/x/v3/fav/folder/created/list-all",
+        mapOf("up_mid" to mid.toString(), "rid" to aid.toString(), "type" to "2"),
+    )
+    mapVideoFolders(data)
 }
 
 /** 添加到收藏夹 / 从收藏夹移除。 */

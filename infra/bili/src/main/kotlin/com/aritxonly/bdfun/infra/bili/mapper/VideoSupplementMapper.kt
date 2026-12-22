@@ -20,10 +20,10 @@ internal fun mapSubtitleTracks(data: JSONObject): List<SubtitleTrack> {
             .ifBlank { item.s("subtitle_url_v2") }
         if (url.isBlank()) return@mapNotNull null
         SubtitleTrack(
-            id = item.s("id").ifBlank { item.s("lan") },
+            id = item.s("id_str").ifBlank { item.s("id") }.ifBlank { item.s("lan") },
             label = item.s("lan_doc").ifBlank { item.s("lan") },
             url = if (url.startsWith("//")) "https:$url" else url,
-            isAi = item.optInt("ai_type", 0) > 0,
+            isAi = item.optInt("ai_type", 0) > 0 || item.optInt("type", 0) == 1 || item.s("lan").startsWith("ai"),
         )
     }
 }
@@ -33,9 +33,10 @@ internal fun mapSubtitleCues(text: String): List<SubtitleCue> {
     return root.optJSONArray("body").objects().mapNotNull { cue ->
         val content = cue.s("content").trim()
         if (content.isBlank()) return@mapNotNull null
-        val from = (cue.optDouble("from", 0.0) * 1000).toLong()
-        val to = (cue.optDouble("to", 0.0) * 1000).toLong()
-        SubtitleCue(from, to.coerceAtLeast(from + 300L), content)
+        val start = cue.optDouble("from", Double.NaN)
+        val end = cue.optDouble("to", Double.NaN)
+        if (!start.isFinite() || !end.isFinite() || start < 0 || end <= start) return@mapNotNull null
+        SubtitleCue((start * 1000).toLong(), (end * 1000).toLong(), content)
     }
 }
 

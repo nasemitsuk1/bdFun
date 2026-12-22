@@ -23,7 +23,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal val MessageGreen = Color(0xFF3CCF8E)
 internal val MessagePink = Color(0xFFF45B86)
-internal val MessageRed = Color(0xFFF04B4B)
 
 typealias MessageFeedKind = com.aritxonly.bdfun.feature.message.application.MessageFeedKind
 

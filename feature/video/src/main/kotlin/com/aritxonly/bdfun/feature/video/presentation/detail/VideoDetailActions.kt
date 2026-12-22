@@ -81,7 +81,21 @@ class VideoDetailViewActions(
         if (!favorited) favSheet = true
         else performInteraction { interactionController.removeFavorites() }
     }
-    fun tripleAction() = performInteraction { interactionController.tripleAction() }
+    fun tripleAction(onResult: (Boolean) -> Unit) {
+        if (!ensureLogin()) {
+            onResult(false)
+            return
+        }
+        scope.launch {
+            var completed = false
+            try {
+                val message = interactionController.tripleAction { completed = true }
+                message?.let { host.showToast(it) }
+            } finally {
+                onResult(completed)
+            }
+        }
+    }
     fun toggleFolder(folderId: Long) = performInteraction { interactionController.toggleFolder(folderId) }
 
     /** 视频页收藏夹面板：勾选只在本地，点「完成」时一次提交。 */

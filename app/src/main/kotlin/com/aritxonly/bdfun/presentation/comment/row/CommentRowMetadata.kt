@@ -35,8 +35,14 @@ internal fun RowScope.CommentRowMetadata(
         ),
     )
     val showIp = item.ipLocation.isNotBlank() && LocalSettingsBindings.current.showIpLocation
-    val metaText = if (showIp) {
-        "${formatDate(item.ctime)}  ${item.ipLocation}"
+    val ipText = item.ipLocation
+        .removePrefix("IP属地：")
+        .removePrefix("IP属地:")
+        .removePrefix("IP：")
+        .removePrefix("IP:")
+        .trim()
+    val metaText = if (showIp && ipText.isNotEmpty()) {
+        "${formatDate(item.ctime)}  $ipText"
     } else {
         formatDate(item.ctime)
     }

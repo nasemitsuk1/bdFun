@@ -38,6 +38,11 @@ internal fun FeedUpExitGrabber(
         if (progress() < GrabberHiddenThreshold) pull.drag(delta)
     }
     val pressed = pull.pressed
+    // 透明的 draggable 仍会命中触摸，隐藏时移除手势节点，让下层网格接收纵向拖动。
+    val hidden by androidx.compose.runtime.remember(headerProgress) {
+        androidx.compose.runtime.derivedStateOf { progress() >= GrabberHiddenThreshold }
+    }
+    if (hidden && !pressed) return
     val width by animateDpAsState(
         targetValue = if (pressed) 55.dp else 45.dp,
         animationSpec = tween(if (pressed) 100 else 150),
@@ -52,7 +57,7 @@ internal fun FeedUpExitGrabber(
                 orientation = Orientation.Vertical,
                 onDragStarted = { if (progress() < GrabberHiddenThreshold) pull.start() },
                 onDragStopped = { velocity ->
-                    if (progress() < GrabberHiddenThreshold) pull.end(velocity)
+                    if (pull.pressed) pull.end(velocity)
                 },
             ),
         contentAlignment = Alignment.Center,

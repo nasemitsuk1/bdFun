@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.infra.bili
 
+import com.aritxonly.bdfun.core.domain.SubtitlePage
 import com.aritxonly.bdfun.infra.bili.parseBiliDurationText
 import com.aritxonly.bdfun.infra.bili.parseBiliCountText
 import com.aritxonly.bdfun.infra.bili.cleanBiliHtml
@@ -37,7 +38,6 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     val isLoggedIn get() = api.isLoggedIn
     val mid get() = api.mid
     val csrf get() = api.csrf
-
     suspend fun liveRoomInfo(roomId: Long) = api.liveRoomInfo(roomId)
     suspend fun liveHotRoomId() = api.liveHotRoomId()
     suspend fun livePortraitBackground(roomId: Long) = api.livePortraitBackground(roomId)
@@ -106,7 +106,6 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     suspend fun dislikeVideo(aid: Long, dislike: Boolean = true) = api.dislikeVideo(aid, dislike)
     suspend fun coinVideo(aid: Long, count: Int, alsoLike: Boolean) = api.coinVideo(aid, count, alsoLike)
     suspend fun triple(aid: Long) = api.triple(aid)
-    suspend fun favoriteFolderIds(aid: Long) = api.favoriteFolderIds(aid)
     suspend fun setFavorite(aid: Long, folderId: Long, add: Boolean) = api.setFavorite(aid, folderId, add)
     suspend fun removeFavoriteAll(aid: Long, folderIds: Collection<Long>) = api.removeFavoriteAll(aid, folderIds)
     suspend fun addWatchLater(aid: Long) = api.addWatchLater(aid)
@@ -132,7 +131,7 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     suspend fun relationStat(mid: Long) = api.relationStat(mid)
     suspend fun userLikes(mid: Long) = api.userLikes(mid)
     suspend fun followings() = api.followings()
-    suspend fun subtitles(aid: Long, cid: Long) = api.subtitles(aid, cid)
+    suspend fun subtitles(page: SubtitlePage) = api.subtitles(page)
     suspend fun subtitleCues(url: String) = api.subtitleCues(url)
     suspend fun dynamicRedCount() = api.dynamicRedCount()
     suspend fun dynamicUpdateBaseline() = api.dynamicUpdateBaseline()

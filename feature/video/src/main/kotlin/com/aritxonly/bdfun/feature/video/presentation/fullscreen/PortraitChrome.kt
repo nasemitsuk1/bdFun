@@ -183,7 +183,7 @@ internal fun PortraitToolbar(
         verticalAlignment = Alignment.CenterVertically) {
         FullscreenSendDanmakuAction(actions?.onSendDanmaku ?: {}, portrait = true)
         PlayerIconButton(actions?.onToggleDanmaku ?: {}, size = 44.dp) {
-            DanmakuToggleGlyph(icons.danmakuOn, icons.danmakuOff, enabled = danmakuEnabled)
+            DanmakuToggleGlyph(icons.danmakuOn, icons.danmakuOff, enabled = danmakuEnabled, checkRes = icons.danmakuCheck, checkTint = appearance.accentColor)
         }
         PlayerIconButton({ panel(FullscreenPanel.Danmaku) }, size = 44.dp) {
             SlidersGlyph(icons.danmakuSettings)

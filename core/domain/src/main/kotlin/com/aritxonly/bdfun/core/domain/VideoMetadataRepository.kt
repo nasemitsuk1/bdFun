@@ -12,6 +12,10 @@ data class DanmakuPost(
 
 data class DanmakuVote(val likes: Long?, val liked: Boolean)
 
+data class SubtitlePage(
+    val aid: Long, val cid: Long, val bvid: String = "", val seasonId: Long = 0, val epId: Long = 0,
+)
+
 interface VideoMetadataRepository {
     suspend fun relation(mid: Long): Outcome<Int?>
     suspend fun followers(mid: Long): Outcome<Long>
@@ -20,7 +24,7 @@ interface VideoMetadataRepository {
     /** 视频标签（话题/BGM/普通标签），接口与 PiliPlus 的 videoTags 一致。 */
     suspend fun tags(bvid: String): Outcome<List<VideoTag>>
     suspend fun chapters(aid: Long, cid: Long): Outcome<List<VideoChapter>> = Outcome.Success(emptyList())
-    suspend fun subtitles(aid: Long, cid: Long): Outcome<List<SubtitleTrack>>
+    suspend fun subtitles(page: SubtitlePage): Outcome<List<SubtitleTrack>>
     suspend fun subtitleCues(url: String): Outcome<List<SubtitleCue>>
     suspend fun reportDanmaku(report: DanmakuReport): Outcome<Unit>
     suspend fun danmakuVotes(cid: Long, ids: List<Long>): Outcome<Map<Long, DanmakuVote>>

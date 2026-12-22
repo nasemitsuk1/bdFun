@@ -19,6 +19,7 @@ class VideoMetadataSlots(
     val avatar: @Composable (String, Modifier) -> Unit,
     val metric: @Composable (Boolean, Color, Dp) -> Unit,
     val links: @Composable (String, Color, List<VideoDescriptionMention>) -> VideoDescriptionLinks,
+    val onSearchTag: (String) -> Unit,
     /** 长按 BV 号等短文本：直接整段复制，不进入文字选择模式。 */
     val copyText: (String) -> Unit,
     val activity: Activity?,

@@ -138,6 +138,16 @@ fun BindVideoAuthor(
         description.reset()
     }
 
+    // 独立读取互动状态，不阻塞视频详情和首播。
+    LaunchedEffect(detail?.bvid, loggedIn) {
+        val d = detail
+        if (d == null || !loggedIn) interactionController.invalidateVideoRelation()
+        else {
+            interactionController.bind(d)
+            interactionController.loadVideoRelation()
+        }
+    }
+
     // 视频标签（话题/BGM/普通标签），接口与 PiliPlus 的 videoTags 相同。
     LaunchedEffect(detail?.bvid) {
         if (prepared) return@LaunchedEffect
@@ -179,9 +189,6 @@ fun BindVideoPageMetadata(
         val d = detail
         if (d == null || !loggedIn || localCollection || d.isPgc || d.ugcSeasonId <= 0) {
             interactionController.clearSeasonFavorite()
-        } else {
-            interactionController.bind(d)
-            interactionController.loadSeasonFavorite()
         }
     }
 
@@ -200,7 +207,7 @@ fun BindVideoPageMetadata(
     LaunchedEffect(detail?.aid, currentCid) {
         val d = detail ?: return@LaunchedEffect
         if (prepared != null) return@LaunchedEffect
-        if (d.aid > 0 && currentCid > 0) metadataController.loadSubtitles(d.aid, currentCid)
+        if (d.aid > 0 && currentCid > 0) metadataController.loadSubtitles(d, currentCid)
     }
 
     // 详情一到位就预取收藏夹，点「收藏」时直接出内容，不再转圈

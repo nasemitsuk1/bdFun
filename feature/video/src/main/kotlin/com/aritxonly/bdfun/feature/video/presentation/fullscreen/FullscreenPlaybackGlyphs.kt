@@ -58,13 +58,15 @@ internal fun NextGlyph(
 }
 
 @Composable
-internal fun DanmakuToggleGlyph(onRes: Int, offRes: Int, enabled: Boolean) {
-
-    PixelIcon(
-        res = if (enabled) onRes else offRes,
-        contentDescription = if (enabled) "关闭弹幕" else "开启弹幕",
-        modifier = Modifier.size(23.dp),
-    )
+internal fun DanmakuToggleGlyph(onRes: Int, offRes: Int, enabled: Boolean, checkRes: Int, checkTint: Color) {
+    Box {
+        PixelIcon(
+            res = if (enabled) onRes else offRes,
+            contentDescription = if (enabled) "关闭弹幕" else "开启弹幕",
+            modifier = Modifier.size(23.dp),
+        )
+        if (enabled) PixelIcon(res = checkRes, tint = checkTint, modifier = Modifier.size(23.dp))
+    }
 }
 
 @Composable

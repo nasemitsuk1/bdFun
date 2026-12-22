@@ -13,6 +13,9 @@ class VideoMetadataStateHolderTest {
     private inner class Fake : VideoMetadataRepository {
         val likeOperations = mutableListOf<Boolean>()
         var cuesGate: CompletableDeferred<Unit>? = null
+        var cueResult: Outcome<List<SubtitleCue>> = Outcome.Success(listOf(cue))
+        var cueCalls = 0
+        var trackResult: Outcome<List<SubtitleTrack>> = Outcome.Success(listOf(track))
         var online: suspend (Long) -> Outcome<Pair<Long, String>> = { Outcome.Success(it to "$it") }
         var send: suspend () -> Outcome<Unit> = { Outcome.Success(Unit) }
         override suspend fun relation(mid: Long): Outcome<Int?> = Outcome.Success(null)
@@ -20,10 +23,11 @@ class VideoMetadataStateHolderTest {
         override suspend fun videoCount(mid: Long): Outcome<Long> = Outcome.Success(20)
         override suspend fun online(aid: Long, cid: Long) = online(cid)
         override suspend fun tags(bvid: String): Outcome<List<VideoTag>> = Outcome.Success(emptyList())
-        override suspend fun subtitles(aid: Long, cid: Long): Outcome<List<SubtitleTrack>> = Outcome.Success(listOf(track))
+        override suspend fun subtitles(page: SubtitlePage): Outcome<List<SubtitleTrack>> = trackResult
         override suspend fun subtitleCues(url: String): Outcome<List<SubtitleCue>> {
+            cueCalls++
             cuesGate?.await()
-            return Outcome.Success(listOf(cue))
+            return cueResult
         }
         override suspend fun reportDanmaku(report: DanmakuReport) = send()
         var votes = emptyMap<Long, DanmakuVote>()
@@ -46,11 +50,37 @@ class VideoMetadataStateHolderTest {
         override suspend fun submitDanmakuCommand(selection: DanmakuCommandSelection) = send()
         override suspend fun danmakuVoteCounts(voteId: Long): Outcome<Map<Int, Long>> =
             Outcome.Success(emptyMap())
-        override suspend fun danmakuRules() = Outcome.Success(emptyList<DanmakuCloudRule>())
-        override suspend fun addDanmakuRule(kind: DanmakuRuleKind, value: String) =
-            Outcome.Success(DanmakuCloudRule(1, kind, value))
+        var cloudRules = emptyList<DanmakuCloudRule>()
+        val writes = mutableListOf<String>()
+        override suspend fun danmakuRules() = Outcome.Success(cloudRules)
+        override suspend fun addDanmakuRule(kind: DanmakuRuleKind, value: String): Outcome<DanmakuCloudRule> {
+            writes += value
+            if (value == "失败") return Outcome.Failure(AppError.Network("offline"))
+            return Outcome.Success(DanmakuCloudRule(100L + writes.size, kind, value))
+        }
         override suspend fun syncDanmakuConfig(config: DanmakuCloudConfig) = send()
         override suspend fun deleteDanmakuRule(id: Long) = send()
+    }
+
+    @Test fun keywordSyncOnlyUploadsMissingWordsAndKeepsFailuresForRetry() = runBlocking {
+        val fake = Fake().apply {
+            cloudRules = listOf(DanmakuCloudRule(1, DanmakuRuleKind.Keyword, "已有"),
+                DanmakuCloudRule(2, DanmakuRuleKind.Pattern, "新增"))
+        }
+        val controller = DanmakuModerationStateHolder(fake)
+        var pending = setOf("已有", "新增", "失败")
+        assertFalse(controller.syncKeywords(pending, { true }) { pending = pending - it })
+        assertEquals(listOf("新增", "失败"), fake.writes)
+        assertEquals(setOf("失败"), pending)
+        assertEquals(3, controller.state.value.rules.size)
+    }
+
+    @Test fun keywordSyncStopsOnAccountChange() = runBlocking {
+        val fake = Fake()
+        val controller = DanmakuModerationStateHolder(fake)
+        var checks = 0
+        assertFalse(controller.syncKeywords(setOf("私有"), { ++checks == 1 }) { fail() })
+        assertTrue(fake.writes.isEmpty())
     }
 
     @Test fun recallAppliesOnlyToOwnIdentifiedDanmakuInTheSelectedPart() = runBlocking {
@@ -142,11 +172,48 @@ class VideoMetadataStateHolderTest {
         val fake = Fake().apply { cuesGate = CompletableDeferred() }
         val holder = VideoMetadataStateHolder(fake)
         val job = launch(start = CoroutineStart.UNDISPATCHED) { holder.selectSubtitle(track) }
-        holder.loadSubtitles(1, 2)
+        holder.loadSubtitles(SubtitlePage(1, 2))
         fake.cuesGate!!.complete(Unit); job.join()
         assertEquals(listOf(track), holder.state.value.subtitles)
         assertNull(holder.state.value.selectedSubtitle)
         assertTrue(holder.state.value.subtitleCues.isEmpty())
+    }
+    @Test fun changingSubtitleClearsPreviousCuesBeforeTheNewRequestFinishes() = runBlocking {
+        val fake = Fake()
+        val holder = VideoMetadataStateHolder(fake)
+        holder.selectSubtitle(track)
+        assertEquals(listOf(cue), holder.state.value.subtitleCues)
+        fake.cuesGate = CompletableDeferred()
+        val next = SubtitleTrack("two", "English", "other")
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { holder.selectSubtitle(next) }
+        assertEquals(next, holder.state.value.selectedSubtitle)
+        assertTrue(holder.state.value.subtitleCues.isEmpty())
+        fake.cuesGate!!.complete(Unit)
+        job.join()
+        assertEquals(listOf(cue), holder.state.value.subtitleCues)
+    }
+    @Test fun failedTrackListCanBeRetriedForTheCurrentPage() = runBlocking {
+        val fake = Fake().apply { trackResult = Outcome.Failure(AppError.Network("offline")) }
+        val holder = VideoMetadataStateHolder(fake)
+        holder.loadSubtitles(SubtitlePage(1, 2))
+        assertNotNull(holder.state.value.subtitleError)
+        fake.trackResult = Outcome.Success(listOf(track))
+        holder.retrySubtitles()
+        assertEquals(listOf(track), holder.state.value.subtitles)
+        assertNull(holder.state.value.subtitleError)
+    }
+    @Test fun failedSubtitleCanBeRetriedAndSuccessfulTrackIsCached() = runBlocking {
+        val fake = Fake().apply { cueResult = Outcome.Failure(AppError.Network("offline")) }
+        val holder = VideoMetadataStateHolder(fake)
+        holder.selectSubtitle(track)
+        assertNull(holder.state.value.selectedSubtitle)
+        assertNotNull(holder.state.value.subtitleError)
+        fake.cueResult = Outcome.Success(listOf(cue))
+        holder.selectSubtitle(track)
+        holder.selectSubtitle(null)
+        holder.selectSubtitle(track)
+        assertEquals(2, fake.cueCalls)
+        assertEquals(listOf(cue), holder.state.value.subtitleCues)
     }
     @Test fun oldOnlineResponseCannotOverwriteCurrentPage() = runBlocking {
         val gate = CompletableDeferred<Unit>()

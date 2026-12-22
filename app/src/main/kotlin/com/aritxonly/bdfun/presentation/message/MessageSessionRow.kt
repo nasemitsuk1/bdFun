@@ -99,8 +99,8 @@ internal fun SessionRow(session: MessageSession, onClick: () -> Unit, onLongClic
 @Composable
 private fun UnreadBadge(dotOnly: Boolean, unread: Int) {
     if (dotOnly) {
-        Box(Modifier.size(8.dp).background(MessageRed, CircleShape))
+        Box(Modifier.size(8.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.primary, CircleShape))
     } else {
-        UnreadCountBadge(count = unread, color = MessageRed, contentColor = Color.White)
+        UnreadCountBadge(count = unread)
     }
 }

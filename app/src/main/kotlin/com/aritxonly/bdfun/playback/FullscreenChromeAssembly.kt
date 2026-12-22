@@ -27,7 +27,7 @@ internal fun rememberFullscreenChromeAssembly(): FullscreenChromeAssembly {
     val icons = remember(glyphs) {
         FullscreenIconAssets(TeakIcon.PlayerPlay, TeakIcon.PlayerNext, TeakIcon.PlayerDanmakuOn,
             TeakIcon.PlayerDanmakuOff, TeakIcon.PlayerDanmakuSettings, glyphs.like(false), glyphs.like(true),
-            TeakIcon.Share)
+            TeakIcon.Share, TeakIcon.PlayerDanmakuCheck)
     }
     val slots = remember {
         FullscreenChromeSlots(
@@ -65,7 +65,7 @@ internal fun rememberFullscreenChromeAssembly(): FullscreenChromeAssembly {
                                 onBack = {},
                                 showCommentCount = false,
                                 layout = CommentScreenLayout(
-                                    bare = true, topInset = 6.dp, bottomPadding = 20.dp,
+                                    bare = true, insets = CommentScreenInsets(top = 6.dp, bottom = 20.dp),
                                     flatList = true,
                                     // 面板右侧贴着刘海/挖孔：默认的状态栏 padding 正好把首条评论让出来。
                                     immersiveStatusBar = false,

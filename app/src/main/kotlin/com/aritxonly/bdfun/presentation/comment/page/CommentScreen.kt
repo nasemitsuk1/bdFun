@@ -69,9 +69,9 @@ private fun CommentPageList(
         state = CommentListViewState(state.items, state.total, state.loading, state.loadingMore, state.end,
             state.error?.messageOr("评论加载失败"), state.query.sortHot, ui.highlightRpid, LocalVideoPageState.current.dependencies.comments.likes.dislikedMap,
             ui.flashSeq),
-        layout = CommentListViewLayout(layout.bare, runtime.request.title, layout.topInset,
-            layout.bottomPadding, layout.showLoading, header, layout.flatList, layout.compactHeaderSpacing,
-            layout.immersiveStatusBar, showCommentCount = showCommentCount),
+            layout = CommentListViewLayout(layout.bare, runtime.request.title, layout.insets.top,
+            layout.insets.bottom, layout.showLoading, header, layout.flatList, layout.compactHeaderSpacing,
+            layout.immersiveStatusBar, showCommentCount = showCommentCount, refreshIndicatorTop = layout.insets.refreshIndicatorTop),
         actions = CommentListViewActions(
             onSort = { runtime.scope.launch { runtime.list.reset(state.query.copy(sortHot = !state.query.sortHot)) } },
             onLike = runtime::toggleLike,
@@ -82,7 +82,7 @@ private fun CommentPageList(
             onSeek = seek?.let { action -> { seconds: Int -> action(seconds * 1000L) } },
             repliesCollapsed = ui::allRepliesCollapsed,
             onToggleAllReplies = ui::toggleAllReplies,
-            pullRefreshEnabled = !layout.playerFullscreen,
+            pullRefreshEnabled = !layout.playerFullscreen && layout.insets.pullRefreshEnabled,
             refreshing = showRefresh,
             onRefresh = {
                 runtime.scope.launch {

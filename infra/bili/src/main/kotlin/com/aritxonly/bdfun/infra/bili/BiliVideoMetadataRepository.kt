@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.infra.bili
 
+import com.aritxonly.bdfun.core.domain.SubtitlePage
 import com.aritxonly.bdfun.core.domain.DanmakuPost
 import com.aritxonly.bdfun.core.domain.VideoMetadataRepository
 
@@ -15,7 +16,7 @@ class BiliVideoMetadataRepository(private val backend: BiliBackend) : VideoMetad
     override suspend fun online(aid: Long, cid: Long) = biliOutcome { backend.onlineTotal(aid, cid) }
     override suspend fun tags(bvid: String) = biliOutcome { backend.videoTags(bvid) }
     override suspend fun chapters(aid: Long, cid: Long) = biliOutcome { backend.api.chapters(aid, cid) }
-    override suspend fun subtitles(aid: Long, cid: Long) = biliOutcome { backend.subtitles(aid, cid) }
+    override suspend fun subtitles(page: SubtitlePage) = biliOutcome { backend.subtitles(page) }
     override suspend fun subtitleCues(url: String) = biliOutcome { backend.subtitleCues(url) }
     override suspend fun sendDanmaku(post: DanmakuPost) = biliOutcome {
         backend.api.sendDanmaku(post.cid, post.bvid, post.text, post.progressMs, post.mode, post.fontSize, post.color, post.aid, post.appearance)

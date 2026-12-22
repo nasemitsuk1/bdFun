@@ -18,7 +18,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import com.aritxonly.bdfun.design.revealBlur
+import com.aritxonly.bdfun.design.clipRevealHeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.SubcomposeLayout
@@ -135,7 +137,7 @@ private fun CollapsibleTextOnly(
         modifier = Modifier
             .fillMaxWidth()
             .height(with(density) { shownPx.toDp() })
-            .clipToBounds(),
+            .clipRevealHeight(progress),
     ) {
         // 用无界高度测量正文：完整内容照常排版，超出外层高度的部分被裁掉，
         // 所以收起时是“往上收”，不是文字先没了再缩框。
@@ -146,7 +148,8 @@ private fun CollapsibleTextOnly(
                 maxLines = Int.MAX_VALUE,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .wrapContentHeight(Alignment.Top, unbounded = true),
+                    .wrapContentHeight(Alignment.Top, unbounded = true)
+                    .revealBlur(twoLinePx, progress),
             )
         }
         // 折叠态在第二行末尾补省略号；展开过程中淡出。
@@ -158,7 +161,8 @@ private fun CollapsibleTextOnly(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .graphicsLayer { alpha = 1f - progress },
+                    .graphicsLayer { alpha = 1f - progress }
+                    .clearAndSetSemantics { },
             )
         }
     }
@@ -180,10 +184,10 @@ private fun CollapsibleDescriptionWithTrailing(
     progress: Float,
     trailing: @Composable () -> Unit,
 ) {
-    SubcomposeLayout(Modifier.fillMaxWidth().clipToBounds()) { constraints ->
+    SubcomposeLayout(Modifier.fillMaxWidth().clipRevealHeight(progress)) { constraints ->
         val width = constraints.maxWidth
         val content = subcompose("description_content") {
-            Column(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().revealBlur(twoLinePx, progress)) {
                 if (showText) {
                     Text(
                         text = annotatedText,
@@ -208,7 +212,8 @@ private fun CollapsibleDescriptionWithTrailing(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .graphicsLayer { alpha = 1f - progress },
+                        .graphicsLayer { alpha = 1f - progress }
+                    .clearAndSetSemantics { },
                 )
             }.first().measure(Constraints(maxWidth = width))
         } else null

@@ -146,11 +146,23 @@ internal class FeedStateHolder(
         }
     }
 
+    private var homePrefetchAttempted = false
+
+    suspend fun prefetchFirstPage() {
+        if (closed || started || refreshing || loading || homePrefetchAttempted || filterMid != null) return
+        homePrefetchAttempted = true
+        try { fetch(reset = true, maxPages = 1) } catch (cancel: CancellationException) {
+            homePrefetchAttempted = false
+            throw cancel
+        }
+    }
+
     suspend fun ensureLoaded(loggedIn: Boolean) {
         if (closed || !loggedIn) return
         coroutineScope {
             if (loadPortal && !portalLoaded && !authorsLoading) launch { refreshAuthors() }
-            if (!started && !refreshing) fetch(reset = true)
+            if (refreshing) state.first { !it.feed.refreshing }
+            if (!closed && !started && !refreshing) fetch(reset = true)
         }
     }
 
@@ -219,7 +231,7 @@ internal class FeedStateHolder(
         if (!closed && loggedIn && !loading && !refreshing) fetch(reset = retryReset)
     }
 
-    private suspend fun fetch(reset: Boolean) {
+    private suspend fun fetch(reset: Boolean, maxPages: Int = 5) {
         if (closed) return
         if (type == "up" && filterMid == null) return
         if (reset && refreshing) return
@@ -237,7 +249,7 @@ internal class FeedStateHolder(
             val visited = hashSetOf(cursor)
             var more = false
             // Skip duplicate/unsupported-only pages, bounded to avoid a broken server cursor loop.
-            for (attempt in 0 until 5) {
+            for (attempt in 0 until maxPages) {
                 val page = when (val result = repository.dynamicPage(requestType, cursor, requestMid)) {
                     is Outcome.Success -> result.value
                     is Outcome.Failure -> {

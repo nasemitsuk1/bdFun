@@ -6,7 +6,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.view.LayoutInflater
+import android.view.SurfaceView
 import android.view.TextureView
+import androidx.media3.common.VideoSize
 import android.widget.FrameLayout
 import androidx.media3.common.Player
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -25,6 +27,7 @@ internal class Media3VideoOutput(
 ) : VideoOutput, Media3VideoHandoffOutput {
     override val view = FrameLayout(context)
     private var visible: PlayerView? = null
+    private var sizeListener: Player.Listener? = null
     private var visibleMode = PlaybackVideoOutputMode.Standard
 
     override var resizeMode: Int = 0
@@ -75,12 +78,34 @@ internal class Media3VideoOutput(
             resizeMode = aspectMode()
             setShutterBackgroundColor(Color.BLACK)
             if (mode != PlaybackVideoOutputMode.DolbyVision) setBackgroundColor(Color.BLACK)
+            // 竖屏展开逐帧改变 View 高度，解码缓冲保持视频尺寸，避免反复重建表面。
+            val surface = videoSurfaceView as? SurfaceView
+            if (surface != null && mode == PlaybackVideoOutputMode.Standard) {
+                val listener = object : Player.Listener {
+                    private var fixed = false
+                    override fun onVideoSizeChanged(videoSize: VideoSize) {
+                        if (videoSize.width <= 0 || videoSize.height <= 0) return
+                        if (videoSize.height > videoSize.width) {
+                            surface.holder.setFixedSize(videoSize.width, videoSize.height)
+                            fixed = true
+                        } else if (fixed) {
+                            surface.holder.setSizeFromLayout()
+                            fixed = false
+                        }
+                    }
+                }
+                sizeListener = listener
+                player.addListener(listener)
+                listener.onVideoSizeChanged(player.videoSize)
+            }
             this.player = player
         }
     }
 
     private fun remove(playerView: PlayerView?) {
         if (playerView == null) return
+        sizeListener?.let { playerView.player?.removeListener(it) }
+        sizeListener = null
         playerView.player = null
         view.removeView(playerView)
     }

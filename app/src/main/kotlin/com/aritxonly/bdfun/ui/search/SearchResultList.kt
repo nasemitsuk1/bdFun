@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.data.SearchUser
 import com.aritxonly.bdfun.data.VideoItem
-import kotlinx.coroutines.flow.drop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -32,24 +31,21 @@ internal fun SearchResultList(
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     val pageColors = MiuixTheme.colorScheme
     val listState = presentation.listStates[page.coerceIn(0, presentation.listStates.lastIndex)]
-    // 只有视频 Tab 有分页：滑到接近底部就拉下一页；drop(1) 忽略进入页面时的首次布局。
-    // 结果数量用 rememberUpdatedState 读最新值，否则 effect 会一直拿第一次的 20 条判断阈值。
-    val resultsSize by androidx.compose.runtime.rememberUpdatedState(content.results.size)
-    val usersSize by androidx.compose.runtime.rememberUpdatedState(content.users.size)
+    val currentContent by androidx.compose.runtime.rememberUpdatedState(content)
     val loadMore by androidx.compose.runtime.rememberUpdatedState(onLoadMore)
     val loadMoreUsers by androidx.compose.runtime.rememberUpdatedState(onLoadMoreUsers)
     if (page == 0 || page == 3) {
         LaunchedEffect(listState, page) {
-            snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
-                .drop(1)
-                .collect { last ->
-                    // 用户 Tab 也必须能续页：之前只在视频 Tab 上挂了分页，用户拉几屏就停住了。
-                    if (page == 0) {
-                        if (resultsSize > 0 && last >= resultsSize + 1 - 4) loadMore()
-                    } else if (usersSize > 0 && last >= usersSize - 4) {
-                        loadMoreUsers()
-                    }
+            snapshotFlow {
+                val layout = listState.layoutInfo
+                Triple(layout.visibleItemsInfo.lastOrNull()?.index ?: -1, layout.totalItemsCount,
+                    (if (page == 0) currentContent.results.size else currentContent.users.size) to currentContent.loading)
+            }.collect { (last, total, data) ->
+                val (size, loading) = data
+                if (!loading && size > 0 && total > 0 && last >= total - 4) {
+                    if (page == 0) loadMore() else loadMoreUsers()
                 }
+            }
         }
     }
     TeakScrollContainer(listState, Modifier.fillMaxSize()) {

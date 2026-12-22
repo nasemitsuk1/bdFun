@@ -1,7 +1,12 @@
 package com.aritxonly.bdfun
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import com.aritxonly.bdfun.ui.LocalSearchPageBackdrop
+import com.aritxonly.teakui.chrome.TeakPageSourceBox
+import com.aritxonly.teakui.chrome.TeakRootLayerPage
+import com.aritxonly.teakui.chrome.teakPageCapture
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,26 +38,31 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 外面包同一层 [ProgressiveTopBarMaterial]，所以返回键的玻璃只随正文滚动出现。
  */
 class PortraitSearchActivity : BdFunActivity() {
+    companion object {
+        internal const val EXTRA_TAG_QUERY = "tag_query"
+    }
+
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        // 屏蔽竖屏模式后这个页面不可达，直接退出，避免任何搜索/推荐请求。
-        if (AppGraph.settings.portraitModeDisabled) {
+        val tagQuery = intent.getStringExtra(EXTRA_TAG_QUERY)?.trim()?.takeIf { it.isNotEmpty() }
+        // 视频标签也使用这个独立搜索页，不依赖竖屏模式。
+        if (tagQuery == null && AppGraph.settings.portraitModeDisabled) {
             finish()
             return
         }
         val settings = AppGraph.settings
         setContent {
-            TeakBareTheme(settings) { _, _ -> PortraitSearch(settings, ::finish) }
+            TeakBareTheme(settings) { _, _ -> PortraitSearch(settings, tagQuery, ::finish) }
         }
     }
 }
 
 @Composable
-private fun PortraitSearch(settings: SettingsBindings, dismiss: () -> Unit) {
+private fun PortraitSearch(settings: SettingsBindings, initialQuery: String?, dismiss: () -> Unit) {
     val context = LocalContext.current
     val colors = MiuixTheme.colorScheme
-    var query by remember { mutableStateOf("") }
-    var submitted by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf(initialQuery.orEmpty()) }
+    var submitted by remember { mutableStateOf(initialQuery) }
     val pageScroll = rememberTeakPageScrollState()
     val keyboard = LocalSoftwareKeyboardController.current
     val submit = {
@@ -63,50 +73,64 @@ private fun PortraitSearch(settings: SettingsBindings, dismiss: () -> Unit) {
             keyboard?.hide()
         }
     }
-    Box(Modifier.fillMaxSize().background(colors.background)) {
-        // 正文铺满整屏：落地页/结果页的顶部留白本来就按「顶栏盖在上面」算，
-        // 不能把它塞到顶栏下面的 Column 里，否则上面会空出整条顶栏的高度。
+    val backdrop = rememberLayerBackdrop {
+        drawRect(colors.background)
+        drawContent()
+    }
+    TeakRootLayerPage(
+        backdrop = backdrop,
+        modifier = Modifier.fillMaxSize().background(colors.background),
+    ) {
+        TeakPageSourceBox(Modifier.fillMaxSize().teakPageCapture().layerBackdrop(backdrop)) {
+            CompositionLocalProvider(
+                LocalTeakBackdrop provides null,
+                LocalSearchPageBackdrop provides backdrop,
+                LocalTeakPageScrollState provides pageScroll,
+                LocalTopBarScrollProgress provides pageScroll.materialProgress,
+            ) {
+                SearchOverlay(
+                    settings = settings,
+                    submitted = submitted,
+                    query = query,
+                    reveal = 1f,
+                    onPickKeyword = { word -> query = word; submitted = word },
+                    onOpenVideo = { navigateToVideo(context, it) },
+                    onOpenUser = { navigateToSpace(context, it.mid) },
+                    controllerFactory = AppGraph::searchStateHolder,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        // 顶栏在录制层外采样，避免把玻璃本身录进去。
         CompositionLocalProvider(
-            LocalTeakBackdrop provides null,
+            LocalTeakBackdrop provides backdrop,
             LocalTeakPageScrollState provides pageScroll,
             LocalTopBarScrollProgress provides pageScroll.materialProgress,
         ) {
-            SearchOverlay(
-                settings = settings,
-                submitted = submitted,
-                query = query,
-                reveal = 1f,
-                onPickKeyword = { word -> query = word; submitted = word },
-                onOpenVideo = { navigateToVideo(context, it) },
-                onOpenUser = { navigateToSpace(context, it.mid) },
-                controllerFactory = AppGraph::searchStateHolder,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        // 顶栏最后画、盖在正文上：材质进度取自正文滚动，静止时返回键只有箭头。
-        ProgressiveTopBarMaterial(scrollProgress = pageScroll.materialProgress) {
-            HomeTopBar(
-                content = HomeTopBarContent(profile = null),
-                search = HomeTopBarSearch(
-                    active = true,
-                    query = query,
-                    reveal = 1f,
-                    resultsVisible = submitted != null,
-                    autoFocus = true,
-                ),
-                actions = HomeTopBarActions(
-                    onSearch = {},
-                    onOpenMessages = {},
-                    onOpenProfile = {},
-                    onQueryChange = { query = it; submitted = null },
-                    onSubmitSearch = { submit() },
-                    onCancelSearch = dismiss,
-                    onClearQuery = { query = ""; submitted = null },
-                    onOpenSearchPage = { submitted = null },
-                ),
-                tabs = null,
-                modifier = Modifier,
-            )
+            ProgressiveTopBarMaterial(scrollProgress = pageScroll.materialProgress) {
+                HomeTopBar(
+                    content = HomeTopBarContent(profile = null),
+                    search = HomeTopBarSearch(
+                        active = true,
+                        query = query,
+                        reveal = 1f,
+                        resultsVisible = submitted != null,
+                        autoFocus = submitted == null,
+                    ),
+                    actions = HomeTopBarActions(
+                        onSearch = {},
+                        onOpenMessages = {},
+                        onOpenProfile = {},
+                        onQueryChange = { query = it; submitted = null },
+                        onSubmitSearch = { submit() },
+                        onCancelSearch = dismiss,
+                        onClearQuery = { query = ""; submitted = null },
+                        onOpenSearchPage = { submitted = null },
+                    ),
+                    tabs = null,
+                    modifier = Modifier,
+                )
+            }
         }
     }
 }

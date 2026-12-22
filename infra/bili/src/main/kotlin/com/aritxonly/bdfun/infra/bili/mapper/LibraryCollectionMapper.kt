@@ -8,23 +8,13 @@ import com.aritxonly.bdfun.infra.bili.biliImage as image
 import com.aritxonly.bdfun.infra.bili.biliAvatar as avatar
 import com.aritxonly.bdfun.infra.bili.parseBiliDurationText as parseDurationText
 import org.json.JSONObject
+import com.aritxonly.bdfun.core.domain.VideoFolders
 
-internal fun mapFavoriteFolderIds(root: JSONObject): Set<Long> {
-    val data = root.optJSONArray("data") ?: root.optJSONObject("data")?.optJSONArray("list")
-    val out = mutableSetOf<Long>()
-    data?.let { arr ->
-        for (i in 0 until arr.length()) {
-            val item = arr.opt(i)
-            when (item) {
-                is Number -> out.add(item.toLong())
-                is JSONObject -> {
-                    val id = item.l("id").takeIf { it > 0 } ?: item.l("media_id")
-                    if (id > 0) out.add(id)
-                }
-            }
-        }
-    }
-    return out
+internal fun mapVideoFolders(data: JSONObject): VideoFolders {
+    val selected = data.optJSONArray("list").objects()
+        .filter { it.optInt("fav_state") == 1 }
+        .mapNotNullTo(mutableSetOf()) { it.l("id").takeIf { id -> id > 0 } }
+    return VideoFolders(mapFavoriteFolders(data), selected)
 }
 
 internal fun mapFavoriteFolders(data: JSONObject): List<FavoriteFolder> =

@@ -44,10 +44,28 @@ class DanmakuModerationStateHolder(private val repository: VideoMetadataReposito
 
     suspend fun syncConfig(config: DanmakuCloudConfig): Boolean = repository.syncDanmakuConfig(config) is Outcome.Success
 
-    suspend fun loadRules(): Boolean = ruleWrites.withLock {
+    suspend fun syncKeywords(
+        pending: Set<String>,
+        accountCurrent: () -> Boolean,
+        confirmed: (Set<String>) -> Unit,
+    ): Boolean = ruleWrites.withLock {
+        if (!accountCurrent()) return@withLock false
         val result = repository.danmakuRules() as? Outcome.Success ?: return@withLock false
+        if (!accountCurrent()) return@withLock false
         mutableState.update { it.copy(rules = result.value) }
-        true
+        if (pending.isEmpty()) return@withLock true
+        val known = result.value.filter { it.kind == DanmakuRuleKind.Keyword }.mapTo(mutableSetOf()) { it.value }
+        val uploaded = mutableListOf<DanmakuCloudRule>()
+        for (word in pending - known) {
+            if (!accountCurrent()) return@withLock false
+            val added = repository.addDanmakuRule(DanmakuRuleKind.Keyword, word) as? Outcome.Success ?: continue
+            uploaded += added.value
+            known += word
+        }
+        if (!accountCurrent()) return@withLock false
+        if (uploaded.isNotEmpty()) mutableState.update { it.copy(rules = (it.rules + uploaded).distinctBy { rule -> rule.id }) }
+        confirmed(pending intersect known)
+        known.containsAll(pending)
     }
 
     suspend fun addRule(kind: DanmakuRuleKind, value: String): Boolean = ruleWrites.withLock {

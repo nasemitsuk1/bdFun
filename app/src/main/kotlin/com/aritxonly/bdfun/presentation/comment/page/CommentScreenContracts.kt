@@ -10,8 +10,12 @@ internal data class CommentScreenRequest(
     val commentOid: String = aid.toString(), val commentType: Int = 1,
     val focusRootRpid: Long = 0L, val focusTargetRpid: Long = 0L,
 )
+internal data class CommentScreenInsets(
+    val top: Dp = 0.dp, val bottom: Dp = 96.dp,
+    val refreshIndicatorTop: Dp? = null, val pullRefreshEnabled: Boolean = true,
+)
 internal data class CommentScreenLayout(
-    val bare: Boolean = false, val topInset: Dp = 0.dp, val bottomPadding: Dp = 96.dp,
+    val bare: Boolean = false, val insets: CommentScreenInsets = CommentScreenInsets(),
     val trackBackProgress: Boolean = false, val showLoading: Boolean = true,
     val threadPlayerBottom: Dp? = null, val threadPaneWidth: Dp? = null,
     val playerFullscreen: Boolean = false, val flatList: Boolean = false,
@@ -23,5 +27,4 @@ internal data class CommentScreenLayout(
     val immersiveStatusBar: Boolean = false,
 )
 internal typealias CommentScreenHeader = LazyListScope.() -> Unit
-
 

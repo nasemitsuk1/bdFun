@@ -44,6 +44,7 @@ internal fun IndexedSettingComponent(entry: Setting, value: SettingValue?, runti
 private fun IndexedDropdown(entry: Setting, value: SettingValue, runtime: SettingsPageRuntime,
     controller: IndexedSettingsStateHolder) {
     val ui = remember(entry.prefName) { SettingsAppearancePresentationStateHolder() }
+    var pendingChange by remember(entry.prefName) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     LaunchedEffect(value, entry.options) { ui.pendingDark = null }
     val description = if (entry.prefName == "decoder_mode") when ((value as? SettingValue.Number)?.value) {
         1 -> "优先硬件解码，失败时自动回退"
@@ -62,10 +63,11 @@ private fun IndexedDropdown(entry: Setting, value: SettingValue, runtime: Settin
         selected = selected,
         closedValue = closedValue,
         onSelected = { index ->
-            if (entry.prefName in setOf("dark_mode", "color_style")) {
+            if (entry.prefName in setOf("dark_mode", "color_style", "design_style")) {
                 ui.pendingDark = index
-                runtime.scope.launch {
-                    delay(260)
+                pendingChange?.cancel()
+                pendingChange = runtime.scope.launch {
+                    delay(if (entry.prefName == "design_style") 420L else 260L)
                     updateIndexedSetting(controller, runtime, entry.prefName, entry.options[index].value)
                 }
             } else updateIndexedSetting(controller, runtime, entry.prefName, entry.options[index].value)
