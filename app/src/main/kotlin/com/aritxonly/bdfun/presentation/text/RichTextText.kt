@@ -13,7 +13,8 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import com.aritxonly.bdfun.core.application.*
 
 @Composable
-internal fun PlainEmoteText(text: String, style: EmoteTextStyle, modifier: Modifier) {
+internal fun PlainEmoteText(text: String, style: EmoteTextStyle, modifier: Modifier,
+    overflow: androidx.compose.ui.text.style.TextOverflow, onTextLayout: (androidx.compose.ui.text.TextLayoutResult) -> Unit) {
     val color = style.color
     val fontSize = style.fontSize
     val lineHeight = style.lineHeight
@@ -33,13 +34,15 @@ internal fun PlainEmoteText(text: String, style: EmoteTextStyle, modifier: Modif
             ),
         ),
         maxLines = maxLines,
-        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        overflow = overflow,
+        onTextLayout = onTextLayout,
         modifier = modifier,
     )
 }
 
 @Composable
-internal fun AnnotatedEmoteText(annotated: AnnotatedString, inline: Map<String, InlineTextContent>, style: EmoteTextStyle, modifier: Modifier) {
+internal fun AnnotatedEmoteText(annotated: AnnotatedString, inline: Map<String, InlineTextContent>, style: EmoteTextStyle, modifier: Modifier,
+    overflow: androidx.compose.ui.text.style.TextOverflow, onTextLayout: (androidx.compose.ui.text.TextLayoutResult) -> Unit) {
     val color = style.color
     val fontSize = style.fontSize
     val lineHeight = style.lineHeight
@@ -60,7 +63,8 @@ internal fun AnnotatedEmoteText(annotated: AnnotatedString, inline: Map<String, 
             ),
         ),
         maxLines = maxLines,
-        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        overflow = overflow,
+        onTextLayout = onTextLayout,
         modifier = modifier,
     )
 }

@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -75,6 +76,7 @@ fun PlayerSurface(
                 },
                 onRelease = { host -> host.dispose() },
             )
+            PortraitTransitionFrame(ui, fullscreen && !presentation.pictureInPicture)
         }
 
 
@@ -109,6 +111,26 @@ fun PlayerSurface(
 
     }
 
+}
+
+/** 只覆盖 SurfaceView 变更尺寸的前几帧，播放、弹幕和手势不间断。 */
+@Composable
+private fun PortraitTransitionFrame(ui: VideoPlayerUiStateHolder, visible: Boolean) {
+    val frame = ui.portraitFrame.value ?: return
+    val opacity = remember(frame) { androidx.compose.animation.core.Animatable(1f) }
+    androidx.compose.runtime.LaunchedEffect(frame, visible) {
+        if (visible) {
+            repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+            opacity.animateTo(0f, androidx.compose.animation.core.tween(90))
+        }
+        if (ui.portraitFrame.value === frame) ui.portraitFrame.value = null
+    }
+    if (visible) androidx.compose.foundation.Image(
+        bitmap = remember(frame) { frame.asImageBitmap() },
+        contentDescription = null,
+        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = opacity.value },
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+    )
 }
 
 /** 由视频层绘制底色，弹幕和热门弹幕共用上层；二级面板仍由控件层单独遮罩。 */

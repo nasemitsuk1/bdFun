@@ -23,6 +23,7 @@ import java.util.Date
 import java.util.Locale
 
 fun hasNextPage(info: FullscreenPlayerInfo): Boolean {
+    if (info.localNext != null) return true
     if (info.pages.size <= 1) return false
     val index = info.pages.indexOfFirst { it.cid == info.currentCid }
     return index >= 0 && index + 1 < info.pages.size

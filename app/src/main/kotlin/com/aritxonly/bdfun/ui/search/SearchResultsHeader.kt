@@ -29,7 +29,7 @@ import com.aritxonly.teakui.icons.AppGlyph
 import com.aritxonly.teakui.navigation.TeakMorphMenuAnchor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val SearchTabLabels = listOf("视频", "番剧", "影视", "用户")
+private val SearchTabLabels = listOf("视频", "直播", "番剧", "影视", "用户")
 private val SearchTabAccent = Color(0xFFFB7299)
 
 @Composable
@@ -52,7 +52,7 @@ internal fun ResultsTabHeader(
             modifier = Modifier
                 .align(if (wide) Alignment.CenterEnd else Alignment.Center)
                 .padding(end = if (wide) 64.dp else 0.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SearchTabLabels.forEachIndexed { index, label ->

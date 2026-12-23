@@ -1,6 +1,8 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.navigateToSpace
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.icons.AppGlyph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,6 +33,8 @@ import coil.compose.AsyncImage
 import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+internal val FeedItem.isPinnedPost: Boolean get() = moduleTag.trim() == "置顶"
 
 @Composable
 internal fun FeedCardAuthor(
@@ -104,16 +108,30 @@ internal fun FeedCardAuthor(
                 modifier = Modifier.offset(x = 1.dp),
             )
         }
-        // 省略号贴卡片最右；横排垂直居中，恰好和左边头像同高。
-        if (moreMorphState != null) {
-            VideoCardMoreButton(
-                onClick = onMore ?: {},
-                touchSize = 24.dp,
-                iconSize = 16.dp,
-                morphState = moreMorphState,
-                onMorphTrigger = onMore,
-            )
-        }
+        FeedAuthorBadges(item, moreMorphState, onMore)
     }
+}
 
+@Composable
+private fun FeedAuthorBadges(
+    item: FeedItem,
+    moreMorphState: com.aritxonly.teakui.navigation.TeakMorphMenuState?,
+    onMore: (() -> Unit)?,
+) {
+    if (item.isPinnedPost) {
+        RoleBadge(text = "置顶") { tint ->
+            AppGlyph(teakIcons.drawables.ArrowUpToLine, tint, size = 10.dp)
+        }
+        if (moreMorphState != null) Spacer(Modifier.width(4.dp))
+    }
+    // 省略号贴卡片最右；横排垂直居中，恰好和左边头像同高。
+    if (moreMorphState != null) {
+        VideoCardMoreButton(
+            onClick = onMore ?: {},
+            touchSize = 24.dp,
+            iconSize = 16.dp,
+            morphState = moreMorphState,
+            onMorphTrigger = onMore,
+        )
+    }
 }

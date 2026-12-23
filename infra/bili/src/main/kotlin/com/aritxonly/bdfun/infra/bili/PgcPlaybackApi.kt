@@ -40,7 +40,8 @@ internal suspend fun BiliApiContext.pgcVideoDetail(epId: Long, seasonId: Long = 
     // 不再先查 season 再按 bvid 查一次 video（柯南这类上千集的老番会重复拉整季）。
     if (epId <= 0L && seasonId <= 0L) throw BiliException(-400, "缺少番剧标识")
     val season = if (epId > 0L) pgcSeasonByEpisode(epId) else pgcSeason(seasonId)
-    val episode = season.episodes.firstOrNull { it.epId == epId }
+    val target = if (epId > 0L) epId else recentEpisodes.resolve(mid, seasonId, season.userStatus.lastEpId)
+    val episode = season.episodes.firstOrNull { it.epId == target }
         ?: season.episodes.firstOrNull { it.epId == season.userStatus.lastEpId }
         ?: season.episodes.firstOrNull { it.sectionTitle == "正片" && it.cid > 0L }
         ?: season.episodes.firstOrNull()

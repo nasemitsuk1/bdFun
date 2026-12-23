@@ -177,14 +177,12 @@ private fun BoxScope.InlineChromeTransport(state: InlineChromeState, actions: In
         Spacer(Modifier.width(7.dp))
         if (state.portraitVideo) LocalPortraitMode.current?.takeIf { it.showEntry }?.let { mode ->
             PortraitModeButton(toDetail = false) {
-                mode.detailTab = null
-                mode.active = true
-                actions.onFullscreen()
+                actions.onFullscreen(mode)
             }
             Spacer(Modifier.width(5.dp))
         }
         val portraitMode = LocalPortraitMode.current
-        CompactIconButton(onClick = { portraitMode?.detailTab = null; actions.onFullscreen() }, size = 29.dp) {
+        CompactIconButton(onClick = { portraitMode?.detailTab = null; actions.onFullscreen(null) }, size = 29.dp) {
             AppGlyph(MiuixIcons.Regular.ExpandMore, Color.White, size = 20.dp, contentDescription = "全屏")
         }
     }

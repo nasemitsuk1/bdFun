@@ -19,7 +19,7 @@ data class InlineChromeActions(
     val onPlayPause: () -> Unit,
     val onSeek: (Long) -> Unit,
     val scrub: FullscreenScrubActions,
-    val onFullscreen: () -> Unit,
+    val onFullscreen: (PortraitMode?) -> Unit,
     val onListen: () -> Unit,
     val onPictureInPicture: () -> Unit,
     val onCast: () -> Unit,

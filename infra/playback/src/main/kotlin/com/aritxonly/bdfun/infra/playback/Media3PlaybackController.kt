@@ -35,17 +35,11 @@ class Media3PlaybackController(
     private val bufferOptions: () -> Pair<String, Boolean>,
     loudnessEq: Boolean,
     diagnosticLog: ((String) -> Unit)? = null,
+    concurrentPlayback: kotlinx.coroutines.flow.Flow<Boolean> = kotlinx.coroutines.flow.emptyFlow(),
 ) : PlaybackController {
     private val receivedBytes = java.util.concurrent.atomic.AtomicLong()
     override val transferredBytes: Long get() = receivedBytes.get()
-    private val transferCounter = object : androidx.media3.datasource.TransferListener {
-        override fun onTransferInitializing(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean) {}
-        override fun onTransferStart(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean) {}
-        override fun onBytesTransferred(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean, bytesTransferred: Int) {
-            if (isNetwork) receivedBytes.addAndGet(bytesTransferred.toLong())
-        }
-        override fun onTransferEnd(source: androidx.media3.datasource.DataSource, dataSpec: androidx.media3.datasource.DataSpec, isNetwork: Boolean) {}
-    }
+    private val transferCounter = PlaybackTransferCounter(receivedBytes)
     private val appContext = context.applicationContext
     private val network = PlaybackNetworkMonitor(appContext, diagnosticLog)
     val player: ExoPlayer = buildPlayer(appContext, decoderMode, buffering, loudnessEq, diagnosticLog, network)
@@ -114,6 +108,12 @@ class Media3PlaybackController(
     }
     init {
         player.addListener(observer)
+        // 同一播放器交接给后台后仍响应设置，释放时由 recoveryScope 一并取消。
+        recoveryScope.launch {
+            concurrentPlayback.collect { allowed ->
+                player.setAudioAttributes(player.audioAttributes, !allowed)
+            }
+        }
         diagnostics?.let(player::addAnalyticsListener)
     }
 

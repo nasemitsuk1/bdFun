@@ -54,7 +54,8 @@ object TeakOneTake {
         openWith(context, anchor, radiusPx, foregroundColor, fallback) { activity ->
             val snapshot = video.withKnownVideoDimension()
             createRouteIntent(activity, Route.Video(snapshot.bvid, snapshot.aid, snapshot, fromVideoPage = activity is VideoActivity,
-                seekMs = if (snapshot.extras.startPositionIsExplicit) snapshot.startPositionMs.coerceAtLeast(1L) else 0L))
+                seekMs = if (snapshot.extras.startPositionIsExplicit) snapshot.startPositionMs.coerceAtLeast(1L) else 0L,
+                epId = snapshot.recommendationEpisodeId))
         }
     }
 

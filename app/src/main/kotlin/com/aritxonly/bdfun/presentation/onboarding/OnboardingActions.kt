@@ -2,7 +2,8 @@ package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.feature.onboarding.application.*
 
-internal class OnboardingActions(private val controller: OnboardingStateHolder, private val onAccept: () -> Unit) {
+internal class OnboardingActions(private val controller: OnboardingStateHolder, private val onAccept: () -> Unit,
+    val indexed: com.aritxonly.bdfun.feature.settings.application.IndexedSettingsStateHolder) {
     fun go(step: Int) = controller.go(step)
     fun setAccepted(value: Boolean) = controller.setAccepted(value)
     fun openTerms() = controller.openTerms()
@@ -21,6 +22,4 @@ internal class OnboardingActions(private val controller: OnboardingStateHolder, 
     fun setBottomBarRaise(value: Boolean) = controller.setBottomBarRaise(value)
     fun setScrollTopEnabled(value: Boolean) = controller.setScrollTopEnabled(value)
     fun setBlurEnabled(value: Boolean) = controller.setBlurEnabled(value)
-    fun setContinueAfterVideoExit(value: Boolean) = controller.setContinueAfterVideoExit(value)
-    fun setContinueAfterAppExit(value: Boolean) = controller.setContinueAfterAppExit(value)
 }

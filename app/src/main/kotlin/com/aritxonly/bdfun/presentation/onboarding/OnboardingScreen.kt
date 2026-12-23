@@ -20,10 +20,15 @@ import com.aritxonly.teakui.TeakOverlayHost
 
 /** 首次引导与设置中的回放共用原页面顺序、宿主与切换动画。 */
 @Composable
-fun OnboardingScreen(onAccept: () -> Unit, onExit: () -> Unit) {
+internal fun OnboardingScreen(indexed: com.aritxonly.bdfun.feature.settings.application.IndexedSettingsStateHolder,
+    onBasicSettings: () -> Unit, onAccept: () -> Unit, onExit: () -> Unit) {
     val controller = rememberOnboardingController()
     val state by controller.state.collectAsState()
-    val actions = OnboardingActions(controller, onAccept)
+    // 首次安装时主页尚未启动，用户进入基础设置后同步与设置页相同的可见项。
+    androidx.compose.runtime.LaunchedEffect(state.step) {
+        if (state.step == com.aritxonly.bdfun.feature.onboarding.application.STEP_BASIC) onBasicSettings()
+    }
+    val actions = OnboardingActions(controller, onAccept, indexed)
     BackHandler { if (controller.back()) onExit() }
     TeakOverlayHost(Color.Transparent) {
         Box(modifier = Modifier.fillMaxSize()) {

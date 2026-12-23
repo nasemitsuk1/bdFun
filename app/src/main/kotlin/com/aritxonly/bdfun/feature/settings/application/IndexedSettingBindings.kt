@@ -63,6 +63,8 @@ private fun playbackBindings(repository: SettingsRepository) = mapOf(
         { repository.playback.discBreathCoverColor = (it as SettingValue.Flag).value }),
     "background_play" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.backgroundPlay) },
         { repository.playback.backgroundPlay = (it as SettingValue.Flag).value }),
+    "allow_concurrent_playback" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.allowConcurrentPlayback) },
+        { repository.playback.allowConcurrentPlayback = (it as SettingValue.Flag).value }),
     "resume_playback" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.resumePlayback) },
         { repository.playback.resumePlayback = (it as SettingValue.Flag).value }),
     "gesture_brightness_volume" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.gestureBrightnessVolume) },

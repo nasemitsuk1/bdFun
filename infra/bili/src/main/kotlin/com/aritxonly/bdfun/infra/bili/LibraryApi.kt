@@ -269,6 +269,9 @@ internal suspend fun BiliApiContext.cloudResumePositionMs(
 internal suspend fun BiliApiContext.reportHistory(
     report: com.aritxonly.bdfun.core.domain.PlaybackHistoryReport,
 ): Boolean = withContext(Dispatchers.IO) {
+    if (report.epId > 0 && report.seasonId > 0 && report.progressSec >= 3) {
+        recentEpisodes.record(mid, report.seasonId, report.epId)
+    }
     if (report.aid <= 0 || report.cid <= 0 || !isLoggedIn) return@withContext false
     val progress = report.progressSec.coerceAtLeast(0)
     val params = buildMap {

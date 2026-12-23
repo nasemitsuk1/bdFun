@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
  */
 internal class BangumiPageStateHolder(private val repository: PgcDiscoverRepository) {
     val gridState = LazyGridState()
+    var banners by mutableStateOf<List<com.aritxonly.bdfun.core.model.home.HomeBanner>>(emptyList())
+        private set
     var following by mutableStateOf<List<BangumiCard>>(emptyList())
         private set
     var cards by mutableStateOf<List<BangumiCard>>(emptyList())
@@ -105,6 +107,10 @@ internal class BangumiPageStateHolder(private val repository: PgcDiscoverReposit
         try {
             // 三条线并行：头图时间表最先出，最近追番/推荐各自完成就上屏，互不等待。
             coroutineScope {
+                launch {
+                    val result = repository.banners()
+                    if (current == token) banners = (result as? Outcome.Success)?.value.orEmpty()
+                }
                 launch {
                     val followed = when (val result = repository.following(1)) {
                         is Outcome.Success -> result.value

@@ -1,0 +1,22 @@
+    resource 0x11030156 array/screen_rotation_animation_activity_list PUBLIC
+      () (array) size=22
+        ["tv.danmaku.bili/.ui.video.VideoDetailsActivity,topVideo", "com.youku.phone/com.youku.ui.activity.DetailActivity,topVideo", "tv.danmaku.bili/com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity,topVideo", "com.smile.gifmaker/com.yxcorp.gifshow.corona.detail.CoronaDetailActivity,topVideo", 
+         "com.kuaishou.nebula/com.yxcorp.gifshow.corona.detail.CoronaDetailActivity,topVideo", "com.autonavi.minimap/com.autonavi.map.activity.NewMapActivity,fullscreen", "com.tencent.mm/.plugin.finder.feed.ui.FinderLiveVisitorWithoutAffinityUI,centerTopVideo", "com.tencent.mm/.ui.chatting.gallery.ImageGalleryUI,center", 
+         "com.tencent.mm/.plugin.finder.ui.FinderHomeAffinityUI,centerVideo", "com.qiyi.video/org.qiyi.android.video.MainActivity,centerTopVideo", "com.qiyi.video/.WelcomeActivity,centerTopVideo", "com.android.browser/.BrowserSettingsActivity,ui,centerTopVideo", 
+         "com.zhihu.android/.video_entity.VideoEntitySerialHostActivity,centerTopVideo", "com.zhihu.android/.feature.short_container_feature.ui.ShortContainerHostActivity,centerTopVideo", "com.zhihu.android/.video_entity.VideoEntityHostActivity,topVideo", "com.android.browser/.homepage.infoflow.InfoFlowVideoActivity,topVideo", 
+         "com.tencent.qqlive/.ona.activity.HomeActivity,centerTopVideo", "com.ss.android.article.video/.activity.SplashActivity,centerTopVideo", "com.miui.newhome/.business.ui.details.VideoDetailActivity,topVideo", "com.smile.gifmaker/com.yxcorp.gifshow.HomeActivity,centerTopVideo:captureScreenShot", 
+         "com.google.android.youtube/com.google.android.apps.youtube.app.watchwhile.MainActivity,topVideo", "com.bilibili.app.in/com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity,topVideo"]
+      (sw600dp) (array) size=0
+        []
+
+    resource 0x11030157 array/screen_rotation_animation_package_list PUBLIC
+      () (array) size=28
+        ["com.qiyi.video,topVideo", "com.hunantv.imgo.activity,topVideo", "tv.danmaku.bili,topVideo", "com.tencent.mobileqq,centerVideo", 
+         "com.smile.gifmaker,centerTopVideo", "com.kuaishou.nebula,centerTopVideo", "com.baidu.searchbox,centerTopVideo", "com.xingin.xhs,centerTopVideo", 
+         "com.miui.video,topVideo", "com.ss.android.article.news,centerTopVideo", "com.ss.android.article.lite,centerTopVideo", "com.sina.weibo,centerTopVideo", 
+         "com.quark.browser,centerVideo", "com.kugou.android,centerTopVideo", "com.baidu.searchbox.lite,centerVideo", "cn.xuexi.android,centerVideo", 
+         "com.tencent.qqlive,topVideo", "com.google.android.youtube,centerVideo", "com.netflix.mediaclient,topVideo", "com.instagram.android,centerTopVideo", 
+         "com.facebook.katana,centerTopVideo", "com.twitter.android,centerVideo", "com.miui.videoplayer,topVideo", "com.bilibili.app.in,centerTopVideo", 
+         "com.iqiyi.i18n,topVideo", "com.youku.international.phone,topVideo", "com.tencent.qqlivei18n,topVideo", "com.hunantv.imgo.activity.inter,topVideo"]
+      (sw600dp) (array) size=0
+        []

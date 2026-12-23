@@ -82,6 +82,15 @@ private fun AnnotatedString.Builder.appendVideoPlayGlyph(
     appendInlineContent(id)
 }
 
+internal fun AnnotatedString.Builder.appendRichTopic(runtime: RichTextRenderContext, hit: RichTextHit) {
+    val keyword = hit.topic ?: return
+    withLink(androidx.compose.ui.text.LinkAnnotation.Clickable(
+        tag = "topic-${hit.start}",
+        styles = androidx.compose.ui.text.TextLinkStyles(style = SpanStyle(color = runtime.linkColor)),
+        linkInteractionListener = { runtime.actions.onTopic(keyword) },
+    )) { append(runtime.content.text.substring(hit.start, hit.end)) }
+}
+
 internal fun AnnotatedString.Builder.appendRichTimestamp(runtime: RichTextRenderContext, hit: RichTextHit) {
     val seconds = hit.timestampSeconds ?: return
     withLink(

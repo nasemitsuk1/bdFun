@@ -59,11 +59,11 @@ window.SETTINGS_CATALOG = [
             "default": 0,
             "options": [
               {
-                "title": "跟随",
+                "title": "自动",
                 "value": 0
               },
               {
-                "title": "HyperOS",
+                "title": "HyperOS（推荐）",
                 "value": 1
               },
               {
@@ -578,6 +578,12 @@ window.SETTINGS_CATALOG = [
       {
         "title": "后台播放",
         "settings": [
+          {
+            "pref_name": "allow_concurrent_playback",
+            "type": "switch",
+            "title": "允许与其他应用同时播放",
+            "default": false
+          },
           {
             "pref_name": "background_play",
             "type": "switch",

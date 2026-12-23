@@ -57,8 +57,8 @@
             "cloud_managed": true,
             "default": 0,
             "options": [
-              { "title": "跟随", "value": 0 },
-              { "title": "HyperOS", "value": 1 },
+              { "title": "自动", "value": 0 },
+              { "title": "HyperOS（推荐）", "value": 1 },
               { "title": "ColorOS", "value": 2 },
               { "title": "OriginOS", "value": 3 }
             ]
@@ -565,6 +565,12 @@
       {
         "title": "后台播放",
         "settings": [
+          {
+            "pref_name": "allow_concurrent_playback",
+            "type": "switch",
+            "title": "允许与其他应用同时播放",
+            "default": false
+          },
           {
             "pref_name": "background_play",
             "type": "switch",

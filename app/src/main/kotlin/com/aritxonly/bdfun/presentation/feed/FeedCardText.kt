@@ -20,7 +20,7 @@ internal fun FeedCardText(item: FeedItem, expanded: Boolean) {
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
 
-    if (item.moduleTag.isNotBlank()) {
+    if (item.moduleTag.isNotBlank() && !item.isPinnedPost) {
         Text(item.moduleTag, color = colors.primary, fontSize = 12.sp,
             modifier = Modifier.padding(top = 8.dp))
     }
@@ -45,6 +45,7 @@ internal fun FeedCardText(item: FeedItem, expanded: Boolean) {
                 // 接口正文常以空行结尾；直接渲染会给最后一行再留一整行高度，
                 // 看起来就是文字和下面视频中间空了一大块。
                 text = item.text.trimEnd(),
+                feedTopics = true,
                 mentions = item.mentions,
                 extraEmotes = item.emotes,
             ),

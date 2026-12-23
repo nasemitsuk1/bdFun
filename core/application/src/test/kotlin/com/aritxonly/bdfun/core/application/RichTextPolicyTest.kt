@@ -7,6 +7,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RichTextPolicyTest {
+    @Test fun feedTopicsKeepTheirDisplayRangeAndExcludeDelimitersFromSearch() {
+        val text = "#音乐 分享##旅行# [笑] #旅行#"
+        val plan = analyzeRichText(text, mapOf("笑" to "url"), emptyMap(), false, feedTopics = true)
+        assertEquals(listOf("音乐 分享", "旅行", "旅行"), plan.hits.mapNotNull { it.topic })
+        assertEquals("#音乐 分享#", text.substring(plan.hits.first().start, plan.hits.first().end))
+        assertFalse(analyzeRichText("#旅行#", emptyMap(), emptyMap(), false, feedTopics = true).plainText(false))
+        assertTrue(analyzeRichText("#旅行#", emptyMap(), emptyMap(), false).plainText(false))
+    }
+
     @Test fun commentDictionaryAloneResolvesUninstalledPackagesAndNestedNames() {
         val emotes = mapOf("[未下载包_笑[开心]]" to "remote", "未下载包_笑" to "short")
         val text = "[未下载包_笑[开心]] [未下载包_笑] [未下载包_笑[开心]]"

@@ -31,6 +31,7 @@ interface SearchRepository {
     suspend fun suggestions(query: String): Outcome<List<String>>
     suspend fun users(keyword: String, page: Int = 1): Outcome<List<SearchUser>>
     suspend fun popularUsers(keyword: String): Outcome<List<SearchUser>> = Outcome.Success(emptyList())
+    suspend fun liveRooms(keyword: String, page: Int): Outcome<List<com.aritxonly.bdfun.core.model.live.LiveCard>> = Outcome.Success(emptyList())
     suspend fun videos(request: SearchRequest): Outcome<List<VideoItem>>
     /** 番剧/影视搜索；[bangumi] 为 true 用 media_bangumi，否则 media_ft。 */
     suspend fun pgc(keyword: String, bangumi: Boolean, page: Int = 1): Outcome<List<SearchPgcItem>>

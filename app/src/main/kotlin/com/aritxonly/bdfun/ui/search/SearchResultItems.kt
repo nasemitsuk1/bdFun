@@ -187,6 +187,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultFoot
     colors: top.yukonga.miuix.kmp.theme.Colors,
     endText: String = "没有更多了",
     modifier: Modifier = Modifier,
+    showLoadingText: Boolean = true,
 ) {
     if (loadingMore) {
         item(key = "video-loading-more", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
@@ -196,9 +197,11 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultFoot
             ) {
                 // 和首页信息流尾部一致：加载图标 + 文案，不再只有一行字。
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    com.aritxonly.teakui.chrome.TeakLoadingIndicator()
-                    Spacer(Modifier.height(6.dp))
-                    Text("加载中…", color = colors.onBackgroundVariant, fontSize = 12.sp)
+                    com.aritxonly.teakui.chrome.TeakLoadingIndicator(label = null)
+                    if (showLoadingText) {
+                        Spacer(Modifier.height(6.dp))
+                        Text("加载中…", color = colors.onBackgroundVariant, fontSize = 12.sp)
+                    }
                 }
             }
         }
@@ -222,9 +225,6 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchVideoResu
     val loading = content.loading
     val loadedOnce = content.loadedOnce
     val error = content.error
-    if (loading && results.isEmpty()) {
-        videoResultSkeleton(keyPrefix = "search-skeleton")
-    }
     videoResultRows(results, "r", onOpenVideo)
     if (loadedOnce && !loading && results.isEmpty() && error == null) {
         item(key = "empty-videos", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
@@ -244,7 +244,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchVideoPage
     pageColors: top.yukonga.miuix.kmp.theme.Colors,
 ) {
     if (content.results.isEmpty()) return
-    videoResultFooter(loadingMore = content.loadingMore, end = content.end, colors = pageColors)
+    videoResultFooter(loadingMore = content.loadingMore, end = content.end, colors = pageColors, showLoadingText = false)
 }
 
 internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchUserResultItems(
@@ -255,11 +255,6 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchUserResul
     val loading = content.loading
     val loadedOnce = content.loadedOnce
     val error = content.error
-    if (loading && users.isEmpty()) {
-        item(key = "search-user-loading", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-            com.aritxonly.teakui.chrome.TeakLoadingArea()
-        }
-    }
     itemsIndexed(items = users, key = { index, user -> "u$index-" + user.mid }) { _, user ->
         SearchUserRow(user = user, onClick = { onOpenUser(user) })
     }
@@ -274,7 +269,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchUserResul
         }
     }
     if (users.isNotEmpty()) {
-        videoResultFooter(loadingMore = content.userPaging.loadingMore, end = content.userPaging.end, colors = pageColors)
+        videoResultFooter(loadingMore = content.userPaging.loadingMore, end = content.userPaging.end, colors = pageColors, showLoadingText = false)
     }
 }
 
@@ -287,9 +282,6 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchPgcResult
 ) {
     val loading = content.pgc.loading
     val loadedOnce = content.pgc.loadedOnce
-    if (loading && items.isEmpty()) {
-        videoResultSkeleton(count = 5, keyPrefix = "pgc-skeleton-$label")
-    }
     itemsIndexed(items = items, key = { index, item -> "pgc-$label-$index-" + item.seasonId }) { _, item ->
         SearchPgcRow(item)
     }

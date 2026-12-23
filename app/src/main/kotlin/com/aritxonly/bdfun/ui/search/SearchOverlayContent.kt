@@ -25,7 +25,7 @@ internal fun SearchOverlayContent(
     content: com.aritxonly.bdfun.feature.search.application.SearchUiState,
     onPickKeyword: (String) -> Unit, onOpenVideo: (VideoItem) -> Unit, onOpenUser: (SearchUser) -> Unit,
     onLoadMore: () -> Unit = {},
-    onLoadMoreUsers: () -> Unit = {},
+    onLoadMoreCategory: (Int) -> Unit = {},
     landingEntry: SearchLandingEntry = SearchLandingEntry(),
     wideResultsBar: (@Composable (@Composable () -> Unit) -> Unit)? = null,
 ) {
@@ -44,7 +44,7 @@ internal fun SearchOverlayContent(
     val showSuggestions = submitted == null || (transition?.running == true && !transition.editing)
     if (retainedResult != null) {
         resultStateHolder.SaveableStateProvider(retainedResult) {
-            SearchResults(content, ui, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers, wideResultsBar)
+            SearchResults(content, ui, onOpenVideo, onOpenUser, onLoadMore, { onLoadMoreCategory(4) }, { onLoadMoreCategory(1) }, wideResultsBar)
         }
     }
     if (showSuggestions) {

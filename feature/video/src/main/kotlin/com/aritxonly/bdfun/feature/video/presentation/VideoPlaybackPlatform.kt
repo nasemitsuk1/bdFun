@@ -28,6 +28,9 @@ interface VideoOutput {
     /** 只有纹理输出能抓帧；直通表面返回 null，调用方按“没有背景图”处理。 */
     fun captureThirdSize(): Bitmap?
 
+    /** 仅在用户主动展开竖屏时请求一帧，受保护或未就绪的输出可跳过。 */
+    suspend fun portraitTransitionFrame(): Bitmap? = null
+
     /** 换输出表面前先解绑，避免旧视图把新表面清掉。 */
     fun release()
 }

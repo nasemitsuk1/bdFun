@@ -29,6 +29,7 @@ class Media3LivePlayback(
     context: Context,
     private val layoutId: Int,
     cookie: String = "",
+    allowConcurrentPlayback: Boolean = false,
 ) : LivePlayback {
     private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -46,6 +47,7 @@ class Media3LivePlayback(
         )
 
     private val player = ExoPlayer.Builder(appContext)
+        .setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, !allowConcurrentPlayback)
         .setMediaSourceFactory(
             DefaultMediaSourceFactory(
                 DefaultDataSource.Factory(appContext, httpDataSource),

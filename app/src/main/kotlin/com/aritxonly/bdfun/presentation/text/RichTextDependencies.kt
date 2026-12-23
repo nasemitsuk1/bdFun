@@ -9,6 +9,7 @@ internal class RichTextDependencies(
     val emotes: EmotePresentationState, val titles: VideoLinkTitleStore,
     val createEmojiPanel: (kotlinx.coroutines.CoroutineScope) -> EmojiPanelStateHolder,
     val openVideo: (android.content.Context, String) -> Unit,
+    val openTopic: (android.content.Context, String) -> Unit,
     val emoteImages: coil.ImageLoader? = null,
 )
 internal val LocalRichTextDependencies = staticCompositionLocalOf<RichTextDependencies> { error("富文本依赖尚未装配") }

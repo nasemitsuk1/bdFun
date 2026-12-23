@@ -7,6 +7,7 @@ import com.aritxonly.bdfun.core.model.video.SubtitleCue
 import com.aritxonly.bdfun.core.model.video.SubtitleTrack
 import com.aritxonly.bdfun.core.model.video.VideoPage
 import com.aritxonly.bdfun.core.model.video.VideoChapter
+import com.aritxonly.bdfun.core.model.video.VideoItem
 
 enum class FullscreenPanel {
     None,
@@ -31,6 +32,7 @@ data class FullscreenPlayerInfo(
     val interaction: FullscreenInteractionInfo,
     val media: FullscreenMediaInfo,
     val chapters: List<VideoChapter> = emptyList(),
+    val localNext: VideoItem? = null,
 ) {
     val title get() = video.title
     val author get() = video.author

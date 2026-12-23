@@ -71,6 +71,8 @@ class VideoPlayerUiStateHolder(
     val dragBase = mutableFloatStateOf(0.5f)
     val seekPreviewMs = mutableLongStateOf(-1L)
     val seekBaseMs = mutableLongStateOf(0L)
+    internal var portraitEntry: Job? = null
+    internal val portraitFrame = mutableStateOf<android.graphics.Bitmap?>(null)
     val playerViewRef = mutableStateOf<VideoOutput?>(null)
     val mediaSession = mutableStateOf<ForegroundMediaSession?>(null)
     val lastFullscreenForControls = mutableStateOf(initialFullscreen)

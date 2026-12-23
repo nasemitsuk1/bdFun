@@ -4,12 +4,15 @@ import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakI
 import com.aritxonly.bdfun.openInAppWebPage
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,14 +49,24 @@ internal fun SpaceProfileDetails(
     ) {
         SpaceProfileNameActions(content, actions)
         Spacer(Modifier.height(8.dp))
-        SpaceProfileBadges(content, actions)
-
-        SpaceOfficialProfile(content, actions)
-
-        Spacer(Modifier.height(10.dp))
-        ExpandableSign(
-            text = profile?.sign.orEmpty().ifBlank { "这个人很神秘，什么都没有写" },
+        val sign = profile?.sign.orEmpty().ifBlank { "这个人很神秘，什么都没有写" }
+        val signState = remember(sign) { SpaceSignStateHolder() }
+        val signProgress = com.aritxonly.teakui.chrome.rememberManualProgress(
+            target = if (signState.expanded) 1f else 0f,
+            durationMs = 420f,
+            easing = androidx.compose.animation.core.FastOutSlowInEasing,
         )
+        Box(Modifier.fillMaxWidth()) {
+            Column {
+                Box(Modifier.fillMaxWidth().heightIn(min = if (signState.expandable) 20.dp else 0.dp).padding(end = if (signState.expandable) 24.dp else 0.dp)) {
+                    SpaceProfileBadges(content, actions)
+                }
+                SpaceOfficialProfile(content, actions)
+                Spacer(Modifier.height(10.dp))
+                ExpandableSign(sign, signState, signProgress)
+            }
+            if (signState.expandable) SpaceSignToggle(signState, signProgress)
+        }
 
         Spacer(Modifier.height(8.dp))
         SpaceProfileCharge(content, actions)

@@ -16,7 +16,7 @@ internal const val EmoteDisplayScale = 1.2f
 internal data class EmoteTextContent(val text: String, val prefix: String? = null,
     val extraEmotes: Map<String, String> = emptyMap(), val mentions: Map<String, Long> = emptyMap(),
     /** 被 @ 的大会员名字：折叠回复里的引用目标要跟着用主题色，而不是灰色。 */
-    val vipMentions: Set<String> = emptySet())
+    val vipMentions: Set<String> = emptySet(), val feedTopics: Boolean = false)
 @androidx.compose.runtime.Immutable
 internal data class EmoteTextStyle(val color: Color, val fontSize: TextUnit, val lineHeight: TextUnit,
     val prefixColor: Color = color, val prefixWeight: FontWeight = FontWeight.Normal,
@@ -36,11 +36,14 @@ internal data class EmoteTextDecorations(val prefixBadge: (@Composable () -> Uni
     // 折叠回复正文本身就是「 回复 @某人 : …」，再补一个冒号会变成「某某：回复 @某人」，所以这里可关掉。
     val prefixColon: Boolean = true,
     /** 点作者名：折叠回复预览里用它跳到该用户主页。 */
-    val onPrefixClick: (() -> Unit)? = null)
+    val onPrefixClick: (() -> Unit)? = null,
+    val endGap: TextUnit = TextUnit.Unspecified,
+    val overflow: androidx.compose.ui.text.style.TextOverflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 internal class RichTextActions(
     val onVideo: (String) -> Unit, val onUri: (String) -> Unit, val onMentionClick: ((Long) -> Unit)?,
     /** 点评论里的时间点：秒数；null 表示当前页面没有播放器，不标色也不可点。 */
     val onSeek: ((Int) -> Unit)? = null,
+    val onTopic: (String) -> Unit,
 )
 internal class RichTextRenderContext(val content: EmoteTextContent, val style: EmoteTextStyle,
     val decorations: EmoteTextDecorations, val actions: RichTextActions, val linkColor: Color,

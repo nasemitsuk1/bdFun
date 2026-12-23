@@ -82,6 +82,7 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
             SettingCase("danmakuKeywordFilter", false, true, { it.danmakuKeywordFilter }, { s, v -> s.danmakuKeywordFilter = v }),
             SettingCase("danmakuKeywords", emptySet<String>(), setOf("过滤词"), { it.danmakuKeywords }, { s, v -> s.danmakuKeywords = v }),
             SettingCase("backgroundPlay", false, true, { it.backgroundPlay }, { s, v -> s.backgroundPlay = v }),
+            SettingCase("allowConcurrentPlayback", false, true, { it.allowConcurrentPlayback }, { s, v -> s.allowConcurrentPlayback = v }),
             SettingCase("backgroundPip", false, true, { it.backgroundPip }, { s, v -> s.backgroundPip = v }),
             SettingCase("continueAfterVideoExit", false, true, { it.continueAfterVideoExit }, { s, v -> s.continueAfterVideoExit = v }),
             SettingCase("stopOnVideoPageExit", true, false, { it.stopOnVideoPageExit }, { s, v -> s.stopOnVideoPageExit = v }),

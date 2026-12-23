@@ -45,7 +45,8 @@ fun LoadInitialVideo(
             return@LaunchedEffect
         }
         // 从相关推荐点进去再返回：直接用缓存，不再重新请求
-        val cached = readCache.video(video.bvid)?.takeIf { it.matchesPart(video.cid) }
+        val cached = readCache.video(video.bvid)?.takeIf { it.matchesPart(video.cid) &&
+            (epId <= 0L || it.detail.epId == epId) && (seasonId <= 0L || it.detail.seasonId == seasonId) }
         if (cached != null) {
             ports.log(
                 "VIDEO",

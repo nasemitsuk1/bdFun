@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -50,7 +51,7 @@ fun UpBadge() = RoleBadge("UP")
 @Composable
 fun AnchorBadge() = RoleBadge("主播")
 
-/** 身份小胶囊的统一实现：UP / 主播 都用它，避免两处样式漂移。 */
+/** UP、主播和置顶等小标签共用配色、字号与圆角。 */
 @Composable
 fun RoleBadge(
     text: String,
@@ -59,13 +60,19 @@ fun RoleBadge(
     backgroundAlpha: Float = 0.14f,
     textColor: Color = color,
     fontSize: androidx.compose.ui.unit.TextUnit = 9.sp,
+    leadingIcon: (@Composable (Color) -> Unit)? = null,
 ) {
-    Box(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .clip(Capsule())
             .background(color.copy(alpha = backgroundAlpha))
             .padding(horizontal = 4.dp, vertical = 1.dp),
     ) {
+        if (leadingIcon != null) {
+            leadingIcon(textColor)
+            Spacer(Modifier.width(2.dp))
+        }
         Text(
             text = text,
             color = textColor,

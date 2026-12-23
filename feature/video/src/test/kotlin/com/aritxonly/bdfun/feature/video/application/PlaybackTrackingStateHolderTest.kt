@@ -61,6 +61,17 @@ class PlaybackTrackingStateHolderTest {
         assertNull(holder.activeSegment(snapshot, "video-one", 2, 1000, emptySet()))
         assertNull(holder.activeSegment(snapshot, "video-one", 1, 1000, setOf("one")))
     }
+    @Test fun nextEpisodeDoesNotInheritPreviousHeartbeatDeadline() = runBlocking {
+        val fake = Fake()
+        val holder = PlaybackTrackingStateHolder(fake, fake)
+        val tick = PlaybackSnapshot(playing = true, positionMs = 3500)
+        holder.reportIfDue(1, 2, tick, 15000, "BV1", 77, 88)
+        holder.reportIfDue(3, 4, tick, 19000, "BV2", 78, 88)
+        holder.reportIfDue(3, 4, tick, 20000, "BV2", 78, 88)
+        assertEquals(2, fake.calls)
+        assertEquals(78L, fake.report?.epId)
+    }
+
     @Test fun pgcReportCarriesEpisodeAndSeason() = runBlocking {
         val fake = Fake()
         val holder = PlaybackTrackingStateHolder(fake, fake)

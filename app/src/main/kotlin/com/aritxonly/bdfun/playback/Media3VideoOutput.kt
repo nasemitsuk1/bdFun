@@ -55,6 +55,27 @@ internal class Media3VideoOutput(
         return runCatching { texture.getBitmap(width, height) }.getOrNull()
     }
 
+    override suspend fun portraitTransitionFrame(): Bitmap? {
+        if (visibleMode != PlaybackVideoOutputMode.Standard) return null
+        val surface = visible?.videoSurfaceView as? SurfaceView ?: return captureThirdSize()
+        if (!surface.isAttachedToWindow || !surface.holder.surface.isValid ||
+            surface.width <= 0 || surface.height <= 0) return null
+        // 只复制视频面，避开控件和弹幕。限制长边，避免全分辨率 GPU 回读。
+        val scale = minOf(1f, 720f / maxOf(surface.width, surface.height))
+        val frame = Bitmap.createBitmap((surface.width * scale).toInt().coerceAtLeast(1),
+            (surface.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        return kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
+            try {
+                android.view.PixelCopy.request(surface, frame, { result ->
+                    val valid = result == android.view.PixelCopy.SUCCESS && surface === visible?.videoSurfaceView
+                    continuation.resumeWith(Result.success(if (valid) frame else null))
+                }, android.os.Handler(android.os.Looper.getMainLooper()))
+            } catch (_: IllegalArgumentException) {
+                continuation.resumeWith(Result.success(null))
+            }
+        }
+    }
+
     override fun release() {
         controller.detachVideoOutput(this)
         remove(visible)

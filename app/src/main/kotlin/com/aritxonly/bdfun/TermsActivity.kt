@@ -30,6 +30,8 @@ class TermsActivity : BdFunActivity() {
         setContent {
             TeakBareTheme(settings = settings) { _, _ ->
                 OnboardingScreen(
+                    indexed = settings.indexed,
+                    onBasicSettings = AppGraph::refreshRemoteSettings,
                     onAccept = {
                         settings.onboardingAcked = true
                         settings.termsAckedVersion = BuildConfig.VERSION_NAME

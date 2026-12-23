@@ -72,8 +72,11 @@ internal class VideoFullscreenActionBindings(
         touch()
         val pages = fullscreenInfo.pages
         val index = pages.indexOfFirst { it.cid == fullscreenInfo.currentCid }
-        val next = pages.getOrNull(index + 1)
-        if (next == null) {
+        val next = if (index >= 0) pages.getOrNull(index + 1) else null
+        val localNext = fullscreenInfo.localNext
+        if (localNext != null && (index < 0 || index + 1 >= fullscreenInfo.partCount)) {
+            actions.navigation.onRelatedClick(localNext)
+        } else if (next == null) {
             context.showToast(
                 if (pages.size <= 1) "下一集不存在" else "已经是最后一集",
             )

@@ -22,6 +22,8 @@ interface LiveDiscoverRepository {
  * 首页「番剧」段的读取接口：最近追番 + 推荐。
  */
 interface PgcDiscoverRepository {
+    suspend fun banners(): Outcome<List<com.aritxonly.bdfun.core.model.home.HomeBanner>> = Outcome.Success(emptyList())
+
     suspend fun following(page: Int = 1): Outcome<List<BangumiCard>>
 
     suspend fun recommend(page: Int = 1): Outcome<List<BangumiCard>>

@@ -24,6 +24,8 @@ class BiliLiveDiscoverRepository(private val api: BiliBackend) : LiveDiscoverRep
 
 /** 首页番剧段：最近追番 + 推荐。 */
 class BiliPgcDiscoverRepository(private val api: BiliBackend) : PgcDiscoverRepository {
+    override suspend fun banners() = biliOutcome { api.pgcHomeBanners(com.aritxonly.bdfun.core.model.home.HomeChannel.Bangumi) }
+
     override suspend fun following(page: Int): com.aritxonly.bdfun.core.common.Outcome<List<BangumiCard>> =
         biliOutcome { api.pgcFollowing(page) }
 
@@ -56,6 +58,8 @@ private val CINEMA_SEASON_TYPES = listOf(2, 5, 3, 7)
  * 时间表同样并行合并。任一类型失败只是少一段内容，不影响其余类型。
  */
 class BiliCinemaDiscoverRepository(private val api: BiliBackend) : CinemaDiscoverRepository {
+    override suspend fun banners() = biliOutcome { api.pgcHomeBanners(com.aritxonly.bdfun.core.model.home.HomeChannel.Cinema) }
+
     override suspend fun following(page: Int): com.aritxonly.bdfun.core.common.Outcome<List<BangumiCard>> =
         biliOutcome { api.pgcFollowing(page, type = CINEMA_FOLLOW_TYPE) }
 

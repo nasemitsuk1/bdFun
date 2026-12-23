@@ -4,6 +4,7 @@ import com.aritxonly.bdfun.core.application.videoTextUrls
 import com.aritxonly.bdfun.core.application.videoTextTokens
 import com.aritxonly.bdfun.core.application.trimVideoTextToken
 
+private val FeedTopic = Regex("""#([^#\r\n]+)#""")
 internal val EmoteToken = Regex("\\[([^\\]]+)]")
 
 data class RichTextHit(
@@ -11,13 +12,14 @@ data class RichTextHit(
     val mentionName: String? = null, val mentionMid: Long = 0L, val linkUrl: String? = null, val video: Boolean = false,
     /** 评论里的时间点（如 13:10）：点了跳到视频对应进度。 */
     val timestampSeconds: Int? = null,
+    val topic: String? = null,
 )
 data class RichTextAnalysis(
     val hits: List<RichTextHit>, val hasEmote: Boolean, val hasMention: Boolean, val hasUrl: Boolean,
     val mentionList: List<Map.Entry<String, Long>>,
     val hasTimestamp: Boolean = false,
 ) {
-    fun plainText(trailing: Boolean) = !hasEmote && !hasMention && !hasUrl && !hasTimestamp && !trailing
+    fun plainText(trailing: Boolean) = !hasEmote && !hasMention && !hasUrl && !hasTimestamp && !trailing && hits.isEmpty()
 }
 
 /**
@@ -58,6 +60,7 @@ fun analyzeRichText(
     /** 只有当前页面能把时间点转成 seek 时才标色；动态详情等无播放器的地方保持纯文本。 */
     timestampClick: Boolean = false,
     videoTokens: List<String> = videoTextTokens(text),
+    feedTopics: Boolean = false,
 ): RichTextAnalysis {
     val compiled = mentionPattern(mentions, mentionClick)
     val mentionRegex = compiled.pattern
@@ -67,6 +70,15 @@ fun analyzeRichText(
     val mayHaveEmote = emotes.isNotEmpty() && '[' in text && ']' in text
     if (mayHaveEmote) addRichEmotes(hits, text, emotes)
     if (mentionRegex != null) addRichMentions(hits, text, mentionRegex, mentions)
+    if (feedTopics && '#' in text) {
+        for (match in FeedTopic.findAll(text)) {
+            val keyword = match.groupValues[1].trim()
+            val start = match.range.first
+            val end = match.range.last + 1
+            if (keyword.isEmpty() || hits.any { it.start < end && start < it.end }) continue
+            hits += RichTextHit(start, end, topic = keyword)
+        }
+    }
     if (timestampClick) addRichTimestamps(hits, text)
     if (hits.size > 1) hits.sortBy { it.start }
     return RichTextAnalysis(hits, mayHaveEmote && EmoteToken.containsMatchIn(text),

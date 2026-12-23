@@ -32,7 +32,8 @@ internal const val BANGUMI_FAN_FADE_END = 2.45f
  */
 internal fun bangumiFanSlot(index: Int, focus: Float, count: Int, radius: Float = 2f): Float {
     require(count > 0) { "fan count must be positive" }
-    val center = radius + 0.5f
+    // 头图不足一整排时也把首张放在中心，避免单张被环绕到负槽位。
+    val center = minOf(radius + 0.5f, count / 2f)
     val raw = (index - focus + center) % count
     val wrapped = if (raw < 0f) raw + count else raw
     return wrapped - center

@@ -22,22 +22,24 @@ fun Modifier.clipRevealHeight(progress: Float): Modifier = drawWithContent {
     else clipRect { this@drawWithContent.drawContent() }
 }
 
-fun Modifier.revealBlur(topPx: Float, progress: Float): Modifier = composed {
+fun Modifier.revealBlur(topPx: Float, progress: Float): Modifier =
+    if (blurActive(progress)) animatedRevealBlur(topPx, progress) else this
+
+private fun Modifier.animatedRevealBlur(topPx: Float, progress: Float): Modifier = composed {
     val layer = rememberGraphicsLayer()
     drawWithContent {
-        if (!blurActive(progress)) {
-            drawContent()
-            return@drawWithContent
-        }
-        val top = topPx.coerceIn(0f, size.height)
+        val start = topPx.coerceIn(0f, size.height)
+        val bottom = start + (size.height - start) * progress
+        // 超长正文仅模糊正在露出的末段，避免为整篇内容分配离屏缓冲区。
+        val top = maxOf(start, bottom - 240.dp.toPx())
         clipRect(bottom = top) { this@drawWithContent.drawContent() }
-        val visible = ((size.height - top) * progress).roundToInt()
+        val visible = (bottom - top).roundToInt()
         if (visible == 0) return@drawWithContent
 
         val radius = 6.dp.toPx() * (1f - progress)
         layer.renderEffect = BlurEffect(radius, radius, TileMode.Decal)
         // 只录制新露出的部分。四周留出透明像素，让模糊自然扩散而不露出下一行。
-        val pad = 18.dp.roundToPx()
+        val pad = kotlin.math.ceil(radius * 3f).toInt()
         val extra = pad.toFloat()
         layer.record(size = IntSize(size.width.roundToInt() + 2 * pad, visible + 2 * pad)) {
             translate(left = extra, top = extra - top) {

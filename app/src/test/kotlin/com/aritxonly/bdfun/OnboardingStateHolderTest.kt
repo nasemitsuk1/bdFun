@@ -1,6 +1,9 @@
 package com.aritxonly.bdfun
 
 import com.aritxonly.bdfun.feature.onboarding.application.*
+import com.aritxonly.bdfun.core.domain.SettingsIndex
+import com.aritxonly.bdfun.core.model.settings.*
+import com.aritxonly.bdfun.feature.settings.application.IndexedSettingsStateHolder
 
 import com.aritxonly.bdfun.feature.settings.application.MemorySettingsPreferences
 import com.aritxonly.bdfun.feature.settings.application.SettingsStateHolder
@@ -15,10 +18,34 @@ class OnboardingStateHolderTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val prefs = MemorySettingsPreferences()
         val repository = SettingsStateHolder.create(prefs, TestHistoryCodec, scope)
+        private val entries = listOf("background_play", "show_disc_after_video", "allow_concurrent_playback").map {
+            Setting(it, "switch", it, null, SettingValue.Flag(false))
+        } + Setting("design_style", "dropdown", "设计风格", null, SettingValue.Number(0),
+            listOf(SettingOption("自动", SettingValue.Number(0)), SettingOption("HyperOS（推荐）", SettingValue.Number(1))))
+        private val index = SettingsIndex(listOf(SettingsCategory("基础", "settings/basic", null,
+            listOf(SettingsGroup("基础", entries)))))
+        val indexed = IndexedSettingsStateHolder(index, repository, repository.state, scope)
         fun holder(step: Int = STEP_WELCOME) = OnboardingStateHolder(repository.appearance,
-            repository.general, repository.playback, repository.state.map { Unit }, scope, step)
+            repository.general, repository.state.map { Unit }, scope, step)
         override fun close() { scope.cancel() }
     }
+    @Test fun onboardingSharesPlaybackAndDesignSettings() {
+        Fixture().use { f ->
+            val holder = com.aritxonly.bdfun.ui.OnboardingActions(f.holder(), {}, f.indexed)
+            assertSame(f.indexed, holder.indexed)
+            assertEquals(SettingValue.Number(0), holder.indexed.state.value.values["design_style"])
+            holder.indexed.update("design_style", SettingValue.Number(1))
+            holder.indexed.update("background_play", SettingValue.Flag(true))
+            holder.indexed.update("show_disc_after_video", SettingValue.Flag(true))
+            assertEquals(1, f.repository.designStyle)
+            assertTrue(f.repository.backgroundPlay)
+            assertTrue(f.repository.continueAfterVideoExit)
+            assertFalse(f.repository.allowConcurrentPlayback)
+            f.repository.designStyle = 0
+            assertEquals(SettingValue.Number(0), holder.indexed.state.value.values["design_style"])
+        }
+    }
+
     @Test fun initialStateProjectsExistingPreferencesWithoutAcknowledging() {
         Fixture().use { f ->
             f.repository.darkMode = 2; f.repository.colorStyle = 1; f.repository.interfaceStyle = 1

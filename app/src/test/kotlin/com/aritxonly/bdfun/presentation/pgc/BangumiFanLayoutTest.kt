@@ -6,6 +6,13 @@ import org.junit.Test
 
 class BangumiFanLayoutTest {
 
+    @Test fun shortOfficialListsKeepFirstBannerCentered() {
+        for (count in 1..5) {
+            assertEquals(0f, bangumiFanSlot(0, 0f, count), 0f)
+            assertEquals(0f, bangumiFanSlot(0, 0f, count, 4f), 0f)
+        }
+    }
+
     private fun slots(focus: Float, count: Int = 6): List<Float> =
         (0 until count).map { bangumiFanSlot(it, focus, count) }
 

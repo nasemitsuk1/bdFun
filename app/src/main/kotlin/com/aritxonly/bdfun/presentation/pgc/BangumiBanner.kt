@@ -62,6 +62,8 @@ internal data class BangumiBannerItem(
     val title: String,
     val subtitle: String,
     val seasonId: Long,
+    val link: String? = null,
+    val key: String = "season:$seasonId",
 )
 
 /** 在已确认的扇形比例上整体放大 10%：卡宽、间距、高度、圆角、字号一起放大。 */
@@ -105,23 +107,23 @@ private val FanEasing = CubicBezierEasing(0.22f, 0.9f, 0.24f, 1f)
 @Composable
 internal fun BangumiBanner(
     items: List<BangumiBannerItem>,
-    onOpen: (Long) -> Unit,
+    onOpen: (BangumiBannerItem) -> Unit,
 ) {
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
     // 竖屏 5 张可见，横屏 9 张可见；多留一张停在隐藏位等待入场。
     val visibleRadius = if (landscape) 4f else 2f
     val slotCount = if (landscape) 10 else BANGUMI_FAN_SLOT_COUNT
-    val fan = remember(items, slotCount) { items.distinctBy { it.seasonId }.take(slotCount) }
+    val fan = remember(items, slotCount) { items.distinctBy { it.key } }
     if (fan.isEmpty()) {
         BangumiBannerPlaceholder()
         return
     }
-    // 简介是后补的：用 seasonId 作为焦点状态的 key，标题/简介更新时不重置轮播位置。
-    val fanIds = remember(fan) { fan.map { it.seasonId } }
+    // 标题或简介更新时保持焦点；官方物料使用独立稳定键。
+    val fanIds = remember(fan) { fan.map { it.key } }
     val count = fan.size
-    // 只有卡数刚好等于槽位数时两端才各有一张隐藏卡，能无缝环绕；不够时退化成静态扇形。
-    val canCycle = count == slotCount
+    // 卡数达到槽位数时有隐藏卡过渡；不足时退化为静态扇形。
+    val canCycle = count >= slotCount
     val focus = remember(fanIds) { Animatable(0f) }
     val scope = rememberCoroutineScope()
     // 手动操作后暂停自动轮播；每次点卡/划动都重新计时 8 秒。
@@ -150,10 +152,10 @@ internal fun BangumiBanner(
         onSelect = { index ->
             val item = fan[index]
             val target = focus.targetValue
-            val targetSlot = bangumiFanSlot(index, target, count)
+            val targetSlot = bangumiFanSlot(index, target, count, visibleRadius)
             when {
-                !canCycle -> onOpen(item.seasonId)
-                abs(targetSlot) < 0.5f -> onOpen(item.seasonId)
+                !canCycle -> onOpen(item)
+                abs(targetSlot) < 0.5f -> onOpen(item)
                 else -> {
                     pauseAuto()
                     scope.launch {
@@ -228,12 +230,8 @@ private fun BangumiFanStage(
             fan.forEachIndexed { index, item ->
                 // 布局/层级只看目标槽位；逐帧的旋转、位移、透明度在 graphicsLayer 里读焦点，
                 // 动画期间不再重组 6 张卡片，避免切换时整片掉帧。
-                val slot = if (canCycle) {
-                    bangumiFanSlot(index, focus.targetValue, fan.size, visibleRadius)
-                } else {
-                    index - (fan.size - 1) / 2f
-                }
-                key(item.seasonId) {
+                val slot = bangumiFanSlot(index, focus.targetValue, fan.size, visibleRadius)
+                key(item.key) {
                     BangumiFanCard(
                         item = item,
                         slot = slot,

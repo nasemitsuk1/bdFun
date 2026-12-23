@@ -68,7 +68,7 @@ internal fun CollapsibleDescription(
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val widthPx = with(density) { maxWidth.toPx() }.toInt().coerceAtLeast(1)
         // 只量高度：不再像旧实现那样把正文切成两段分别绘制。
-        val measured = remember(annotatedText, style, widthPx, text != null) {
+        val measured = remember(annotatedText, style, widthPx, text != null, measurer) {
             if (text == null) {
                 Triple(0f, 0f, false)
             } else {
@@ -76,12 +76,8 @@ internal fun CollapsibleDescription(
                     text = annotatedText, style = style, maxLines = Int.MAX_VALUE,
                     constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx),
                 )
-                val twoLine = measurer.measure(
-                    text = annotatedText, style = style, maxLines = 2,
-                    constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx),
-                )
                 val fullPx = full.size.height.toFloat()
-                val twoPx = if (full.lineCount > 2) twoLine.size.height.toFloat() else fullPx
+                val twoPx = if (full.lineCount > 2) full.getLineBottom(1) else fullPx
                 Triple(fullPx, twoPx, full.lineCount > 2)
             }
         }
@@ -153,7 +149,7 @@ private fun CollapsibleTextOnly(
             )
         }
         // 折叠态在第二行末尾补省略号；展开过程中淡出。
-        if (hasMore) {
+        if (hasMore && progress < 1f) {
             Text(
                 text = annotatedText,
                 style = style,
@@ -203,7 +199,7 @@ private fun CollapsibleDescriptionWithTrailing(
         val shownPx = twoLinePx + (fullContentPx - twoLinePx) * progress
         val shownHeight = shownPx.roundToInt().coerceAtLeast(0)
         // 折叠态第二行末尾的省略号仍然叠在正文上，不参与内容高度。
-        val ellipsis = if (hasMore) {
+        val ellipsis = if (hasMore && progress < 1f) {
             subcompose("description_ellipsis") {
                 Text(
                     text = annotatedText,

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -110,6 +111,7 @@ internal fun PlayerInlineControls(
         onSelect = { fsActions.onSeek(it); chaptersOpen = false })
     // 半屏播放器：参考官方横屏的紧凑条，不再使用竖屏那套完整控件
     if (!fullscreen && !fsAudioOnly && !pictureInPicture) {
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -132,7 +134,7 @@ internal fun PlayerInlineControls(
                     immersiveStatusBar = immersiveStatusBar,
                     chapters = chapters,
                 ),
-                actions = inlineChromeActions(playback, observed, actions, fsActions, ui) { chaptersOpen = true },
+                actions = inlineChromeActions(playback, observed, actions, fsActions, ui, scope) { chaptersOpen = true },
                 appearance = ports.inlineAppearance(),
             )
         }
@@ -195,6 +197,7 @@ private fun inlineChromeActions(
     actions: VideoPlayerActions,
     fsActions: FullscreenActions,
     ui: VideoPlayerUiStateHolder,
+    scope: kotlinx.coroutines.CoroutineScope,
     onOpenChapters: () -> Unit,
 ): InlineChromeActions {
     val playing by observed.playing
@@ -233,9 +236,19 @@ private fun inlineChromeActions(
         onScrubLook = { fsSeekLook = it },
         onScrubPreview = { ui.fsBarPreviewMs.longValue = it },
         ),
-        onFullscreen = {
+        onFullscreen = { mode ->
             touch()
-            onToggleFullscreen()
+            if (mode == null) onToggleFullscreen()
+            else if (ui.portraitEntry?.isActive != true) {
+                ui.portraitEntry = scope.launch {
+                    val output = ui.playerViewRef.value
+                    val frame = kotlinx.coroutines.withTimeoutOrNull(64L) { output?.portraitTransitionFrame() }
+                    if (output === ui.playerViewRef.value) ui.portraitFrame.value = frame
+                    mode.detailTab = null
+                    mode.active = true
+                    onToggleFullscreen()
+                }
+            }
         },
         onListen = {
             touch()

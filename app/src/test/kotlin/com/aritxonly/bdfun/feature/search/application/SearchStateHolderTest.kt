@@ -13,6 +13,8 @@ class SearchStateHolderTest {
     private fun video(id: String) = VideoItem(id, 1, id, "", "", "", 1, 0, 0, 10, 0)
     private val user = SearchUser(1, "用户", "", "")
     private class Fake : SearchRepository {
+        var live: suspend (String, Int) -> Outcome<List<com.aritxonly.bdfun.core.model.live.LiveCard>> = { _, _ -> Outcome.Success(emptyList()) }
+        override suspend fun liveRooms(keyword: String, page: Int) = live(keyword, page)
         var hotCalls = 0
         val popularCalls = mutableListOf<String>()
         var popular: suspend (String) -> Outcome<List<SearchUser>> = { Outcome.Success(emptyList()) }
@@ -37,6 +39,43 @@ class SearchStateHolderTest {
         }
         override suspend fun pgc(keyword: String, bangumi: Boolean, page: Int) =
             Outcome.Success(emptyList<com.aritxonly.bdfun.core.model.pgc.SearchPgcItem>())
+    }
+
+    @Test fun liveSearchRetriesAndPaginatesIndependently() = runBlocking {
+        val source = Fake()
+        val pages = mutableListOf<Int>()
+        var fail = true
+        source.live = { _, page ->
+            pages += page
+            if (fail) { fail = false; Outcome.Failure(AppError.Network("失败")) }
+            else Outcome.Success(if (page == 1) listOf(com.aritxonly.bdfun.core.model.live.LiveCard(1, "标题", "主播", "", "")) else emptyList())
+        }
+        val holder = SearchStateHolder(source, wait = {})
+        holder.search("直播", SearchFilterState())
+        assertTrue(pages.isEmpty())
+        holder.loadMoreLiveRooms()
+        assertEquals("失败", holder.state.value.live.error)
+        holder.loadMoreLiveRooms()
+        assertEquals(1, holder.state.value.live.rooms.size)
+        holder.loadMoreLiveRooms()
+        assertTrue(holder.state.value.live.paging.end)
+        assertEquals(listOf(1, 1, 2), pages)
+    }
+
+    @Test fun oldLiveResponseCannotReplaceNewSearch() = runBlocking {
+        val source = Fake()
+        val pending = CompletableDeferred<Outcome<List<com.aritxonly.bdfun.core.model.live.LiveCard>>>()
+        source.live = { word, _ -> if (word == "旧") pending.await() else Outcome.Success(
+            listOf(com.aritxonly.bdfun.core.model.live.LiveCard(2, "新", "主播", "", ""))) }
+        val holder = SearchStateHolder(source, wait = {})
+        holder.search("旧", SearchFilterState())
+        val old = launch { holder.loadMoreLiveRooms() }
+        yield()
+        holder.search("新", SearchFilterState())
+        holder.loadMoreLiveRooms()
+        pending.complete(Outcome.Success(listOf(com.aritxonly.bdfun.core.model.live.LiveCard(1, "旧", "主播", "", ""))))
+        old.join()
+        assertEquals(2L, holder.state.value.live.rooms.single().roomId)
     }
 
     @Test fun videoAndPopularResultsArePublishedTogether() = runBlocking {

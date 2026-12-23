@@ -50,13 +50,11 @@ internal fun BangumiPage(
     // 排行榜内嵌在追番下面；数据在 AppContainer，页面只做投影。
     val rankUi by rankState.state.collectAsState()
     LaunchedEffect(rankState) { rankState.ensureLoaded() }
-    // 不在页面里自动 scrollToItem(0)：网格状态是单例，保留离开时的位置；
-    // 首屏/榜单/追番晚到都不再抢用户的滚动位置。
-    // 顶部头图：优先当周新番；不足 10 张时用榜单/推荐补位，保证扇形能循环与左右滑动。
-    val bannerItems = remember(rankUi.sections, state.cards, state.timeline) {
+    // 保留离开时的滚动位置，运营头图为空时回退时间表和榜单。
+    val bannerItems = remember(rankUi.sections, state.cards, state.timeline, state.banners) {
         bangumiBannerItems(state, rankUi.sections)
     }
-    LaunchedEffect(state.timeline) { state.ensureTimelineIntros() }
+    LaunchedEffect(state.timeline, state.banners) { if (state.banners.isEmpty()) state.ensureTimelineIntros() }
     BangumiPageEffects(state)
 
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
@@ -64,9 +62,7 @@ internal fun BangumiPage(
     // 横屏右侧不留 padding，左侧保留 10dp；竖屏左右都保留 10dp。
     val startPadding = 10.dp
     val endPadding = if (landscape) 0.dp else 10.dp
-    val columns = remember(landscape) {
-        if (landscape) GridCells.Adaptive(120.dp) else GridCells.Fixed(3)
-    }
+    val columns = remember(landscape) { if (landscape) GridCells.Adaptive(120.dp) else GridCells.Fixed(3) }
     com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
         isRefreshing = state.refreshing,
         onRefresh = { scope.launch { rankState.refresh() }; scope.launch { state.refresh() } },
@@ -89,7 +85,10 @@ internal fun BangumiPage(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "pgc-banner", span = { GridItemSpan(maxLineSpan) }) {
-                BangumiBanner(bannerItems) { seasonId -> openBangumi(context, seasonId) }
+                BangumiBanner(bannerItems) { item ->
+                    if (item.link != null) com.aritxonly.bdfun.openInAppWebPage(context, item.link)
+                    else if (item.seasonId > 0) openBangumi(context, item.seasonId)
+                }
             }
             bangumiFollowSection(state, context, startPadding, followingSectionTitle, endPadding)
             rankUi.error?.let { error ->
@@ -143,6 +142,10 @@ private fun bangumiBannerItems(
     state: BangumiPageStateHolder,
     sections: List<BangumiRankSection>,
 ): List<BangumiBannerItem> {
+    if (state.banners.isNotEmpty()) return state.banners.mapIndexed { index, banner ->
+        BangumiBannerItem(banner.imageUrl, banner.title, banner.subtitle.takeUnless { it == banner.title }.orEmpty(), 0L,
+            link = banner.link, key = "official:$index:${banner.imageUrl}")
+    }
     val fromTimeline = state.timeline.mapNotNull { card ->
         if (card.cover.isBlank()) null
         else BangumiBannerItem(card.cover, card.title, card.subtitle, card.seasonId)

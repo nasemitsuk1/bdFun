@@ -65,6 +65,7 @@ interface PlaybackSettings {
     var showPortraitEntry: Boolean
     var videoImmersiveStatusBar: Boolean
     var backgroundPlay: Boolean
+    var allowConcurrentPlayback: Boolean
     /** 后台播放（退出 App/锁屏）时自动进入画中画；只在 [backgroundPlay] 开启时出现。 */
     var backgroundPip: Boolean
     /** 旧开关：退出视频页停止。现在只是 continueAfterVideoExit 的反向别名。 */

@@ -11,6 +11,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import com.aritxonly.bdfun.core.model.settings.SettingValue
+import com.aritxonly.bdfun.feature.settings.application.indexedOptionIndex
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.onboarding.application.*
@@ -32,7 +35,7 @@ internal fun BasicPage(settings: OnboardingBasicSettings, actions: OnboardingAct
             Spacer(Modifier.height(8.dp))
             OnboardingAppearanceCard(settings, actions)
             OnboardingLayoutCard(settings, actions)
-            OnboardingPlaybackCard(settings, actions)
+            OnboardingPlaybackCard(actions)
             Spacer(Modifier.height(24.dp))
         }
         GuidePrimaryPill(text = "继续", modifier = Modifier.widthIn(max = 336.dp).fillMaxWidth(), onClick = onStart)
@@ -65,6 +68,7 @@ private fun OnboardingAppearanceCard(settings: OnboardingBasicSettings, actions:
                 actions.setColorStyle(it)
             },
         )
+        OnboardingIndexedRow(actions, "design_style")
         TeakSettingsDropdownRow(
             title = "界面风格",
             // 默认先展示 HyperOS 4；选项顺序与存储值解耦，存储值仍是 0/1/2。
@@ -80,20 +84,31 @@ private fun OnboardingAppearanceCard(settings: OnboardingBasicSettings, actions:
 }
 
 @Composable
-private fun OnboardingPlaybackCard(settings: OnboardingBasicSettings, actions: OnboardingActions) {
+private fun OnboardingPlaybackCard(actions: OnboardingActions) {
     TeakSettingsCard(title = "播放", modifier = Modifier.fillMaxWidth()) {
-        TeakSettingsSwitchRow(
-            title = "退出视频后继续播放",
-            description = "与设置页同一个开关，关闭后离开视频页立即暂停",
-            checked = settings.continueAfterVideoExit,
-            onCheckedChange = { actions.setContinueAfterVideoExit(it) },
+        OnboardingIndexedRow(actions, "show_disc_after_video")
+        OnboardingIndexedRow(actions, "background_play")
+    }
+}
+
+@Composable
+private fun OnboardingIndexedRow(actions: OnboardingActions, key: String) {
+    val controller = actions.indexed
+    val state = controller.state.collectAsState().value
+    val original = controller.index.settings[key] ?: return
+    val entry = state.exposure.project(original) ?: return
+    when (val value = state.values[key]) {
+        is SettingValue.Flag -> TeakSettingsSwitchRow(
+            entry.title, entry.subtitle.orEmpty(), value.value xor entry.inverted,
+        ) { controller.update(key, SettingValue.Flag(it xor entry.inverted)) }
+        is SettingValue.Number -> TeakSettingsDropdownRow(
+            title = entry.title,
+            description = entry.subtitle.orEmpty(),
+            options = entry.options.map { it.title },
+            selected = indexedOptionIndex(entry, value, fallback = 0),
+            onSelected = { controller.update(key, entry.options[it].value) },
         )
-        TeakSettingsSwitchRow(
-            title = "后台播放",
-            description = "退出 App 或锁屏后继续播放，与视频页「更多」里的后台播放相同",
-            checked = settings.continueAfterAppExit,
-            onCheckedChange = { actions.setContinueAfterAppExit(it) },
-        )
+        else -> Unit
     }
 }
 

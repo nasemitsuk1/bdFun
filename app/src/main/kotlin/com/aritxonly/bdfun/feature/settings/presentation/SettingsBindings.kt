@@ -106,6 +106,7 @@ open class SettingsBindings internal constructor(
     override var danmakuKeywords: Set<String> by projection.property("dmKeywordsState", { controller.danmakuKeywords }, { controller.danmakuKeywords = it })
     override var videoInteraction: Boolean by projection.property("videoInteractionState", { controller.videoInteraction }, { controller.videoInteraction = it })
     override var backgroundPlay: Boolean by projection.property("backgroundPlayState", { controller.backgroundPlay }, { controller.backgroundPlay = it })
+    override var allowConcurrentPlayback: Boolean by projection.property("allowConcurrentPlaybackState", { controller.allowConcurrentPlayback }, { controller.allowConcurrentPlayback = it })
     override var stopOnVideoPageExit: Boolean by projection.property("showDiscAfterVideoState", { !controller.showDiscAfterVideo }, { controller.showDiscAfterVideo = !it })
     override var showDiscAfterVideo: Boolean by projection.property("showDiscAfterVideoState", { controller.showDiscAfterVideo }, { controller.showDiscAfterVideo = it })
     override var exitVideoControl: Int by projection.property("exitVideoControlState", { controller.exitVideoControl }, { controller.exitVideoControl = it })

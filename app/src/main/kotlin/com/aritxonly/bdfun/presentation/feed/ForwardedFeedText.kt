@@ -36,6 +36,7 @@ internal fun ForwardedFeedText(item: FeedItem) {
         EmoteText(
             content = EmoteTextContent(
                 text = item.text,
+                feedTopics = true,
                 mentions = item.mentions,
                 extraEmotes = item.emotes,
             ),

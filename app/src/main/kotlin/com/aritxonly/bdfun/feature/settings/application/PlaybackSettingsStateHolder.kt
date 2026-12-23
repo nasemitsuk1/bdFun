@@ -42,27 +42,22 @@ internal class PlaybackSettingsStateHolder(
         prefs.getString("cdn_service", BASE_CDN_ID) ?: BASE_CDN_ID,
     )
 
-    /** 蓝牙耳机延迟补偿：检测到蓝牙输出时，让弹幕按设定延迟对齐。 */
     private val backgroundPipState = stateCell("backgroundPipState", prefs.getBoolean("background_pip", false))
     /** 退出 APP 后继续出声（默认关）。和视频页「更多」里的后台播放是同一个开关。 */
     private val backgroundPlayState = stateCell("backgroundPlayState", prefs.getBoolean("background_play", false))
+    private val allowConcurrentPlaybackState = stateCell("allowConcurrentPlaybackState", prefs.getBoolean("allow_concurrent_playback", false))
     /** 退出视频页后是否继续播放（默认关）；开始页和设置页共用，旧的 stop_on_video_page_exit 只做反向别名。 */
-    private val showDiscAfterVideoState =
-        stateCell("showDiscAfterVideoState", prefs.getBoolean("show_disc_after_video", false))
+    private val showDiscAfterVideoState = stateCell("showDiscAfterVideoState", prefs.getBoolean("show_disc_after_video", false))
     /** 退出视频后控件的形态：0 = 画中画，1 = 唱片。 */
-    private val exitVideoControlState =
-        stateCell("exitVideoControlState", prefs.getInt("exit_video_control", 1))
-    private val discBreathEnabledState =
-        stateCell("discBreathEnabledState", prefs.getBoolean("disc_breath_enabled", false))
-    private val discBreathCoverColorState =
-        stateCell("discBreathCoverColorState", prefs.getBoolean("disc_breath_cover_color", false))
+    private val exitVideoControlState = stateCell("exitVideoControlState", prefs.getInt("exit_video_control", 1))
+    private val discBreathEnabledState = stateCell("discBreathEnabledState", prefs.getBoolean("disc_breath_enabled", false))
+    private val discBreathCoverColorState = stateCell("discBreathCoverColorState", prefs.getBoolean("disc_breath_cover_color", false))
 
     /** 进入视频是否自动播放（默认开）。 */
     private val autoPlayState = stateCell("autoPlayState", prefs.getBoolean("auto_play", true))
 
     private val autoFullscreenState = stateCell("autoFullscreenState", prefs.getBoolean("auto_fullscreen", false))
-    private val autoExitFullscreenState =
-        stateCell("autoExitFullscreenState", prefs.getBoolean("auto_exit_fullscreen", false))
+    private val autoExitFullscreenState = stateCell("autoExitFullscreenState", prefs.getBoolean("auto_exit_fullscreen", false))
 
     /** 播放结束后是否自动连播（默认开，需记住用户关闭状态）。 */
     private val autoPlayNextState = stateCell("autoPlayNextState", prefs.getBoolean("auto_play_next", true))
@@ -142,14 +137,18 @@ internal class PlaybackSettingsStateHolder(
             prefs.edit().putBoolean("immersive_status", value).apply()
         }
 
-    /** 是否已经问过一次通知权限（避免每次进视频都弹）。 */
-    /** 评论正文字号倍率：默认 1.1（比原来略大），设置里 0.85~1.6 无极调节。 */
 
     override var backgroundPlay: Boolean
         get() = backgroundPlayState.value
         set(value) {
             backgroundPlayState.value = value
             prefs.edit().putBoolean("background_play", value).apply()
+        }
+    override var allowConcurrentPlayback: Boolean
+        get() = allowConcurrentPlaybackState.value
+        set(value) {
+            allowConcurrentPlaybackState.value = value
+            prefs.edit().putBoolean("allow_concurrent_playback", value).apply()
         }
 
     override var backgroundPip: Boolean

@@ -1,0 +1,524 @@
+{
+  "meta": {
+    "source": "/system_ext/framework/framework-ext-res/framework-ext-res.apk",
+    "extractedFrom": "Xiaomi 17 (25113PN0EC / pudding), HyperOS 4.0.8.0.XPCCNXM (OS4.0), Android 17 (SDK 37), build CP2A.260605.016",
+    "note": "sw600dp configurations define empty arrays; these local lists apply to phone configuration only. Cloud data (module miuiScreenRotationAnimation) overrides them at runtime."
+  },
+  "typeMap": {
+    "topVideo": 1,
+    "centerTopVideo": 2,
+    "centerVideo": 3,
+    "center": 4,
+    "ui": 5,
+    "unrecognized": "default"
+  },
+  "defaultTypeByDevice": {
+    "normalPhone": 4,
+    "tabletOrUnfoldedFoldOrFoldedFlip": 0,
+    "invalid": -1
+  },
+  "policyBits": {
+    "captureScreenShot": 1
+  },
+  "resources": {
+    "screen_rotation_animation_activity_list": {
+      "id": "0x11030156",
+      "decimal": 285409622
+    },
+    "screen_rotation_animation_package_list": {
+      "id": "0x11030157",
+      "decimal": 285409623
+    }
+  },
+  "cloud": {
+    "module": "miuiScreenRotationAnimation",
+    "activityKey": "screen_rotation_animation_activity_list",
+    "packageKey": "screen_rotation_animation_package_list",
+    "format": [
+      "package,type",
+      "component,type:policy1:policy2"
+    ],
+    "override": "non-empty JSONArray replaces the whole map; empty/invalid data is ignored"
+  },
+  "packageWhitelistRaw": [
+    "com.qiyi.video,topVideo",
+    "com.hunantv.imgo.activity,topVideo",
+    "tv.danmaku.bili,topVideo",
+    "com.tencent.mobileqq,centerVideo",
+    "com.smile.gifmaker,centerTopVideo",
+    "com.kuaishou.nebula,centerTopVideo",
+    "com.baidu.searchbox,centerTopVideo",
+    "com.xingin.xhs,centerTopVideo",
+    "com.miui.video,topVideo",
+    "com.ss.android.article.news,centerTopVideo",
+    "com.ss.android.article.lite,centerTopVideo",
+    "com.sina.weibo,centerTopVideo",
+    "com.quark.browser,centerVideo",
+    "com.kugou.android,centerTopVideo",
+    "com.baidu.searchbox.lite,centerVideo",
+    "cn.xuexi.android,centerVideo",
+    "com.tencent.qqlive,topVideo",
+    "com.google.android.youtube,centerVideo",
+    "com.netflix.mediaclient,topVideo",
+    "com.instagram.android,centerTopVideo",
+    "com.facebook.katana,centerTopVideo",
+    "com.twitter.android,centerVideo",
+    "com.miui.videoplayer,topVideo",
+    "com.bilibili.app.in,centerTopVideo",
+    "com.iqiyi.i18n,topVideo",
+    "com.youku.international.phone,topVideo",
+    "com.tencent.qqlivei18n,topVideo",
+    "com.hunantv.imgo.activity.inter,topVideo"
+  ],
+  "packageWhitelist": [
+    {
+      "raw": "com.qiyi.video,topVideo",
+      "package": "com.qiyi.video",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true
+    },
+    {
+      "raw": "com.hunantv.imgo.activity,topVideo",
+      "package": "com.hunantv.imgo.activity",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true
+    },
+    {
+      "raw": "tv.danmaku.bili,topVideo",
+      "package": "tv.danmaku.bili",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true
+    },
+    {
+      "raw": "com.tencent.mobileqq,centerVideo",
+      "package": "com.tencent.mobileqq",
+      "typeName": "centerVideo",
+      "type": 3,
+      "recognized": true
+    },
+    {
+      "raw": "com.smile.gifmaker,centerTopVideo",
+      "package": "com.smile.gifmaker",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true
+    },
+    {
+      "raw": "com.kuaishou.nebula,centerTopVideo",
+      "package": "com.kuaishou.nebula",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true
+    },
+    {
+      "raw": "com.baidu.searchbox,centerTopVideo",
+      "package": "com.baidu.searchbox",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true
+    },
+    {
+      "raw": "com.xingin.xhs,centerTopVideo",
+      "package": "com.xingin.xhs",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true
+    },
+    {
+      "raw": "com.miui.video,topVideo",
+      "package": "com.miui.video",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true
+    },
+    {
+      "raw": "com.ss.android.article.news,centerTopVideo",
+      "package": "com.ss.android.article.news",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true
+    },
+    {
+      "raw": "com.ss.android.article.lite,centerTopVideo",
+      "package": "com.ss.android.article.lite",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true
+    },
+    {
+      "raw": "com.sina.weibo,centerTopVideo",
+      "package": "com.sina.weibo",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true
+    },
+    {
+      "raw": "com.quark.browser,centerVideo",
+      "package": "com.quark.browser",
+      "typeName": "centerVideo",
+      "type": 3,
+      "recognized": true
+    },
+    {
+      "raw": "com.kugou.android,centerTopVideo",
+      "package": "com.kugou.android",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true
+    },
+    {
+      "raw": "com.baidu.searchbox.lite,centerVideo",
+      "package": "com.baidu.searchbox.lite",
+      "typeName": "centerVideo",
+      "type": 3,
+      "recognized": true
+    },
+    {
+      "raw": "cn.xuexi.android,centerVideo",
+      "package": "cn.xuexi.android",
+      "typeName": "centerVideo",
+      "type": 3,
+      "recognized": true
+    },
+    {
+      "raw": "com.tencent.qqlive,topVideo",
+      "package": "com.tencent.qqlive",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true
+    },
+    {
+      "raw": "com.google.android.youtube,centerVideo",
+      "package": "com.google.android.youtube",
+      "typeName": "centerVideo",
+      "type": 3,
+      "recognized": true
+    },
+    {
+      "raw": "com.netflix.mediaclient,topVideo",
+      "package": "com.netflix.mediaclient",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true
+    },
+    {
+      "raw": "com.instagram.android,centerTopVideo",
+      "package": "com.instagram.android",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true
+    },
+    {
+      "raw": "com.facebook.katana,centerTopVideo",
+      "package": "com.facebook.katana",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true
+    },
+    {
+      "raw": "com.twitter.android,centerVideo",
+      "package": "com.twitter.android",
+      "typeName": "centerVideo",
+      "type": 3,
+      "recognized": true
+    },
+    {
+      "raw": "com.miui.videoplayer,topVideo",
+      "package": "com.miui.videoplayer",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true
+    },
+    {
+      "raw": "com.bilibili.app.in,centerTopVideo",
+      "package": "com.bilibili.app.in",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true
+    },
+    {
+      "raw": "com.iqiyi.i18n,topVideo",
+      "package": "com.iqiyi.i18n",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true
+    },
+    {
+      "raw": "com.youku.international.phone,topVideo",
+      "package": "com.youku.international.phone",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true
+    },
+    {
+      "raw": "com.tencent.qqlivei18n,topVideo",
+      "package": "com.tencent.qqlivei18n",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true
+    },
+    {
+      "raw": "com.hunantv.imgo.activity.inter,topVideo",
+      "package": "com.hunantv.imgo.activity.inter",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true
+    }
+  ],
+  "activityWhitelistRaw": [
+    "tv.danmaku.bili/.ui.video.VideoDetailsActivity,topVideo",
+    "com.youku.phone/com.youku.ui.activity.DetailActivity,topVideo",
+    "tv.danmaku.bili/com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity,topVideo",
+    "com.smile.gifmaker/com.yxcorp.gifshow.corona.detail.CoronaDetailActivity,topVideo",
+    "com.kuaishou.nebula/com.yxcorp.gifshow.corona.detail.CoronaDetailActivity,topVideo",
+    "com.autonavi.minimap/com.autonavi.map.activity.NewMapActivity,fullscreen",
+    "com.tencent.mm/.plugin.finder.feed.ui.FinderLiveVisitorWithoutAffinityUI,centerTopVideo",
+    "com.tencent.mm/.ui.chatting.gallery.ImageGalleryUI,center",
+    "com.tencent.mm/.plugin.finder.ui.FinderHomeAffinityUI,centerVideo",
+    "com.qiyi.video/org.qiyi.android.video.MainActivity,centerTopVideo",
+    "com.qiyi.video/.WelcomeActivity,centerTopVideo",
+    "com.android.browser/.BrowserSettingsActivity,ui,centerTopVideo",
+    "com.zhihu.android/.video_entity.VideoEntitySerialHostActivity,centerTopVideo",
+    "com.zhihu.android/.feature.short_container_feature.ui.ShortContainerHostActivity,centerTopVideo",
+    "com.zhihu.android/.video_entity.VideoEntityHostActivity,topVideo",
+    "com.android.browser/.homepage.infoflow.InfoFlowVideoActivity,topVideo",
+    "com.tencent.qqlive/.ona.activity.HomeActivity,centerTopVideo",
+    "com.ss.android.article.video/.activity.SplashActivity,centerTopVideo",
+    "com.miui.newhome/.business.ui.details.VideoDetailActivity,topVideo",
+    "com.smile.gifmaker/com.yxcorp.gifshow.HomeActivity,centerTopVideo:captureScreenShot",
+    "com.google.android.youtube/com.google.android.apps.youtube.app.watchwhile.MainActivity,topVideo",
+    "com.bilibili.app.in/com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity,topVideo"
+  ],
+  "activityWhitelist": [
+    {
+      "raw": "tv.danmaku.bili/.ui.video.VideoDetailsActivity,topVideo",
+      "component": "tv.danmaku.bili/.ui.video.VideoDetailsActivity",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.youku.phone/com.youku.ui.activity.DetailActivity,topVideo",
+      "component": "com.youku.phone/com.youku.ui.activity.DetailActivity",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "tv.danmaku.bili/com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity,topVideo",
+      "component": "tv.danmaku.bili/com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.smile.gifmaker/com.yxcorp.gifshow.corona.detail.CoronaDetailActivity,topVideo",
+      "component": "com.smile.gifmaker/com.yxcorp.gifshow.corona.detail.CoronaDetailActivity",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.kuaishou.nebula/com.yxcorp.gifshow.corona.detail.CoronaDetailActivity,topVideo",
+      "component": "com.kuaishou.nebula/com.yxcorp.gifshow.corona.detail.CoronaDetailActivity",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.autonavi.minimap/com.autonavi.map.activity.NewMapActivity,fullscreen",
+      "component": "com.autonavi.minimap/com.autonavi.map.activity.NewMapActivity",
+      "typeName": "fullscreen",
+      "type": "default",
+      "recognized": false,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.tencent.mm/.plugin.finder.feed.ui.FinderLiveVisitorWithoutAffinityUI,centerTopVideo",
+      "component": "com.tencent.mm/.plugin.finder.feed.ui.FinderLiveVisitorWithoutAffinityUI",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.tencent.mm/.ui.chatting.gallery.ImageGalleryUI,center",
+      "component": "com.tencent.mm/.ui.chatting.gallery.ImageGalleryUI",
+      "typeName": "center",
+      "type": 4,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.tencent.mm/.plugin.finder.ui.FinderHomeAffinityUI,centerVideo",
+      "component": "com.tencent.mm/.plugin.finder.ui.FinderHomeAffinityUI",
+      "typeName": "centerVideo",
+      "type": 3,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.qiyi.video/org.qiyi.android.video.MainActivity,centerTopVideo",
+      "component": "com.qiyi.video/org.qiyi.android.video.MainActivity",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.qiyi.video/.WelcomeActivity,centerTopVideo",
+      "component": "com.qiyi.video/.WelcomeActivity",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.android.browser/.BrowserSettingsActivity,ui,centerTopVideo",
+      "component": "com.android.browser/.BrowserSettingsActivity",
+      "typeName": "",
+      "type": "default",
+      "recognized": false,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": true
+    },
+    {
+      "raw": "com.zhihu.android/.video_entity.VideoEntitySerialHostActivity,centerTopVideo",
+      "component": "com.zhihu.android/.video_entity.VideoEntitySerialHostActivity",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.zhihu.android/.feature.short_container_feature.ui.ShortContainerHostActivity,centerTopVideo",
+      "component": "com.zhihu.android/.feature.short_container_feature.ui.ShortContainerHostActivity",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.zhihu.android/.video_entity.VideoEntityHostActivity,topVideo",
+      "component": "com.zhihu.android/.video_entity.VideoEntityHostActivity",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.android.browser/.homepage.infoflow.InfoFlowVideoActivity,topVideo",
+      "component": "com.android.browser/.homepage.infoflow.InfoFlowVideoActivity",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.tencent.qqlive/.ona.activity.HomeActivity,centerTopVideo",
+      "component": "com.tencent.qqlive/.ona.activity.HomeActivity",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.ss.android.article.video/.activity.SplashActivity,centerTopVideo",
+      "component": "com.ss.android.article.video/.activity.SplashActivity",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.miui.newhome/.business.ui.details.VideoDetailActivity,topVideo",
+      "component": "com.miui.newhome/.business.ui.details.VideoDetailActivity",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.smile.gifmaker/com.yxcorp.gifshow.HomeActivity,centerTopVideo:captureScreenShot",
+      "component": "com.smile.gifmaker/com.yxcorp.gifshow.HomeActivity",
+      "typeName": "centerTopVideo",
+      "type": 2,
+      "recognized": true,
+      "policies": [
+        "captureScreenShot"
+      ],
+      "policyBits": 1,
+      "malformed": false
+    },
+    {
+      "raw": "com.google.android.youtube/com.google.android.apps.youtube.app.watchwhile.MainActivity,topVideo",
+      "component": "com.google.android.youtube/com.google.android.apps.youtube.app.watchwhile.MainActivity",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    },
+    {
+      "raw": "com.bilibili.app.in/com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity,topVideo",
+      "component": "com.bilibili.app.in/com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity",
+      "typeName": "topVideo",
+      "type": 1,
+      "recognized": true,
+      "policies": [],
+      "policyBits": 0,
+      "malformed": false
+    }
+  ],
+  "parserNotes": [
+    "Activity entries are split by ','. Only exactly two fields are recognized: [component, type[:policy...]].",
+    "Policy tokens are split by ':' from the second field; only 'captureScreenShot' sets bit 0 (value 1).",
+    "Two local entries are effectively malformed for this parser and resolve to the device default type: 'com.android.browser/.BrowserSettingsActivity,ui,centerTopVideo' (three comma fields) and 'com.autonavi.minimap/com.autonavi.map.activity.NewMapActivity,fullscreen' (unknown type 'fullscreen')."
+  ]
+}

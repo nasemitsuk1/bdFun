@@ -70,6 +70,7 @@ internal class BiliApiContext(
     internal val cdnResolver: (String) -> CdnService,
 ) {
     internal val appContext: Context = context.applicationContext
+    val recentEpisodes = RecentPgcEpisodes()
     val cookieJar = BiliCookieJar(context)
 
     internal val client = HttpClients.base.newBuilder()
