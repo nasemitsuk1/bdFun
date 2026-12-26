@@ -69,7 +69,7 @@ internal fun LiveDanmakuMessages(engine: com.android.purebilibili.danmaku.engine
                         val rgb = message.nameColor?.toInt()?.and(0xFFFFFF) ?: 0xFFFFFF
                         val textColor = 0xFF000000.toInt() or rgb
                         val extraEmote = message.emoteUrl
-                            ?.takeIf { it.isNotBlank() }
+                            ?.takeIf { it.isNotBlank() && message.emotes.isEmpty() }
                             ?.let { message.text to it }
                         if (message.emotes.isNotEmpty() || extraEmote != null || message.text.any { it in tokenStarts }) {
                             scope.launch {

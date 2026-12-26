@@ -85,7 +85,7 @@ internal fun MessageSessionList(
                             if (classic) androidx.compose.ui.graphics.RectangleShape
                             else com.aritxonly.teakui.chrome.TeakContinuousCornerShape(18.dp),
                         )
-                        .background(if (navigation?.selectedSessionId == session.id) com.aritxonly.bdfun.BrandPink.copy(alpha = .12f)
+                        .background(if (navigation?.selectedSessionId == session.id) com.aritxonly.bdfun.AppAccent.copy(alpha = .12f)
                             else androidx.compose.ui.graphics.Color.Transparent)) {
                         SessionRow(session, onClick = {
                             when {

@@ -16,7 +16,7 @@ data class VideoPaneLayout(
     val playerWidthDp: Float get() = widthDp - detailsWidthDp
 }
 
-/** Landscape uses 70/30 only on sw600dp+ devices; phones in fullscreen keep the stacked layout. */
+/** Landscape uses 70/30 only on sw595dp+ tablets; phones in fullscreen keep the stacked layout. */
 fun resolveVideoPaneLayout(widthDp: Float, heightDp: Float, smallestWidthDp: Int): VideoPaneLayout {
     val split = isTabletDevice(smallestWidthDp) &&
         widthDp >= 600f && heightDp > 0f && widthDp > heightDp

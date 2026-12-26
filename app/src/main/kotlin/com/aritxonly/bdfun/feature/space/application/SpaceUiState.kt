@@ -14,7 +14,7 @@ internal data class SpaceFeedState(
     val loading: Boolean = false, val error: String? = null,
 )
 internal data class SpaceProfileState(
-    val space: SpaceInfo? = null, val followed: Boolean = false, val followBusy: Boolean = false,
+    val space: SpaceInfo? = null, val followed: Boolean = false, val followBusy: Boolean = false, val mutual: Boolean = false,
     val loading: Boolean = true, val settled: Boolean = false, val error: String? = null,
 )
 internal data class SpaceUiState(

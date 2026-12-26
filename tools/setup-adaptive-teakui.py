@@ -26,9 +26,11 @@ def migrate_preblur_cache():
 
 
 def apply_component_patches():
-    """同步固定组件库的交互、图标和玻璃采样补丁。"""
+    """同步固定组件库的交互、图标、玻璃采样和宿主色板补丁。"""
     command = ['git', '-C', TARGET, 'apply', '--ignore-space-change']
-    for name in ('selected-chip-drag.patch', 'settings-glyph-shape.patch', 'shared-glass.patch'):
+    for name in (
+        'selected-chip-drag.patch', 'settings-glyph-shape.patch', 'shared-glass.patch', 'provided-palette.patch',
+    ):
         patch = ROOT / 'gradle/adaptive-teakui' / name
         if subprocess.run(command + ['--reverse', '--check', patch], stderr=subprocess.DEVNULL).returncode:
             if name == 'shared-glass.patch':

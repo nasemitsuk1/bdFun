@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import com.aritxonly.bdfun.design.BdFunPalette
 import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
 import com.aritxonly.teakui.theme.TeakUiStyle
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
@@ -34,12 +35,12 @@ internal fun rememberMainBottomNavigationVisual(
         if (tabBarCovered) 0f else 1f,
         UiSwapDurationMs,
     )
-    val barSelectedColor = if (com.aritxonly.teakui.LocalTeakThemeMode.current == com.aritxonly.teakui.ThemeMode.Origin) {
-        top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary
-    } else if (settings.colorStyle == 1) {
+    val primary = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary
+    val origin = com.aritxonly.teakui.LocalTeakThemeMode.current == com.aritxonly.teakui.ThemeMode.Origin
+    val barSelectedColor = if (!origin && settings.colorStyle == 1 && primary == BdFunPalette.HyperBlue) {
         if (dark) Color.White else Color(0xFF1B1C1F)
     } else {
-        BrandPink
+        primary
     }
 
     // 搜索页不能出现唱片；搜索覆盖层打开时和底栏一起立即隐藏。

@@ -54,12 +54,13 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.spaceHomeItems(
                         if (video == null) {
                             Spacer(Modifier.weight(1f))
                         } else {
+                            val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
                             VideoGridCard(
                                 video = video,
                                 onClick = {
-                                    navigateToVideo(context, video)
+                                    anchor.open(context, video, 12f * context.resources.displayMetrics.density) { navigateToVideo(context, video) }
                                 },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).then(anchor.modifier),
                                 metadata = com.aritxonly.bdfun.ui.VideoGridMetadata.None,
                             )
                         }

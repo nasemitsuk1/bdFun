@@ -3,12 +3,12 @@ package com.aritxonly.bdfun.ui
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 
@@ -43,9 +42,7 @@ fun SplashWallpaper(uri: String, dark: Boolean = androidx.compose.foundation.isS
         visible = false
     }
     if (alpha <= 0.01f && !visible) return
-    // 开屏在 TeakTheme 之外组合，不能读 MiuixTheme（拿不到宿主深浅色），
-    // 因此由 MainActivity 显式传入当前主题，避免深色模式仍闪白底。
-    val background = if (dark) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color(0xFFF3F3F3)
+    val background = com.aritxonly.bdfun.appPageBackground(dark)
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -62,14 +59,9 @@ fun SplashWallpaper(uri: String, dark: Boolean = androidx.compose.foundation.isS
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            Image(
-                painter = painterResource(com.aritxonly.bdfun.R.drawable.bdfun_splash),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth(0.52f)
-                    .aspectRatio(1536f / 1024f),
-            )
+            BoxWithConstraints(contentAlignment = Alignment.Center) {
+                BdFunWordmark(Modifier.width(minOf(maxWidth * 0.52f, 240.dp)))
+            }
         }
     }
 }

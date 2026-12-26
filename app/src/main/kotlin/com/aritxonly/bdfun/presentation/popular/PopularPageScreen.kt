@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.navigateToVideo
-import com.aritxonly.bdfun.ui.BoundedVideoGridCells
 import com.aritxonly.bdfun.ui.HomeTopBarHeight
 import com.aritxonly.bdfun.ui.LocalVideoCardMorphMenu
 import com.aritxonly.bdfun.ui.rememberVideoCardMorphMenuHandler
@@ -72,9 +71,9 @@ internal fun PopularPage(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = statusBarTop + topBarHeight),
         ) {
-            TeakScrollContainer(gridState, Modifier.fillMaxSize()) {
+            TeakScrollContainer(gridState, Modifier.fillMaxSize(), maxWidth = com.aritxonly.bdfun.ui.videoListMaxWidth()) {
                 LazyVerticalGrid(
-                    columns = if (wide) BoundedVideoGridCells(280.dp, 420.dp) else GridCells.Fixed(1),
+                    columns = com.aritxonly.bdfun.ui.videoListGridCells(wide),
                     state = gridState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
@@ -170,6 +169,9 @@ private fun rememberPopularVideoMorphItems(
                         android.content.ClipData.newPlainText("BV 号", video.bvid),
                     )
                     android.widget.Toast.makeText(context, "已复制 BV 号", android.widget.Toast.LENGTH_SHORT).show()
+                },
+                com.aritxonly.teakui.navigation.TeakMorphMenuItem("保存封面", enabled = video.cover.isNotBlank()) {
+                    scope.launch { com.aritxonly.bdfun.ui.saveVideoCover(context, video.cover) }
                 },
                 com.aritxonly.teakui.navigation.TeakMorphMenuItem(text = "添加至稍后再看") {
                     scope.launch {

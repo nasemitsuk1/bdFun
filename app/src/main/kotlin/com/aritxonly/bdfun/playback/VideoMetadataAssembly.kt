@@ -9,7 +9,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.PortraitSearchActivity
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import com.aritxonly.bdfun.navigateToVideoByBvid
 import com.aritxonly.bdfun.navigateToSpace
 
@@ -58,5 +58,5 @@ internal fun rememberVideoMetadataAssembly(): VideoMetadataAssembly {
             activity = context.findHostActivity(),
         )
     }
-    return VideoMetadataAssembly(VideoMetadataAppearance(BrandPink, icons), slots)
+    return VideoMetadataAssembly(VideoMetadataAppearance(AppAccent, icons), slots)
 }

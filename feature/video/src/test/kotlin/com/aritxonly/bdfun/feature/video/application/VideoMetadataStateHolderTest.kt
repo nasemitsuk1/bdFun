@@ -18,7 +18,8 @@ class VideoMetadataStateHolderTest {
         var trackResult: Outcome<List<SubtitleTrack>> = Outcome.Success(listOf(track))
         var online: suspend (Long) -> Outcome<Pair<Long, String>> = { Outcome.Success(it to "$it") }
         var send: suspend () -> Outcome<Unit> = { Outcome.Success(Unit) }
-        override suspend fun relation(mid: Long): Outcome<Int?> = Outcome.Success(null)
+        var attribute: Int? = null
+        override suspend fun relation(mid: Long): Outcome<Int?> = Outcome.Success(attribute)
         override suspend fun followers(mid: Long): Outcome<Long> = Outcome.Success(100)
         override suspend fun videoCount(mid: Long): Outcome<Long> = Outcome.Success(20)
         override suspend fun online(aid: Long, cid: Long) = online(cid)
@@ -224,10 +225,19 @@ class VideoMetadataStateHolderTest {
         gate.complete(Unit); job.join()
         assertEquals(2L, holder.state.value.onlineCount)
     }
+    @Test fun mutualAttributesStayDistinctFromFollowing() = runBlocking {
+        for (attribute in listOf(0, 2, 4, 6)) {
+            val holder = VideoMetadataStateHolder(Fake().also { it.attribute = attribute })
+            var observed: Pair<Boolean, Boolean>? = null
+            holder.loadAuthor(1, true, false) { followed, mutual -> observed = followed to mutual }
+            assertEquals((attribute != 0) to (attribute == 4 || attribute == 6), observed)
+        }
+    }
+
     @Test fun absentRelationRetainsDetailFallback() = runBlocking {
         val holder = VideoMetadataStateHolder(Fake())
         var followed = false
-        holder.loadAuthor(1, true, true) { followed = it }
+        holder.loadAuthor(1, true, true) { value, _ -> followed = value }
         assertTrue(followed)
         assertEquals(100L, holder.state.value.followers)
     }

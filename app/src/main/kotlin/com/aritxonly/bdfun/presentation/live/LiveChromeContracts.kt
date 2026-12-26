@@ -13,6 +13,8 @@ internal data class LiveChromeContent(
     val qualityLabel: String,
     val title: String,
     val paused: Boolean,
+    val keepFullscreenButton: Boolean = false,
+    val splitScreen: Boolean = false,
 )
 internal data class LiveChromeActions(
     val onPlayPause: () -> Unit,
@@ -22,6 +24,7 @@ internal data class LiveChromeActions(
     val onOpenDanmakuSettings: () -> Unit,
     val onToggleFullscreen: () -> Unit,
     val onBack: () -> Unit,
+    val onOpenQuality: () -> Unit = onOpenSettings,
 )
 internal class LiveChromeStateHolder {
     var visible by mutableStateOf(true)

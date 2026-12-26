@@ -7,11 +7,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.aritxonly.bdfun.core.model.user.UserProfile
 import com.aritxonly.bdfun.feature.home.presentation.HomeFeedState
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 
-/** 首页首屏稳定后只预取所选动态分类的第一页。 */
+/** 首页首屏加载完成后加载当前动态分类，已加载时复用同一份状态。 */
 @Composable
 internal fun PrefetchDynamicOnHome(active: Boolean, home: HomeFeedState, session: UserProfile?, tab: String) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -20,15 +19,13 @@ internal fun PrefetchDynamicOnHome(active: Boolean, home: HomeFeedState, session
     LaunchedEffect(active, home, session, tab, revision, lifecycle, sessionReady) {
         if (!active || session == null || !sessionReady) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            snapshotFlow { !home.loading && !home.refreshing && home.videos.isNotEmpty() && !home.gridState.isScrollInProgress }
-                .collectLatest { idle ->
-                    if (idle) {
-                        delay(2000)
-                        if (!home.loading && !home.refreshing && !home.gridState.isScrollInProgress) {
-                            AppGraph.dynamicFeedStateFor(tab).prefetchFirstPage()
-                        }
-                    }
-                }
+            // 优先让首页完成首屏；非推荐起始页、空结果或慢网也不能无限阻塞动态。
+            kotlinx.coroutines.withTimeoutOrNull(1500L) {
+                snapshotFlow {
+                    !home.loading && !home.refreshing && (home.videos.isNotEmpty() || home.error != null)
+                }.first { it }
+            }
+            AppGraph.dynamicFeedStateFor(tab).ensureLoaded(true)
         }
     }
 }

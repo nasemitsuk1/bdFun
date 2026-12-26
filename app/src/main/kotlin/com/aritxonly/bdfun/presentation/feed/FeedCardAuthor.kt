@@ -76,7 +76,7 @@ internal fun FeedCardAuthor(
                 ) {
                     Text(
                         text = "直播中",
-                        color = Color.White,
+                        color = colors.onPrimary,
                         fontSize = 6.5.sp,
                         lineHeight = 7.5.sp,
                         maxLines = 1,

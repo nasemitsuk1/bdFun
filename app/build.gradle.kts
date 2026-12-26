@@ -153,7 +153,6 @@ kotlin {
 }
 
 dependencies {
-    compileOnly("com.oplus.animation:viewseamless:1.0.0")
     implementation(project(":feature:home"))
     implementation(project(":feature:video"))
     implementation(project(":infra:storage"))
@@ -188,6 +187,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.window)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.media)
     implementation(libs.coroutines.android)
@@ -199,8 +199,6 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.ui)
     implementation(libs.zxing.core)
-    implementation(variantOf(libs.sharedview.kit) { artifactType("aar") })
-
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     implementation(libs.play.services.base)

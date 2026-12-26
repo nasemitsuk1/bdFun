@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import com.aritxonly.bdfun.core.model.pgc.BangumiRankEntry
 import com.aritxonly.bdfun.feature.pgc.application.BangumiRankSection
 import com.aritxonly.bdfun.feature.pgc.application.BangumiRankStateHolder
@@ -270,10 +270,10 @@ private fun RankVipBadge(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .background(BrandPink)
+            .background(AppAccent)
             .padding(horizontal = 5.dp, vertical = 1.dp),
     ) {
-        Text("大会员", color = Color.White, fontSize = 8.5.sp, lineHeight = 11.sp, maxLines = 1)
+        Text("大会员", color = com.aritxonly.bdfun.design.themedAccentContent(), fontSize = 8.5.sp, lineHeight = 11.sp, maxLines = 1)
     }
 }
 

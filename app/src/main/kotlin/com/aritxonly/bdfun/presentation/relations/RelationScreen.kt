@@ -6,6 +6,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
+import com.aritxonly.bdfun.core.model.user.FollowingGroup
+import com.aritxonly.teakui.navigation.TeakMorphMenuHost
+import com.aritxonly.teakui.navigation.TeakMorphMenuAnchor
+import com.aritxonly.teakui.navigation.TeakMorphMenuState
+import com.aritxonly.teakui.TeakMenuItem
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Tune
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -22,8 +29,17 @@ import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 @Composable
 internal fun RelationScreen(mid: Long, fans: Boolean, currentMid: Long?, settings: SettingsBindings,
     createController: (Boolean) -> RelationFeedStateHolder, onBack: () -> Unit, onOpenSpace: (Long) -> Unit) {
-    val order = rememberSaveable(mid, fans, saver = RelationOrderStateHolder.Saver) { RelationOrderStateHolder(false) }
-    val controller = remember(mid, fans, order.frequent, currentMid) { createController(order.frequent) }
+    val order = rememberSaveable(mid, fans, currentMid, saver = RelationOrderStateHolder.Saver) { RelationOrderStateHolder(false) }
+    val selected = order.selected
+    val controller = remember(mid, fans, order.frequent, currentMid, selected?.id) {
+        createController(order.frequent).also { it.selectGroup(selected) }
+    }
+    LaunchedEffect(controller, order.refreshTick) {
+        if (order.loadedTick != order.refreshTick) controller.groups()?.let {
+            order.updateGroups(it)
+            order.loadedTick = order.refreshTick
+        }
+    }
     var searching by rememberSaveable(mid, fans) { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = searching) { searching = false }
     val (transition, overlayVisible) = rememberLibrarySearchTransition(searching)
@@ -48,6 +64,10 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
     val state by controller.state.collectAsState()
     var refreshing by remember(controller) { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val menu = remember { TeakMorphMenuState() }
+    LaunchedEffect(state.total, state.nextPage, controller) {
+        if (order.selected == null && state.nextPage != 1) order.allCount = state.total
+    }
     val title = if (fans) "粉丝" else "关注"
     DisposableEffect(controller, scope) { onDispose { controller.close(); scope.coroutineContext[kotlinx.coroutines.Job]?.cancel() } }
     LaunchedEffect(controller) { listState.scrollToItem(0); controller.fetch(reset = true) }
@@ -61,8 +81,21 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
                 blur = searchTransition.blur, topBarAlpha = searchTransition.topBarAlpha),
         ),
         slots = ActivityPageSlots(topBarActions = {
-            if (!fans) com.aritxonly.teakui.chrome.TeakTopGlassButton(onClick = onSearch) { LibrarySearchGlyph() }
-        }, topOverlay = searchOverlay),
+            if (!fans) TeakToolGroup {
+                TeakTopGlassButton(onClick = onSearch) { LibrarySearchGlyph() }
+                TeakMorphMenuAnchor(menu) { open ->
+                    TeakTopGlassButton(onClick = open) {
+                        Icon(MiuixIcons.Regular.Tune, "关注排序", Modifier.size(TeakChromeDefaults.currentTopBarIconSize),
+                            tint = teakGlassGlyphColor())
+                    }
+                }
+            }
+        }, topOverlay = searchOverlay, menuOverlay = {
+            if (!fans) TeakMorphMenuHost(menu) { dismiss ->
+                TeakMenuItem(text = "最近关注", selected = !order.frequent, onClick = { dismiss { order.frequent = false } })
+                TeakMenuItem(text = "最常访问", selected = order.frequent, onClick = { dismiss { order.frequent = true } })
+            }
+        }),
 
     ) {
         val colors = MiuixTheme.colorScheme
@@ -72,7 +105,7 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
         RegisterScrollTop(listState, "relations")
         com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
             isRefreshing = refreshing,
-            onRefresh = { scope.launch { refreshing = true; try { controller.fetch(reset = true) } finally { refreshing = false } } },
+            onRefresh = { order.refreshTick++; scope.launch { refreshing = true; try { controller.fetch(reset = true) } finally { refreshing = false } } },
             modifier = Modifier.fillMaxSize(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 top = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
@@ -83,6 +116,16 @@ private fun RelationPageContent(controller: RelationFeedStateHolder, order: Rela
 }
 internal class RelationOrderStateHolder(initial: Boolean) {
     var frequent by mutableStateOf(initial)
+    var loadedTick = -1
+    var refreshTick by mutableIntStateOf(0)
+    var allCount by mutableStateOf<Int?>(null)
+    var groups by mutableStateOf(emptyList<FollowingGroup>())
+        private set
+    var selected by mutableStateOf<FollowingGroup?>(null)
+    fun updateGroups(values: List<FollowingGroup>) {
+        groups = values
+        selected = values.firstOrNull { it.id == selected?.id }
+    }
     companion object {
         val Saver = androidx.compose.runtime.saveable.Saver<RelationOrderStateHolder, Boolean>(
             save = { it.frequent }, restore = { RelationOrderStateHolder(it) })

@@ -9,14 +9,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+data class AuthorRelation(val followed: Boolean = false, val mutual: Boolean = false)
+
 data class VideoInteractionState(
     val detail: VideoDetail? = null,
     val liked: Boolean = false, val disliked: Boolean = false, val likeCount: Long = 0,
     val coined: Boolean = false, val coinCount: Long = 0,
     val favorited: Boolean = false, val favoriteCount: Long = 0, val shareCount: Long = 0,
-    val followed: Boolean = false,
+    val relation: AuthorRelation = AuthorRelation(),
     val favorites: VideoFavoriteState = VideoFavoriteState(), val busy: Boolean = false,
 ) {
+    val followed get() = relation.followed
+    val mutual get() = relation.mutual
     val season get() = favorites.season
     val seasonFav get() = season.selected
     val seasonFavBusy get() = season.busy
@@ -55,7 +59,7 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
         seasonFavoriteRevision++
         mutableState.value = VideoInteractionState(
             detail, detail.liked, false, detail.like, detail.coined, detail.coin,
-            detail.favorited, detail.favorite, detail.share, detail.isFollowed,
+            detail.favorited, detail.favorite, detail.share, AuthorRelation(detail.isFollowed),
         )
     }
 
@@ -115,8 +119,8 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
     }
 
     fun relationToken(): Long = relationRevision
-    fun restoreFollowed(value: Boolean, token: Long) {
-        if (token == relationRevision) mutableState.update { it.copy(followed = value) }
+    fun restoreFollowed(value: Boolean, token: Long, mutual: Boolean = false) {
+        if (token == relationRevision) mutableState.update { it.copy(relation = AuthorRelation(value, mutual)) }
     }
 
     suspend fun loadFavorites() {
@@ -165,7 +169,7 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
 
     suspend fun toggleFollow(mid: Long): String? {
         relationRevision++
-        return optimistic({ it.copy(followed = !it.followed) },
+        return optimistic({ it.copy(relation = it.relation.copy(followed = !it.followed)) },
             { repository.follow(mid, it.followed) },
             { if (it.followed) "关注成功" else "已取消关注" }, "操作失败")
     }

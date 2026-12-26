@@ -34,7 +34,7 @@
 +++ b/components/src/main/kotlin/com/aritxonly/teakui/chrome/TeakProgressiveBarBlur.kt
 @@ -1,5 +1,6 @@
  package com.aritxonly.teakui.chrome
-
+ 
 +import androidx.compose.runtime.Composable
  import androidx.compose.runtime.State
  import androidx.compose.ui.Modifier
@@ -47,7 +47,7 @@
 +import com.aritxonly.teakui.material.rememberGlassSample
  import top.yukonga.miuix.kmp.blur.Backdrop
  import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
-
+ 
  private const val ProgressiveTopBarEdgeFadeStart = 0.88f
 +
 +@Composable
@@ -55,7 +55,7 @@
 +    val sample = rememberGlassSample(backdrop, TeakChromeDefaults.BarBlurRadius)
 +    return then(sample?.position ?: Modifier).progressiveTopBarBackdrop(sample?.reader() ?: backdrop)
 +}
-
+ 
  fun Modifier.progressiveTopBarBackdrop(backdrop: Backdrop): Modifier = progressiveTextureBlur(
      backdrop = backdrop,
 --- a/components/src/main/kotlin/com/aritxonly/teakui/chrome/TeakPageScaffold.kt

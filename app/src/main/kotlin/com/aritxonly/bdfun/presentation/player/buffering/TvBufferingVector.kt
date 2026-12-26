@@ -12,11 +12,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+import com.aritxonly.bdfun.design.themedAccent
 
 private val TvPink = Color(0xFFF48FB1)
 
 @Composable
 internal fun TvBufferingVector(tvSize: Dp, ui: TvBufferingPresentationStateHolder) {
+    val accent = themedAccent(TvPink, darkSurface = true)
     Canvas(modifier = Modifier.size(tvSize)) {
         val stroke = size.width * 0.07f
         val left = size.width * 0.12f
@@ -27,14 +29,14 @@ internal fun TvBufferingVector(tvSize: Dp, ui: TvBufferingPresentationStateHolde
 
         // 两根圆头天线
         drawLine(
-            color = TvPink,
+            color = accent,
             start = Offset(size.width * 0.35f, size.height * 0.08f),
             end = Offset(size.width * 0.5f, size.height * 0.27f),
             strokeWidth = stroke,
             cap = StrokeCap.Round,
         )
         drawLine(
-            color = TvPink,
+            color = accent,
             start = Offset(size.width * 0.65f, size.height * 0.08f),
             end = Offset(size.width * 0.5f, size.height * 0.27f),
             strokeWidth = stroke,
@@ -43,7 +45,7 @@ internal fun TvBufferingVector(tvSize: Dp, ui: TvBufferingPresentationStateHolde
 
         // 电视外框
         drawRoundRect(
-            color = TvPink,
+            color = accent,
             topLeft = Offset(left, top),
             size = Size(right - left, bottom - top),
             cornerRadius = CornerRadius(radius, radius),
@@ -53,8 +55,8 @@ internal fun TvBufferingVector(tvSize: Dp, ui: TvBufferingPresentationStateHolde
         // 三个独立控制的点
         val dotY = top + (bottom - top) * 0.5f
         val dotRadius = size.width * 0.038f
-        drawCircle(TvPink.copy(alpha = ui.dot1), dotRadius, Offset(size.width * 0.36f, dotY))
-        drawCircle(TvPink.copy(alpha = ui.dot2), dotRadius, Offset(size.width * 0.50f, dotY))
-        drawCircle(TvPink.copy(alpha = ui.dot3), dotRadius, Offset(size.width * 0.64f, dotY))
+        drawCircle(accent.copy(alpha = ui.dot1), dotRadius, Offset(size.width * 0.36f, dotY))
+        drawCircle(accent.copy(alpha = ui.dot2), dotRadius, Offset(size.width * 0.50f, dotY))
+        drawCircle(accent.copy(alpha = ui.dot3), dotRadius, Offset(size.width * 0.64f, dotY))
     }
 }

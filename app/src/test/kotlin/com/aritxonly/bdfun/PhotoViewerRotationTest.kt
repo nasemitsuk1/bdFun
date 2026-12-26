@@ -66,8 +66,18 @@ class PhotoViewerRotationTest {
     @Test fun detailRequestUsesLessBandwidthForNarrowImages() {
         val viewport = androidx.compose.ui.unit.IntSize(1080, 2400)
         assertEquals(960, photoDetailWidth(0.3, viewport))
-        assertEquals(960, photoDetailWidth(0.1, viewport))
+        assertEquals(1080, photoDetailWidth(0.1, viewport))
+        assertEquals(1080, photoDetailWidth(0.012, viewport))
         assertEquals(1920, photoDetailWidth(1.0, viewport))
         assertEquals(1920, photoDetailWidth(null, viewport))
+    }
+
+    @Test fun longImageOpensAtTopWithoutHorizontalDrift() {
+        val frame = photoMorphFrame(1f, 12f, 32f, 120f, 128f, 1080f, 2400f, .05f, 10f)
+        assertEquals(1080f, frame.imageWidth, .01f)
+        assertEquals(0f, frame.imageCenterY - frame.imageHeight / 2, .01f)
+        assertEquals(2400f, frame.clipHeight, .01f)
+        val pan = clampPan(Offset(90f, 12000f), 9f, androidx.compose.ui.unit.IntSize(1080, 2400), 9f)
+        assertEquals(Offset(0f, 9600f), pan)
     }
 }

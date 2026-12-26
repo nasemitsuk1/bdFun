@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.VideoItem
@@ -58,7 +58,7 @@ internal fun VideoLargeCard(
 
     Box(
         modifier = modifier.fillMaxWidth().reuseMediaCardLayer(enabled = autoPlayUi.media == null)
-            .onGloballyPositioned { bounds.attach(it) },
+            .onPlaced(bounds::attach),
     ) {
         Column(
             modifier = Modifier

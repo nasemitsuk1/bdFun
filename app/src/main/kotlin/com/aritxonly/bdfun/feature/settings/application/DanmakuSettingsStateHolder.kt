@@ -58,6 +58,7 @@ internal class DanmakuSettingsStateHolder(
         prefs.getStringSet("dm_keywords", emptySet()).orEmpty().toSet(),
     )
 
+    private val danmakuQuickSelectState = stateCell("danmakuQuickSelectState", prefs.getBoolean("dm_quick_select", true))
     private val hotDanmakuState = stateCell("hotDanmakuState", prefs.getBoolean("hot_danmaku", true))
     private val videoInteractionState = stateCell(
         "videoInteractionState", prefs.getBoolean("video_interaction", true),
@@ -229,6 +230,13 @@ internal class DanmakuSettingsStateHolder(
         set(value) {
             dmKeywordsState.value = value
             prefs.edit().putStringSet("dm_keywords", value).apply()
+        }
+
+    override var danmakuQuickSelect: Boolean
+        get() = danmakuQuickSelectState.value
+        set(value) {
+            danmakuQuickSelectState.value = value
+            prefs.edit().putBoolean("dm_quick_select", value).apply()
         }
 
     override var hotDanmakuEnabled: Boolean

@@ -43,7 +43,7 @@ internal fun LiveRoomRender.LandscapeLiveLayout(
             ),
             actions = LiveChromeActions(
                 onTogglePlay, onReload, onToggleDanmaku, onOpenSettings, onOpenDanmakuSettings,
-                onToggleFullscreen, onToggleFullscreen,
+                onToggleFullscreen, onToggleFullscreen, onOpenQuality,
             ),
         )
         // 横屏就是全屏播放：底部不再挂输入框和点赞，避免盖在画面上。

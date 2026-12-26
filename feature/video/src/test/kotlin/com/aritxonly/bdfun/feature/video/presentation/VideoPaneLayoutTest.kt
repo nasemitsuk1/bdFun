@@ -11,6 +11,7 @@ class VideoPaneLayoutTest {
     }
 
     @Test fun tabletLandscapeReserves360BeforeRatioTakesOver() {
+        assertEquals(360f, resolveVideoPaneLayout(1000f, 800f, 595).detailsWidthDp, 0.01f)
         assertEquals(360f, resolveVideoPaneLayout(1000f, 800f, 600).detailsWidthDp, 0.01f)
         assertEquals(360f, resolveVideoPaneLayout(1200f, 800f, 840).detailsWidthDp, 0.01f)
     }

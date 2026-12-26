@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.ui.releaseVideoBrightness
 import com.aritxonly.bdfun.navigation.readRouteIntent
 import com.aritxonly.bdfun.navigation.finishForMissingRoute
 import com.aritxonly.bdfun.navigateToVideo
@@ -19,7 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 /** 视频详情：独立 Activity；评论页留在本 Activity 内，避免播放器被销毁。 */
-open class VideoActivity : VendorTransitionActivity() {
+open class VideoActivity : OneTakeActivity() {
     override val managesOrientationOnConfigurationChange = true
     internal val browsing by viewModels<com.aritxonly.bdfun.ui.VideoBrowsingViewModel>()
     private val pageState by lazy { AppGraph.videoPageState(lifecycleScope) }
@@ -199,6 +200,7 @@ open class VideoActivity : VendorTransitionActivity() {
     }
 
     override fun onPause() {
+        window.releaseVideoBrightness()
         // 在窗口仍可见的 onPause 启动，避免等 onStop 后触发后台启动限制。
         val background = com.aritxonly.bdfun.ui.BackgroundPlayback
         val playback = background.state.value
@@ -220,6 +222,7 @@ open class VideoActivity : VendorTransitionActivity() {
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        window.releaseVideoBrightness()
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         pipMode = isInPictureInPictureMode
         val pages = AppGraph.pictureInPicturePages
@@ -248,6 +251,8 @@ open class VideoActivity : VendorTransitionActivity() {
     }
 
     override fun onStop() {
+        // 后台播放可保留播放器组合，窗口不可见时仍需归还亮度。
+        window.releaseVideoBrightness()
         // 不可见不等于退出视频页；Home、锁屏与隐藏画中画由后台播放设置控制。
         if (com.aritxonly.bdfun.core.domain.shouldPauseForVideoPageExit(
                 !AppGraph.settings.continueAfterVideoExit,

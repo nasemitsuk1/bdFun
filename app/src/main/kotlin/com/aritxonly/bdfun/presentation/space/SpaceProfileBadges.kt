@@ -1,26 +1,16 @@
 package com.aritxonly.bdfun
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.ui.AccountVipBadge
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun SpaceProfileBadges(
@@ -74,31 +64,7 @@ internal fun UserLevelBadge(level: Int, modifier: Modifier = Modifier) {
 internal fun SpaceProfileMedal(
     profile: com.aritxonly.bdfun.core.model.user.UserProfile?,
 ) {
-    val colors = MiuixTheme.colorScheme
-    if (!profile?.fansMedalName.isNullOrBlank()) {
-        Spacer(Modifier.width(5.dp))
-        val medalRgb = profile?.fansMedalColor ?: 0
-        val medalColor = if (medalRgb != 0) {
-            Color(0xFF000000L or (medalRgb.toLong() and 0xFFFFFFL))
-        } else {
-            colors.primary
-        }
-        // 和视频卡片里的 UP 小胶囊同一套样式：
-        // 半透明底色 + 同色文字，四周只留刚好贴住文字的留白。
-        Box(
-            modifier = Modifier
-                .clip(com.kyant.shapes.Capsule())
-                .background(medalColor.copy(alpha = 0.16f))
-                .padding(horizontal = 5.dp, vertical = 1.dp),
-        ) {
-            Text(
-                text = "${profile?.fansMedalName} Lv.${profile?.fansMedalLevel}",
-                color = medalColor,
-                fontSize = 9.sp,
-                lineHeight = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
-        }
-    }
+    if (profile == null || profile.fansMedalName.isBlank()) return
+    Spacer(Modifier.width(5.dp))
+    com.aritxonly.bdfun.ui.FansMedal(profile.fansMedalName, profile.fansMedalLevel, profile.fansMedalColor)
 }

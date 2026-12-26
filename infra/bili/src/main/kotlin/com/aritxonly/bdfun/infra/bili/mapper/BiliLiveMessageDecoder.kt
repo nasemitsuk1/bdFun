@@ -65,9 +65,10 @@ class BiliLiveMessageDecoder : LiveMessageDecoder {
             kind = LiveChatKind.DANMAKU,
             uname = uname,
             text = text,
-            medalName = medal?.name,
-            medalLevel = medal?.level ?: 0,
-            medalColor = medal?.color ?: 0,
+            badge = com.aritxonly.bdfun.core.model.live.LiveBadge(
+                medal?.name, medal?.level ?: 0, medal?.color ?: 0,
+                meta?.optJSONObject(15)?.optJSONObject("user")?.optJSONObject("wealth")?.optInt("level") ?: 0,
+            ),
             nameColor = if (color > 0) color.toLong() else null,
             emoteUrl = directEmote.ifBlank { null },
             emotes = emotes,

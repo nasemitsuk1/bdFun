@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.ui.*
 import com.aritxonly.teakui.chrome.*
 import com.aritxonly.teakui.chrome.TeakListDivider
-import com.aritxonly.teakui.navigation.TeakPagerTabs
+import com.aritxonly.teakui.navigation.TeakChip
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -31,45 +31,53 @@ internal fun RelationFeedList(runtime: RelationScreenRuntime) {
     val title = runtime.title
     val fans = runtime.fans
     val order = runtime.order
-    val frequent = order.frequent
     val currentMid = runtime.currentMid
     val onOpenSpace = runtime.onOpenSpace
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
-        // 和消息页会话列表一致：左右 16dp 由列表统一给，行内不再加边距。
-        contentPadding = PaddingValues(start = TeakUiStyle.design.contentInset(16.dp), end = TeakUiStyle.design.contentInset(16.dp),
-            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
-            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
-    ) {
-        item("title") { TeakLargeTitle(title = title); Spacer(Modifier.height(16.dp)) }
-        if (!fans) item("order") {
-            TeakPagerTabs(options = listOf("最近关注", "最常访问"), selected = if (frequent) 1 else 0,
-                onSelect = { order.frequent = it == 1 }, itemWidth = 96.dp,
-                plain = false, backdrop = null,
-                modifier = Modifier.padding(bottom = 12.dp))
-        }
-        if (state.total > 0) item("total") {
-            Text("共 ${state.total} 人", color = colors.onBackgroundVariant, fontSize = 13.sp,
-                modifier = Modifier.padding(bottom = 12.dp))
-        }
-        itemsIndexed(state.items, key = { _, user -> user.mid }) { index, user ->
-            if (!fans && user.attribute == null && user.mid != currentMid) {
-                LaunchedEffect(controller, user.mid, state.loading) {
-                    if (!state.loading) controller.resolveMissingRelation(user.mid)
+    val initialLoading = state.loading && state.items.isEmpty() && state.error == null
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
+            // 和消息页会话列表一致：左右 16dp 由列表统一给，行内不再加边距。
+            contentPadding = PaddingValues(start = TeakUiStyle.design.contentInset(16.dp), end = TeakUiStyle.design.contentInset(16.dp),
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
+                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp),
+        ) {
+            item("title") { TeakLargeTitle(title = title); Spacer(Modifier.height(16.dp)) }
+            if (!fans) item("groups") {
+                val chips = remember(order.groups, order.allCount) {
+                    val all = order.allCount?.let { "全部（$it）" } ?: "全部"
+                    listOf(TeakChip("all", all)) + order.groups.map { TeakChip(it.id, "${it.name}（${it.count}）") }
+                }
+                LibraryChipRow(chips, order.selected?.id ?: "all",
+                    onSelect = { chip -> order.selected = order.groups.firstOrNull { it.id == chip.key } },
+                    inset = TeakUiStyle.design.contentInset(16.dp))
+                Spacer(Modifier.height(6.dp))
+            }
+            if (fans && state.total > 0) item("total") {
+                Text("共 ${state.total} 人", color = colors.onBackgroundVariant, fontSize = 13.sp,
+                    modifier = Modifier.padding(bottom = 12.dp))
+            }
+            itemsIndexed(state.items, key = { _, user -> user.mid }) { index, user ->
+                if (!fans && user.attribute == null && user.mid != currentMid) {
+                    LaunchedEffect(controller, user.mid, state.loading) {
+                        if (!state.loading) controller.resolveMissingRelation(user.mid)
+                    }
+                }
+                Column(Modifier.fillMaxWidth()) {
+                    RelationUserRow(user, user.mid in state.busyUsers, showAction = user.mid != currentMid,
+                            onOpen = {
+                                onOpenSpace(user.mid)
+                            },
+                            onFollow = {
+                                scope.launch { controller.changeFollow(user)?.let(context::showToast) }
+                            })
+                    if (index < state.items.lastIndex) {
+                        TeakListDivider(Modifier.fillMaxWidth())
+                    }
                 }
             }
-            Column(Modifier.fillMaxWidth()) {
-                RelationUserRow(user, user.mid in state.busyUsers, showAction = user.mid != currentMid,
-                        onOpen = {
-                            onOpenSpace(user.mid)
-                        },
-                        onFollow = {
-                            scope.launch { controller.changeFollow(user)?.let(context::showToast) }
-                        })
-                if (index < state.items.lastIndex) {
-                    TeakListDivider(Modifier.fillMaxWidth())
-                }
-            }
+            if (!initialLoading) item("footer") { RelationFooter(controller, state, fans, scope) }
         }
-        item("footer") { RelationFooter(controller, state, fans, scope) }
+        // 首屏加载和消息页一致固定屏幕中间，不随列表头高度上浮。
+        if (initialLoading) PageCenteredLoading()
     }
 }

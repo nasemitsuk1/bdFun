@@ -206,7 +206,7 @@ private fun shareRow(
 ) = FeedMenuRow(label = "分享", enabled = item != null) {
     closeThen {
         val target = item ?: return@closeThen
-        panel.open(feedDynamicLink(target))
+        panel.open(feedDynamicLink(target), watchAid = (target.video ?: target.orig?.video)?.aid ?: 0L)
     }
 }
 

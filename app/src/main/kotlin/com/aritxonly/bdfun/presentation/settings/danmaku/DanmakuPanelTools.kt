@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.AppAccent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -33,7 +34,6 @@ import kotlinx.coroutines.sync.withLock
 import com.aritxonly.bdfun.AppGraph
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -125,7 +125,7 @@ private fun DanmakuKeywordManager(runtime: DanmakuPanelRuntime) {
                 if (confirming == word) {
                     Text("取消", color = DmText, modifier = Modifier.clickable { confirming = null }.padding(8.dp))
                 }
-                Text(if (confirming == word) "确认移除" else "移除", color = DmPink, fontSize = 12.sp,
+                Text(if (confirming == word) "确认移除" else "移除", color = AppAccent, fontSize = 12.sp,
                     modifier = Modifier.clickable(enabled = !busy) {
                         runtime.onInteract()
                         if (confirming != word) confirming = word else {
@@ -158,7 +158,7 @@ private fun DanmakuKeywordEditor(runtime: DanmakuPanelRuntime, enabled: Boolean,
             onValueChange = { runtime.controller.changeKeyword(it) },
             singleLine = true,
             textStyle = TextStyle(color = DmText, fontSize = 12.sp),
-            cursorBrush = SolidColor(DmPink),
+            cursorBrush = SolidColor(AppAccent),
             modifier = Modifier
                 .weight(1f)
                 .height(34.dp)
@@ -180,7 +180,7 @@ private fun DanmakuKeywordEditor(runtime: DanmakuPanelRuntime, enabled: Boolean,
         Spacer(Modifier.width(8.dp))
         Text(
             text = "添加",
-            color = DmPink,
+            color = AppAccent,
             fontSize = 12.sp,
             fontWeight = FontWeight.Normal,
             modifier = Modifier.clickable(

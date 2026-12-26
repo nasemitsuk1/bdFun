@@ -16,6 +16,8 @@ internal fun InlineVideoEffects(
 ) {
     val controller = runtime.controller
     val lifecycleOwner = LocalLifecycleOwner.current
+    val covered = LocalPhotoCovered.current
+    fun canPlay() = covered?.value != true && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
     LaunchedEffect(muted, controller) { controller.setMuted(muted) }
     DisposableEffect(controller, textureView) {
         runtime.bindSurface(textureView)
@@ -27,11 +29,11 @@ internal fun InlineVideoEffects(
         controller.prepare(media)
     }
     // 视频详情入场动画期间，源页面可能保持可见；失去前台时预览就应停声。
-    DisposableEffect(lifecycleOwner, controller) {
+    DisposableEffect(lifecycleOwner, controller, covered?.value) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> controller.pause()
-                Lifecycle.Event.ON_RESUME -> controller.play()
+                Lifecycle.Event.ON_RESUME -> if (canPlay()) controller.play() else controller.pause()
                 else -> Unit
             }
         }

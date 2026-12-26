@@ -40,7 +40,7 @@ internal fun VideoMetadataAuthor(content: VideoMetadataContent, interaction: com
             content.detail?.ownerName ?: content.video.ownerName,
             content.detail?.ownerFace ?: content.video.ownerFace,
             videoAuthorSummary(content.upFollowers, content.upVideos, content.detail),
-            interaction.followed,
+            interaction.followed, content.upFollowers, content.upVideos, interaction.mutual,
         ),
         palette = VideoAuthorPalette(colors.onBackground, colors.onBackgroundVariant,
             colors.surfaceContainerHigh, appearance.accentColor),
@@ -62,6 +62,7 @@ internal data class VideoAuthorIdentity(
     val followed: Boolean,
     val followers: Long = 0,
     val videos: Long = 0,
+    val mutual: Boolean = false,
 )
 internal data class VideoAuthorPalette(val text: Color, val secondary: Color, val surface: Color, val accent: Color)
 
@@ -141,7 +142,7 @@ internal fun VideoAuthorRow(
         ) {
             if (!identity.followed) AppGlyph(teakIcons.Add, Color.White, size = 11.dp)
             Text(
-                text = if (identity.followed) "已关注" else "关注",
+                text = when { !identity.followed -> "关注"; identity.mutual -> "已互关"; else -> "已关注" },
                 color = if (identity.followed) palette.secondary else Color.White,
                 style = LocalTextStyle.current.merge(
                     TextStyle(

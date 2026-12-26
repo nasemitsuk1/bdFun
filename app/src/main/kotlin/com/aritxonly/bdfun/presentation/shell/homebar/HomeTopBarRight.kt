@@ -14,12 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.aritxonly.teakui.material.TeakGlassIconButton
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 
 @Composable
 internal fun HomeTopBarRight(content: HomeTopBarContent, search: HomeTopBarSearch,
     actions: HomeTopBarActions, material: HomeTopBarMaterial) {
-    val glyphColor = if (LocalTeakThemeMode.current == ThemeMode.Origin) teakGlassGlyphColor() else BrandPink
+    val glyphColor = if (LocalTeakThemeMode.current == ThemeMode.Origin) teakGlassGlyphColor() else AppAccent
     val searchActive = search.active
     val unreadCount = content.unreadCount
     val onOpenMessages = actions.onOpenMessages

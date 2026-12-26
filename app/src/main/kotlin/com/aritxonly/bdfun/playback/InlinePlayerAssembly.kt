@@ -4,10 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
-import com.aritxonly.bdfun.BrandPink
+import androidx.compose.ui.graphics.Color
 
-internal fun inlinePlayerAppearance() = InlinePlayerAppearance(
-    TeakIcon.PlayerPlay, BrandPink, TeakIcon.PlayerNext,
+internal fun inlinePlayerAppearance(accent: Color) = InlinePlayerAppearance(
+    TeakIcon.PlayerPlay, accent, TeakIcon.PlayerNext,
 )
 
 @Composable

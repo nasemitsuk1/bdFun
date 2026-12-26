@@ -6,7 +6,7 @@ fun fullscreenAfterVideoRotation(
     autoFullscreen: Boolean = false,
 ): Boolean? = when {
     !landscape -> if (autoFullscreen) null else false
-    autoRotate && smallestWidthDp in 1 until 600 -> true
+    autoRotate && smallestWidthDp in 1 until TabletSmallestWidthDp -> true
     else -> null
 }
 
@@ -30,6 +30,6 @@ fun rotationTargetForPose(
     orientationLocked: Boolean,
 ): VideoRotationTarget? {
     if (!autoRotate || orientationLocked) return null
-    if (!fullscreen && !(landscape && smallestWidthDp in 1 until 600)) return null
+    if (!fullscreen && !(landscape && smallestWidthDp in 1 until TabletSmallestWidthDp)) return null
     return if (landscape) VideoRotationTarget.Landscape else VideoRotationTarget.Portrait
 }

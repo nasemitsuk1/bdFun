@@ -41,7 +41,7 @@ internal fun BangumiPage(
     state: BangumiPageStateHolder,
     rankState: BangumiRankStateHolder = AppGraph.bangumiRankState,
     followingSectionTitle: String = "最近追番",
-    topBarHeight: Dp = HomeTopBarHeight,
+    topBarHeight: Dp = HomeTopBarHeight, interactive: Boolean = true,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -85,7 +85,7 @@ internal fun BangumiPage(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "pgc-banner", span = { GridItemSpan(maxLineSpan) }) {
-                BangumiBanner(bannerItems) { item ->
+                BangumiBanner(bannerItems, interactive) { item ->
                     if (item.link != null) com.aritxonly.bdfun.openInAppWebPage(context, item.link)
                     else if (item.seasonId > 0) openBangumi(context, item.seasonId)
                 }
@@ -128,13 +128,13 @@ internal fun BangumiPage(
 @Composable
 internal fun CinemaPage(
     state: BangumiPageStateHolder,
-    topBarHeight: Dp = HomeTopBarHeight,
+    topBarHeight: Dp = HomeTopBarHeight, interactive: Boolean = true,
 ) {
     BangumiPage(
         state = state,
         rankState = AppGraph.cinemaRankState,
         followingSectionTitle = "最近追剧",
-        topBarHeight = topBarHeight,
+        topBarHeight = topBarHeight, interactive = interactive,
     )
 }
 

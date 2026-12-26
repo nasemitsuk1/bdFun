@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.feature.video.application.AuthorRelation
 import com.aritxonly.bdfun.core.model.library.FavoriteFolder
 import com.aritxonly.bdfun.core.model.video.DanmakuItem
 import com.aritxonly.bdfun.core.model.video.Quality
@@ -39,7 +40,7 @@ data class FullscreenPlayerInfo(
     val authorFace get() = video.authorFace
     val onlineText get() = video.onlineText
     val onlineCount get() = video.onlineCount
-    val followed get() = interaction.followed
+    val followed get() = interaction.relation.followed
     val liked get() = interaction.liked
     val likeCount get() = interaction.likeCount
     val replyCount get() = interaction.replyCount
@@ -95,7 +96,7 @@ data class FullscreenVideoInfo(
 )
 
 data class FullscreenInteractionInfo(
-    val followed: Boolean = false,
+    val relation: AuthorRelation = AuthorRelation(),
     val liked: Boolean,
     val likeCount: Long,
     val replyCount: Long,

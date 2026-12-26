@@ -68,11 +68,11 @@ internal fun LiveRoomRender.WideLiveLayout(
                     content = LiveChromeContent(
                         true, isPlaying, danmakuEnabled,
                         qualities.firstOrNull { it.first == currentQuality }?.second ?: "清晰度",
-                        room.title, settingsOpen,
+                        room.title, settingsOpen, splitScreen = true,
                     ),
                     actions = LiveChromeActions(
                         onTogglePlay, onReload, onToggleDanmaku, onOpenSettings,
-                        onOpenDanmakuSettings, onToggleFullscreen, onBack,
+                        onOpenDanmakuSettings, onToggleFullscreen, onBack, onOpenQuality,
                     ),
                 )
             }
@@ -81,7 +81,7 @@ internal fun LiveRoomRender.WideLiveLayout(
                     .width(detailsWidth)
                     .fillMaxHeight()
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                    .background(MiuixTheme.colorScheme.background),
+                    .roomGlow(),
             ) {
                 TeakPageRecording {
                     androidx.compose.foundation.layout.Box(
@@ -111,6 +111,7 @@ internal fun LiveRoomRender.WideLiveLayout(
                 }
             }
         }
-        LiveInputBar(onSend = onSend, onLike = onLike, modifier = Modifier.align(Alignment.BottomEnd).width(detailsWidth))
+        LiveInputBar(onSend = onSend, onLike = onLike, modifier = Modifier.align(Alignment.BottomEnd).width(detailsWidth),
+            liked = content.liked, onGifts = { ui.panel = LivePanel.Gifts })
     }
 }

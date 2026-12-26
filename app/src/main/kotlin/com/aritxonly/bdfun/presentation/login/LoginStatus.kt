@@ -13,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,7 +40,7 @@ internal fun LoginStatus(state: QrLoginState, onRefresh: () -> Unit) {
                 .clickable(onClick = onRefresh)
                 .padding(horizontal = 24.dp, vertical = 10.dp),
         ) {
-            Text(text = "刷新二维码", color = Color.White, fontSize = 14.sp)
+            Text(text = "刷新二维码", color = colors.onPrimary, fontSize = 14.sp)
         }
     }
 }

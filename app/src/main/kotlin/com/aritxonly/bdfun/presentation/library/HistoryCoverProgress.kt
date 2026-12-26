@@ -8,11 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 
 @Composable
 internal fun HistoryCoverProgress(fraction: Float, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.12f))) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(2.dp).background(BrandPink))
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(2.dp).background(AppAccent))
     }
 }

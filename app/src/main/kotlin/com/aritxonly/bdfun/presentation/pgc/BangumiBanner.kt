@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.presentation.pgc
 
+import com.aritxonly.bdfun.ui.openSeason
+
 import com.aritxonly.teakui.teakContainerShape
 import androidx.compose.ui.graphics.Shape
 import android.os.SystemClock
@@ -13,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -106,11 +109,18 @@ private val FanEasing = CubicBezierEasing(0.22f, 0.9f, 0.24f, 1f)
  */
 @Composable
 internal fun BangumiBanner(
-    items: List<BangumiBannerItem>,
+    items: List<BangumiBannerItem>, interactive: Boolean,
     onOpen: (BangumiBannerItem) -> Unit,
 ) {
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    if (landscape && com.aritxonly.bdfun.core.domain.isTabletDevice(
+            androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp
+        ) && items.isNotEmpty()
+    ) {
+        TiledBanners(items, onOpen)
+        return
+    }
     // 竖屏 5 张可见，横屏 9 张可见；多留一张停在隐藏位等待入场。
     val visibleRadius = if (landscape) 4f else 2f
     val slotCount = if (landscape) 10 else BANGUMI_FAN_SLOT_COUNT
@@ -129,7 +139,7 @@ internal fun BangumiBanner(
     // 手动操作后暂停自动轮播；每次点卡/划动都重新计时 8 秒。
     var pausedUntil by remember(fanIds) { mutableLongStateOf(0L) }
 
-    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    val focused = interactive && androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(fanIds, canCycle, focused) {
         if (!canCycle || !focused) return@LaunchedEffect
         while (isActive) {
@@ -267,6 +277,8 @@ private fun BangumiFanCard(
     // 中间的卡只加文字用的底部渐变；两侧压一层暗色把注意力让给中间。
     val sideScrim = if (distance < 0.5f) 0f else (0.18f + distance * 0.06f).coerceAtMost(0.32f)
     // 只给目标在中心/相邻位置的卡组合标题，避免每张都白算文字；透明度仍由焦点驱动。
+    val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val showLabels = distance < 1.5f
 
     Box(
@@ -285,9 +297,13 @@ private fun BangumiFanCard(
                 alpha = bangumiFanAlpha(liveSlot, radius)
             }
             .zIndex(10f - distance)
+            .then(anchor.modifier)
             .clip(CardShape)
             .background(MiuixTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onClick),
+            .clickable {
+                if (distance < .5f && item.link == null) anchor.openSeason(context, item.seasonId, onClick)
+                else onClick()
+            },
     ) {
         AsyncImage(
             model = rememberImageRequest(item.image),
@@ -308,31 +324,39 @@ private fun BangumiFanCard(
                     }
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000)))),
             )
-            BangumiFanCardLabels(
-                item = item,
-                focus = focus,
-                index = index,
-                count = count,
-                modifier = Modifier.align(Alignment.BottomStart),
-            )
+            BangumiFanCardLabels(item, Modifier.align(Alignment.BottomStart).graphicsLayer {
+                alpha = (1f - abs(bangumiFanSlot(index, focus.value, count)) * 1.7f).coerceIn(0f, 1f)
+            })
         }
     }
 }
 
 @Composable
-private fun BangumiFanCardLabels(
-    item: BangumiBannerItem,
-    focus: Animatable<Float, AnimationVector1D>,
-    index: Int,
-    count: Int,
-    modifier: Modifier = Modifier,
-) {
+private fun TiledBanners(items: List<BangumiBannerItem>, onOpen: (BangumiBannerItem) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = (maxWidth / 260.dp).toInt().coerceIn(2, 5).coerceAtMost(items.size)
+        val width = (maxWidth - 10.dp * (columns - 1)) / columns
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+            items(items.size) { index ->
+                val item = items[index]
+                val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
+                val context = androidx.compose.ui.platform.LocalContext.current
+                Box(anchor.modifier.width(width).aspectRatio(16f / 9f).clip(CardShape).clickable {
+                    if (item.link == null) anchor.openSeason(context, item.seasonId) { onOpen(item) } else onOpen(item)
+                }) {
+                    AsyncImage(rememberImageRequest(item.image), item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000)))))
+                    BangumiFanCardLabels(item, Modifier.align(Alignment.BottomStart))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BangumiFanCardLabels(item: BangumiBannerItem, modifier: Modifier) {
     Column(
         modifier
-            .graphicsLayer {
-                val liveSlot = bangumiFanSlot(index, focus.value, count)
-                alpha = (1f - abs(liveSlot) * 1.7f).coerceIn(0f, 1f)
-            }
             .padding(start = 13.dp, end = 13.dp, bottom = 11.dp),
     ) {
         Text(

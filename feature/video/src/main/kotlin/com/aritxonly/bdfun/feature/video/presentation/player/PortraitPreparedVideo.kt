@@ -30,8 +30,8 @@ class PortraitPreparedVideo(val item: VideoItem, factory: VideoStateFactory) {
                     launch { metadata.loadTags(d.bvid) }
                     launch { metadata.loadSubtitles(d, part) }
                     if (d.ownerMid > 0) launch {
-                        metadata.loadAuthor(d.ownerMid, loggedIn, d.isFollowed) {
-                            interaction.restoreFollowed(it, token)
+                        metadata.loadAuthor(d.ownerMid, loggedIn, d.isFollowed) { followed, mutual ->
+                            interaction.restoreFollowed(followed, token, mutual)
                         }
                     }
                 },

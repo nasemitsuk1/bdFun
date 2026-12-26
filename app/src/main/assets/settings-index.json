@@ -47,6 +47,10 @@
               {
                 "title": "OP 绿",
                 "value": 3
+              },
+              {
+                "title": "系统动态配色",
+                "value": 4
               }
             ]
           },
@@ -740,6 +744,12 @@
             ]
           },
           {
+            "pref_name": "dm_quick_select",
+            "type": "switch",
+            "title": "弹幕快捷选项",
+            "default": true
+          },
+          {
             "pref_name": "hot_danmaku",
             "type": "switch",
             "title": "弹幕计数",
@@ -1075,6 +1085,12 @@
       {
         "title": "关于",
         "settings": [
+          {
+            "pref_name": "legacy_launcher_icon",
+            "type": "switch",
+            "title": "使用原版桌面图标",
+            "default": false
+          },
           {
             "pref_name": "discussion",
             "type": "action",

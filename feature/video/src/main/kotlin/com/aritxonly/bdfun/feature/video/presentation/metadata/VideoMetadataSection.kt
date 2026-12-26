@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.chrome.rememberManualProgress
+import com.aritxonly.bdfun.design.textFoldProgress
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -91,10 +91,7 @@ fun VideoMetadataSection(
             VideoMetadataStatistics(content, slots)
         }
         val descText = content.detail?.desc?.takeIf { it.isNotBlank() }
-        val descProgress = rememberManualProgress(
-            if (description.expanded) 1f else 0f,
-            durationMs = 420f,
-        )
+        val descProgress = textFoldProgress(description.expanded)
         Spacer(Modifier.height(2.dp))
         VideoMetadataIdentifier(content, description, descProgress, slots)
         VideoMetadataDescription(descText, description, slots, content.tags, content.detail?.descriptionMentions.orEmpty())

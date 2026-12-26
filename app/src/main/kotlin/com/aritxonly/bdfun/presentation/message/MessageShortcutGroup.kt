@@ -3,6 +3,7 @@ package com.aritxonly.bdfun.ui
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.teakui.icons.ResourceGlyph
 
+import com.aritxonly.bdfun.design.themedAccent
 import com.aritxonly.bdfun.navigateToMessageFeed
 import com.aritxonly.bdfun.feature.message.application.replyAndMentionUnread
 import androidx.compose.foundation.background
@@ -52,7 +53,7 @@ internal fun MessageShortcutGroup(unread: Map<String, Int>, events: MessageScree
             modifier = Modifier.weight(1f),
             onClick = events.onOpenLikes,
             unread = unread["like"] ?: 0,
-        ) { ResourceGlyph(res = teakIcons.drawables.like(true), tint = MessagePink, size = ShortcutLikeGlyphSize) }
+        ) { ResourceGlyph(res = teakIcons.drawables.like(true), tint = themedAccent(MessagePink), size = ShortcutLikeGlyphSize) }
         MessageShortcut(label = "系统通知", modifier = Modifier.weight(1f),
             unread = unread["sys_msg"] ?: 0,
             onClick = { events.onOpenSystem?.invoke() ?: openSystem(navigation, context) }) {

@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import com.aritxonly.bdfun.ui.TeakIcon
 import com.aritxonly.bdfun.cast.CastDialog
 import com.aritxonly.bdfun.cast.CastRequestState
@@ -48,6 +48,7 @@ internal fun rememberPlayerRenderPorts(
     androidx.compose.runtime.DisposableEffect(cdnSettings) {
         onDispose { cdnSettings.close() }
     }
+    val accent = AppAccent
     return PlayerRenderPorts(
         page = page,
         gestures = PlayerGestureOptions({ settings.gestureBrightnessVolume }, { settings.boostDefaultSpeed },
@@ -57,7 +58,7 @@ internal fun rememberPlayerRenderPorts(
         picture = VideoPictureSettings(
             settings.progressBarMode,
             settings.hotDanmakuEnabled,
-            BrandPink,
+            accent,
             settings.danmakuStroke,
             hotDanmakuTextScale = if (presentation.fullscreen) settings.danmakuScaleFullscreen else settings.danmakuScaleInline,
             danmakuOpacity = settings.danmakuOpacity,
@@ -69,7 +70,7 @@ internal fun rememberPlayerRenderPorts(
             settings.showFullscreenRecommendations
         },
         cover = { cover, modifier -> InlinePlayerCover(cover, modifier) },
-        inlineAppearance = ::inlinePlayerAppearance,
+        inlineAppearance = { inlinePlayerAppearance(accent) },
         fullscreenVisuals = {
             PlayerFullscreenVisuals(fullscreenChrome.appearance, fullscreenChrome.slots, settings.danmakuOn, settings.backgroundPlay,
                 chapterProgressAlwaysVisible = settings.chapterProgressAlwaysVisible,

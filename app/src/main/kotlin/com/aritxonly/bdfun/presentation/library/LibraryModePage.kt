@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -125,13 +126,14 @@ private fun LibraryGridBody(
     androidx.compose.runtime.CompositionLocalProvider(LocalContentSwitch provides switch) {
         // 组合期取好：LazyGrid 的 scope 不是 @Composable，不能在里面读 CompositionLocal。
         val switchItem = Modifier.contentSwitchItem()
+        val navigationInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         LazyVerticalGrid(
             state = gridState,
             modifier = libraryTabSwipe(content, layout, historyCategory, selectCategory, selectFolder),
-            columns = if (wide) BoundedVideoGridCells(280.dp, 420.dp) else GridCells.Fixed(1),
+            columns = com.aritxonly.bdfun.ui.videoListGridCells(wide),
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp,
                 top = statusBarTop + TeakChromeDefaults.ContentTopPadding,
-                bottom = if (content.batchMode) 92.dp else TeakChromeDefaults.ContentBottomPadding),
+                bottom = if (content.batchMode) 100.dp + navigationInset else TeakChromeDefaults.ContentBottomPadding),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             libraryGridHeader(content, layout, actions, historyCategory, selectCategory, selectFolder)
@@ -206,7 +208,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.libraryGridHead
     val selectFolder = onFolderSelect ?: actions.onFolderSelect
     item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
         TeakLargeTitle(
-            title = title,
+            title = if (content.batchMode) "已选择${content.selected.size}项" else title,
             modifier = Modifier.padding(bottom = 10.dp),
         )
     }
@@ -252,12 +254,12 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.libraryGridHead
 }
 
 internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.libraryGridFooter(
-    content: LibraryModeContent, layout: LibraryModeLayout, actions: LibraryModeActions,
+    content: LibraryModeContent, layout: LibraryModeLayout, actions: LibraryModeActions, hasRows: Boolean,
 ) {
-    val mode = layout.mode; val canLoadMore = content.canLoadMore
+    val mode = layout.mode; val canLoadMore = content.paging.canLoadMore
     val folderVideos = content.folderVideos; val historyEntries = content.historyEntries; val watchLaterEntries = content.watchLaterEntries
     val error = content.error; val onLoadMore = actions.onLoadMore
-    if (canLoadMore) {
+    if (canLoadMore && !content.loading) {
         item(key = "load-more", span = { GridItemSpan(maxLineSpan) }) {
             // 滑到底时这个哨兵会被组合，随即请求下一页；用列表长度做 key，
             // 新数据到达后如果还没到底，会再次触发。
@@ -266,14 +268,16 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.libraryGridFoot
             } else {
                 watchLaterEntries.size
             }
-            LaunchedEffect(actions.owner, dataSize) {
+            LaunchedEffect(actions.owner, dataSize, content.paging.historyCursor) {
                 com.aritxonly.bdfun.data.LogCollector.record(
                     "HISTORY",
                     "bottom sentinel mode=$mode size=$dataSize canLoadMore=$canLoadMore",
                 )
                 onLoadMore()
             }
-            Spacer(Modifier.height(1.dp))
+            if (hasRows && content.paging.loadingMoreHistory) {
+                com.aritxonly.teakui.chrome.TeakLoadingRow(verticalPadding = 12.dp, label = null)
+            } else Spacer(Modifier.height(1.dp))
         }
     }
 

@@ -27,7 +27,7 @@ fun PortraitPreview(
         ?: mode?.selected?.takeIf { it.item.bvid == item.bvid }
     val detail = pending?.detail?.state?.collectAsState()?.value?.detail ?: fallback
     val meta = pending?.metadata?.state?.collectAsState()?.value
-    val followed = pending?.interaction?.state?.collectAsState()?.value?.followed
+    val relation = pending?.interaction?.state?.collectAsState()?.value
     val interaction = FullscreenInteractionInfo(
         liked = detail?.liked == true, likeCount = detail?.like ?: -1L, replyCount = detail?.reply ?: -1L,
         favorited = detail?.favorited == true, favoriteCount = detail?.favorite ?: -1L,
@@ -54,7 +54,7 @@ fun PortraitPreview(
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
                     VideoAuthorRow(VideoAuthorIdentity(detail?.ownerName ?: item.ownerName,
                         detail?.ownerFace ?: item.ownerFace, videoAuthorSummary(meta?.followers ?: 0, meta?.videos ?: 0, detail),
-                        followed ?: detail?.isFollowed ?: item.isFollowed, meta?.followers ?: 0, meta?.videos ?: 0),
+                        relation?.followed ?: detail?.isFollowed ?: item.isFollowed, meta?.followers ?: 0, meta?.videos ?: 0, relation?.mutual == true),
                         VideoAuthorPalette(Color.White, Color.White.copy(alpha = .66f),
                             FullscreenOptionPanelFill, appearance.accentColor),
                         slots.avatar, {}, {}, compact = true)

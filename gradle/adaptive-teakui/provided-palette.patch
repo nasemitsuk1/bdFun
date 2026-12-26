@@ -1,0 +1,153 @@
+--- a/teakui/src/main/kotlin/com/aritxonly/teakui/TeakUITheme.kt
++++ b/teakui/src/main/kotlin/com/aritxonly/teakui/TeakUITheme.kt
+@@ -5,6 +5,7 @@
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.material3.ColorScheme
+ import com.aritxonly.teakui.theme.TeakContentTheme
++import com.aritxonly.teakui.theme.LocalTeakUseProvidedPalette
+ import top.yukonga.miuix.kmp.theme.Colors
+ import androidx.compose.runtime.*
+ import androidx.compose.ui.unit.Dp
+@@ -87,13 +88,15 @@
+ ) {
+     // 切换主题会更换弹层宿主，将页面组合移到新宿主以保留导航、滚动位置和页面状态。
+     val retainPage = remember { movableContentOf<@Composable () -> Unit> { page -> page() } }
+-    val light = remember(mode, lightColors) {
+-        if (mode == ThemeMode.Origin) originColors(lightColors, false) else lightColors
++    val useProvidedPalette = LocalTeakUseProvidedPalette.current
++    val useOriginDefaults = mode == ThemeMode.Origin && !useProvidedPalette
++    val light = remember(useOriginDefaults, lightColors) {
++        if (useOriginDefaults) originColors(lightColors, false) else lightColors
+     }
+-    val night = remember(mode, darkColors) {
+-        if (mode == ThemeMode.Origin) originColors(darkColors, true) else darkColors
++    val night = remember(useOriginDefaults, darkColors) {
++        if (useOriginDefaults) originColors(darkColors, true) else darkColors
+     }
+-    val material = if (mode == ThemeMode.Origin) {
++    val material = if (useOriginDefaults) {
+         val palette = if (dark) night else light
+         val neutral = appMaterialColors(dark, palette)
+         val themed = materialColors.copy(
+@@ -130,7 +133,8 @@
+             LocalTeakThemeMode provides mode,
+             LocalThemeAdapter provides theme.adapter,
+         ) {
+-            theme.provide(dark, (if (dark) darkColors else lightColors).primary, blurEnabled, host)
++            val accent = (if (dark) darkColors else lightColors).primary
++            theme.provide(dark, accent, blurEnabled, material.takeIf { useProvidedPalette }, host)
+         }
+     }
+ }
+--- a/components/src/main/kotlin/com/aritxonly/teakui/theme/TeakContentTheme.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/theme/TeakContentTheme.kt
+@@ -25,6 +25,9 @@
+ import top.yukonga.miuix.kmp.theme.ThemeController
+ 
+ val LocalTeakPredictiveBackEnabled = staticCompositionLocalOf { false }
++
++/** 由宿主显式传入整套色板时，各主题应共享这些颜色角色。 */
++val LocalTeakUseProvidedPalette = staticCompositionLocalOf { false }
+ 
+ /**
+  * 全局界面风格。
+@@ -111,6 +114,9 @@
+     val systemHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+     val haptics = if (hapticsEnabled) systemHaptics else SilentHapticFeedback
+     val activeColors = if (dark) darkColors else lightColors
++    val contentColors = if (LocalTeakUseProvidedPalette.current) {
++        TeakContentColors(materialColors.background, materialColors.surfaceContainer)
++    } else teakContentColors(dark)
+     val segmentPalette = SegmentPalette(
+         SegmentSelection.immersive(activeColors.onSurfaceContainer),
+         SegmentSelection.channel(activeColors.primary),
+@@ -120,7 +126,7 @@
+         LocalTeakPredictiveBackEnabled provides predictiveBackEnabled,
+         top.yukonga.miuix.kmp.glass.LocalGlassPopupPredictiveBack provides predictiveBackEnabled,
+         LocalDensity provides scaledDensity,
+-        LocalTeakContentColors provides teakContentColors(dark),
++        LocalTeakContentColors provides contentColors,
+         LocalHapticsEnabled provides hapticsEnabled,
+         androidx.compose.ui.platform.LocalHapticFeedback provides haptics,
+     ) {
+--- a/teakui/src/main/kotlin/com/aritxonly/teakui/RegisteredThemes.kt
++++ b/teakui/src/main/kotlin/com/aritxonly/teakui/RegisteredThemes.kt
+@@ -2,6 +2,7 @@
+ 
+ package com.aritxonly.teakui
+ 
++import androidx.compose.material3.ColorScheme
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.remember
+@@ -12,6 +13,7 @@
+ import io.github.suqi8.coui.kmp.effect.LocalCOUIMaterialEffectEnabled
+ import io.github.suqi8.coui.kmp.theme.COUITheme
+ import io.github.suqi8.coui.kmp.theme.COUIThemeColor
++import io.github.suqi8.coui.kmp.theme.Colors
+ import io.github.suqi8.coui.kmp.theme.darkColorScheme
+ import io.github.suqi8.coui.kmp.theme.lightColorScheme
+ import java.util.Collections
+@@ -19,16 +21,19 @@
+ /** 注册项同时提供控件实现和宿主；可用主题名单从同一张表读取。 */
+ internal class RegisteredTheme(
+     val adapter: ThemeAdapter,
+-    val provide: @Composable (dark: Boolean, accent: Color, blurEnabled: Boolean, content: @Composable () -> Unit) -> Unit,
++    val provide: @Composable (
++        dark: Boolean, accent: Color, blurEnabled: Boolean, roles: ColorScheme?, content: @Composable () -> Unit,
++    ) -> Unit,
+ )
+ 
+ private val themes = mapOf(
+-    ThemeMode.Origin to RegisteredTheme(com.aritxonly.teakui.origin.OriginAdapter) { _, _, _, content -> content() },
+-    ThemeMode.Hyper to RegisteredTheme(HyperAdapter) { _, _, _, content -> content() },
+-    ThemeMode.Color to RegisteredTheme(ColorAdapter) { dark, accent, blurEnabled, content ->
+-        val scheme = remember(dark, accent) {
++    ThemeMode.Origin to RegisteredTheme(com.aritxonly.teakui.origin.OriginAdapter) { _, _, _, _, content -> content() },
++    ThemeMode.Hyper to RegisteredTheme(HyperAdapter) { _, _, _, _, content -> content() },
++    ThemeMode.Color to RegisteredTheme(ColorAdapter) { dark, accent, blurEnabled, roles, content ->
++        val scheme = remember(dark, accent, roles) {
+             val palette = COUIThemeColor.fromColor(accent)
+-            if (dark) darkColorScheme(palette) else lightColorScheme(palette)
++            val defaults = if (dark) darkColorScheme(palette) else lightColorScheme(palette)
++            if (roles != null) defaults.withMaterialPalette(roles) else defaults
+         }
+         CompositionLocalProvider(LocalCOUIMaterialEffectEnabled provides blurEnabled) {
+             COUITheme(colors = scheme, textStyles = adaptiveColorTextStyles()) { TeakOverlayHost(content = content) }
+@@ -36,6 +41,36 @@
+     },
+ )
+ 
++private fun Colors.withMaterialPalette(roles: ColorScheme): Colors = copy(
++    primary = roles.primary, onPrimary = roles.onPrimary,
++    primaryText = roles.primary, primaryTextOnPopup = roles.primary,
++    labelTheme = roles.primary, link = roles.primary, containerTheme = roles.primary,
++    labelOnColor = roles.onPrimary,
++    error = roles.error, onError = roles.onError,
++    secondary = roles.primary.copy(alpha = secondary.alpha),
++    secondaryVariant = roles.surfaceContainerHigh,
++    secondaryContainer = roles.secondaryContainer,
++    secondaryButton = roles.surfaceContainerHigh,
++    sliderBackground = roles.surfaceContainerHighest,
++    dialogButton = roles.surfaceContainerHigh,
++    dragHandle = roles.outline,
++    background = roles.background, backgroundWithCard = roles.background,
++    backgroundElevated = roles.surfaceContainer, backgroundElevatedWithCard = roles.surfaceContainer,
++    surface = roles.surfaceContainer, surfaceWithCard = roles.surfaceContainer,
++    surfaceTop = roles.surfaceContainerHighest, backgroundTop = roles.surfaceContainerHighest,
++    surfaceContainerHighest = roles.surfaceContainerHighest,
++    bar = roles.surface, bottomBar = roles.surface,
++    card = roles.surfaceContainerLow, cardBackground = roles.surfaceContainerLow,
++    cardPressed = roles.surfaceContainerHigh,
++    labelPrimary = roles.onSurface, labelPrimaryVariant = roles.onSurfaceVariant,
++    labelSecondary = roles.onSurfaceVariant, labelSecondaryVariant = roles.onSurfaceVariant,
++    labelTertiary = roles.onSurfaceVariant.copy(alpha = labelTertiary.alpha),
++    labelQuaternary = roles.onSurfaceVariant.copy(alpha = labelQuaternary.alpha),
++    disabledNeutral = roles.onSurface.copy(alpha = .38f), hintNeutral = roles.onSurfaceVariant,
++    outline = roles.outline, divider = roles.outlineVariant,
++    containerSolid = roles.surfaceContainerHigh, fillSolid = roles.surfaceContainerHigh,
++)
++
+ internal val registeredModes: Set<ThemeMode> = Collections.unmodifiableSet(themes.keys)
+ 
+ internal fun registeredTheme(mode: ThemeMode): RegisteredTheme = themes[mode] ?: error("Unsupported theme: $mode")

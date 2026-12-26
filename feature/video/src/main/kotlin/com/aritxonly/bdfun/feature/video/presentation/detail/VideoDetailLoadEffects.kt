@@ -161,8 +161,8 @@ fun BindVideoAuthor(
         val mid = detail?.ownerMid ?: 0L
         if (mid <= 0) return@LaunchedEffect
         val relationToken = interactionController.relationToken()
-        metadataController.loadAuthor(mid, loggedIn, detail?.isFollowed == true) {
-            interactionController.restoreFollowed(it, relationToken)
+        metadataController.loadAuthor(mid, loggedIn, detail?.isFollowed == true) { followed, mutual ->
+            interactionController.restoreFollowed(followed, relationToken, mutual)
         }
         ui.metaReady.value = true
     }

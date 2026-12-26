@@ -6,34 +6,17 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import android.graphics.Bitmap
 import android.graphics.Rect
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
-import android.view.PixelCopy
-import android.view.View
 import com.aritxonly.bdfun.core.navigation.Route
 import com.aritxonly.bdfun.data.VideoItem
 import com.aritxonly.bdfun.feature.video.application.VideoBrowsingState
-import com.aritxonly.bdfun.navigation.VivoSharedViewTransition
 import com.aritxonly.bdfun.navigation.createRouteIntent
-import com.aritxonly.bdfun.ui.OneTakeAnchors
-import java.lang.reflect.Method
 
-/** 优先使用厂商卡片转场，不支持时使用系统默认动画。 */
+/** 统一使用应用内 ScaleUpDown 203，缺少有效锚点时走原页面路由。 */
 object TeakOneTake {
 
     private const val TAG = "TeakOneTake"
-
-    /** 带缩略图的启动动画 */
-    private const val ANIM_SCALED_THUMB = 103
-
-    @Volatile
-    private var method: Method? = null
-
-    @Volatile
-    private var resolved = false
 
     /** release 仅保留转场路径诊断，避免把窗口策略问题误判为路由问题。 */
     private fun trace(message: String) {
@@ -83,7 +66,7 @@ object TeakOneTake {
         }
     }
 
-    /** 动态详情也使用同一套厂商转场；起点是整张动态卡片。 */
+    /** 动态详情也使用同一套卡片转场；起点是整张动态卡片。 */
     @JvmStatic
     fun openFeed(
         context: Context,
@@ -98,7 +81,7 @@ object TeakOneTake {
         }
     }
 
-    private fun openWith(
+    internal fun openWith(
         context: Context,
         anchor: Rect?,
         radiusPx: Float,
@@ -122,151 +105,26 @@ object TeakOneTake {
             fail("卡片位置还没算出来", fallback)
             return
         }
-        val realAnchor = if (OplusOneTake.isSupported) OneTakeAnchors.find(anchor, decor.windowToken) else null
-        // Compose 卡片没有独立的原生 View，用同一次 PixelCopy 的像素和坐标描述它。
-        captureByPixelCopy(activity, decor, anchor) { card ->
-            if (card == null) {
-                fail("截图失败", fallback)
-                return@captureByPixelCopy
+        if (!AppGraph.settings.animationsEnabled || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            fallback()
+            return
+        }
+        val bounds = Rect(anchor)
+        XiaomiTransition.capture(activity, bounds, radiusPx, foregroundColor) { frame ->
+            if (activity.isDestroyed || activity.isFinishing) return@capture
+            if (frame == null) {
+                fallback()
+                return@capture
             }
             val intent = intentFor(activity)
-            val method = resolveMethod()
             val prepared = nativeReturnIntent?.invoke(intent) ?: intent
-            OplusOneTake.clearIntent(intent)
-            OplusOneTake.clearIntent(prepared)
-            val afterNativeLaunch = if (nativeReturnIntent != null) ({}) else onLaunched
-            val openPublic = {
-                try {
-                    activity.startActivity(prepared)
-                    afterNativeLaunch()
-                } catch (error: ActivityNotFoundException) {
-                    fail("系统无法解析路由：${error.message}", fallback)
-                }
+            XiaomiTransition.attach(prepared, frame)
+            try {
+                activity.startActivity(prepared, ActivityOptions.makeCustomAnimation(activity, 0, 0).toBundle())
+                if (nativeReturnIntent == null) onLaunched()
+            } catch (error: ActivityNotFoundException) {
+                fail("无法启动转场页面", fallback)
             }
-            fun openExistingPaths() {
-                val vivo = VivoSharedViewTransition.isVivoDevice
-                fun openSharedView(): Boolean {
-                    val (sharedIntent, options) = VivoSharedViewTransition.prepare(
-                        prepared, card.bitmap, card.screenBounds, card.windowBounds, radiusPx, foregroundColor,
-                    ) ?: return false
-                    trace(if (vivo) "path=vivo-shared-view" else "path=alliance-shared-view")
-                    launch(activity, intent, options, card.screenBounds, openPublic, sharedIntent, onLaunched = afterNativeLaunch)
-                    return true
-                }
-                if (vivo && openSharedView()) return
-                val xiaomi = method?.let { privateOptions(it, decor, card.screenBounds, radiusPx, foregroundColor, card.bitmap) }
-                if (xiaomi != null) {
-                    launch(activity, intent, xiaomi, card.screenBounds, openPublic, prepared, onLaunched = afterNativeLaunch)
-                } else if (vivo || !openSharedView()) {
-                    openPublic()
-                }
-            }
-            if (!OplusOneTake.start(activity, prepared, card, radiusPx, foregroundColor, realAnchor, Rect(anchor), afterNativeLaunch, ::openExistingPaths)) {
-                openExistingPaths()
-            }
-        }
-    }
-
-    private fun launch(
-        activity: Activity, intent: Intent, options: ActivityOptions, anchor: Rect, fallback: () -> Unit,
-        preparedIntent: Intent = intent, onLaunched: () -> Unit,
-    ) {
-        try {
-            val bundle = options.toBundle()
-            trace(
-                "launch mode=route-intent source=${activity.javaClass.simpleName} " +
-                    "target=${intent.component?.className?.substringAfterLast('.')} " +
-                    "animType=${bundle.getInt("android:activity.animType", -1)} flags=${intent.flags} anchor=$anchor " +
-                    "orientation=${activity.resources.configuration.orientation} " +
-                    "smallestWidth=${activity.resources.configuration.smallestScreenWidthDp} " +
-                    "requestedOrientation=${activity.requestedOrientation} " +
-                    "window=${activity.windowManager.currentWindowMetrics.bounds}")
-            activity.startActivity(preparedIntent, bundle)
-            onLaunched()
-        } catch (error: ActivityNotFoundException) {
-            fail("系统无法解析转场路由：${error.message}", fallback)
-        } catch (error: IllegalArgumentException) {
-            fail("系统拒绝转场参数：${error.message}", fallback)
-        }
-    }
-
-    private fun privateOptions(
-        m: Method,
-        decor: View,
-        anchor: Rect,
-        radiusPx: Float,
-        foregroundColor: Int,
-        thumb: Bitmap,
-    ): ActivityOptions? {
-        try {
-            val handler = Handler(Looper.getMainLooper())
-            val opts = m.invoke(
-                null,
-                decor,                          // 只用来取包名
-                thumb,                          // 起飞用的截图
-                anchor.left, anchor.top,        // 屏幕坐标
-                radiusPx.toInt(),               // 圆角
-                foregroundColor,                // 对应官方配置的 bgColor
-                1.0f,                           // 按下缩放：1.0 = 不做缩放
-                handler,
-                null, null, null, null,         // 进出动画回调
-                ANIM_SCALED_THUMB,
-            ) as? ActivityOptions
-            if (opts == null) {
-                return null
-            }
-            trace(
-                "path=private requestedType=$ANIM_SCALED_THUMB " +
-                    "returnedType=${opts.toBundle().getInt("android:activity.animType", -1)}")
-            return opts
-        } catch (t: Throwable) {
-            Log.w(TAG, "创建小米转场失败", t)
-            return null
-        }
-    }
-
-    internal data class CapturedCard(val bitmap: Bitmap, val screenBounds: Rect, val windowBounds: Rect)
-
-    internal fun captureByPixelCopy(
-        activity: Activity,
-        decor: View,
-        anchor: Rect,
-        onDone: (CapturedCard?) -> Unit,
-    ) {
-        val location = IntArray(2)
-        decor.getLocationOnScreen(location)
-        val visible = Rect(location[0], location[1], location[0] + decor.width, location[1] + decor.height)
-        if (!visible.intersect(anchor)) {
-            onDone(null)
-            return
-        }
-        val src = Rect(visible).apply { offset(-location[0], -location[1]) }
-        decor.getLocationInWindow(location)
-        src.offset(location[0], location[1])
-        val bitmap = try {
-            Bitmap.createBitmap(src.width(), src.height(), Bitmap.Config.ARGB_8888)
-        } catch (t: Throwable) {
-            onDone(null)
-            return
-        }
-        try {
-            PixelCopy.request(
-                activity.window,
-                Rect(src),
-                bitmap,
-                { result ->
-                    if (result == PixelCopy.SUCCESS) {
-                        onDone(CapturedCard(bitmap, visible, src))
-                    } else {
-                        Log.w(TAG, "PixelCopy 失败 result=$result")
-                        onDone(null)
-                    }
-                },
-                Handler(Looper.getMainLooper()),
-            )
-        } catch (t: Throwable) {
-            Log.w(TAG, "PixelCopy 抛错", t)
-            onDone(null)
         }
     }
 
@@ -285,49 +143,5 @@ object TeakOneTake {
             c = (c as? ContextWrapper)?.baseContext
         }
         return null
-    }
-
-    /** 反射拿隐藏接口：先直取，失败再用元反射绕一层。 */
-    private fun resolveMethod(): Method? {
-        method?.let { return it }
-        if (resolved) return method
-        synchronized(this) {
-            if (resolved) return method
-            val params = arrayOf<Class<*>>(
-                View::class.java, Bitmap::class.java,
-                Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!,
-                Int::class.javaPrimitiveType!!, Int::class.javaPrimitiveType!!,
-                Float::class.javaPrimitiveType!!, Handler::class.java,
-                Runnable::class.java, Runnable::class.java,
-                Runnable::class.java, Runnable::class.java,
-                Int::class.javaPrimitiveType!!,
-            )
-            var found: Method? = try {
-                ActivityOptions::class.java
-                    .getDeclaredMethod("makeScaleUpDown", *params)
-                    .apply { isAccessible = true }
-            } catch (t: Throwable) {
-                null
-            }
-            if (found == null) {
-                found = try {
-                    val forName = Class::class.java.getDeclaredMethod("forName", String::class.java)
-                    val classArray: Class<*> = emptyArray<Class<*>>().javaClass
-                    val getDeclared = Class::class.java.getDeclaredMethod(
-                        "getDeclaredMethod", String::class.java, classArray,
-                    )
-                    @Suppress("UNCHECKED_CAST")
-                    val cls = forName.invoke(null, "android.app.ActivityOptions") as Class<*>
-                    (getDeclared.invoke(cls, "makeScaleUpDown", *params) as Method)
-                        .apply { isAccessible = true }
-                } catch (t: Throwable) {
-                    Log.w(TAG, "找不到 makeScaleUpDown", t)
-                    null
-                }
-            }
-            method = found
-            resolved = true
-            return found
-        }
     }
 }

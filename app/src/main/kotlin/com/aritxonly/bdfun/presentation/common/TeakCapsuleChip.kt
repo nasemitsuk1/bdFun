@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.shapes.Capsule
@@ -43,7 +42,7 @@ internal fun TeakCapsuleChip(
     ) {
         Text(
             text = text,
-            color = if (selected) Color.White else colors.onBackgroundVariant,
+            color = if (selected) colors.onPrimary else colors.onBackgroundVariant,
             fontSize = fontSize,
             maxLines = 1,
         )

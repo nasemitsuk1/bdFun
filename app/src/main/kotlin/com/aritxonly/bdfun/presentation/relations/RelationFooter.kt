@@ -31,6 +31,7 @@ internal fun RelationFooter(controller: RelationFeedStateHolder, state: Relation
         Text(when {
             state.error != null -> "${state.error}\n点击重试"
             searching && state.items.isEmpty() && state.nextPage == null -> "没有找到相关关注"
+            state.items.isEmpty() && controller.selectedGroupName != null -> "「${controller.selectedGroupName}」暂无成员"
             state.items.isEmpty() -> if (fans) "还没有粉丝" else "还没有关注的人"
             state.nextPage != null -> "加载更多"
             else -> "已显示全部可见用户"

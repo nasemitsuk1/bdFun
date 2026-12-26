@@ -78,7 +78,7 @@ class MainActivity : BdFunActivity() {
         // 自动 CDN 测速只在用户打开 CDN 选择框时进行（与 PiliPlus 一致），
         // 冷启动不再静默下载十几个节点的测速样本。
         if (savedInstanceState == null) checkUpdateOnStartup { startupUpdate.value = it }
-        handleIntent(intent)
+        if (savedInstanceState == null) handleIntent(intent)
         maybeEnterPortraitOnColdStart(savedInstanceState, intent)
         setContent {
             val morphMenu = androidx.compose.runtime.remember {
@@ -151,7 +151,7 @@ class MainActivity : BdFunActivity() {
         // 只在这次进程的第一次前台读取剪贴板：旋转重建、从视频页返回都不再重复弹跳转。
         if (!clipboardChecked) {
             clipboardChecked = true
-            handleClipboard()
+            if (intent?.action != Intent.ACTION_VIEW && intent?.action != Intent.ACTION_SEND) handleClipboard()
         }
     }
 
@@ -179,10 +179,32 @@ class MainActivity : BdFunActivity() {
         ) {
             return
         }
-        val raw = intent?.data?.toString()
-            ?: intent?.getStringExtra(Intent.EXTRA_TEXT)
-            ?: return
-        openLink(raw)
+        val raw = when (intent?.action) {
+            Intent.ACTION_VIEW -> intent.dataString
+            Intent.ACTION_SEND -> intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            else -> null
+        }?.trim() ?: return
+        val uri = android.net.Uri.parse(raw)
+        if (uri.scheme != "bilibili") {
+            incomingLinks.begin(raw, explicit = true)?.let(::openLink)
+            return
+        }
+        val key = uri.pathSegments.firstOrNull()
+        val id = key?.toLongOrNull()?.takeIf { it > 0L }
+        when (uri.host) {
+            "video" -> {
+                val video = key ?: uri.getQueryParameter("bvid") ?: uri.getQueryParameter("aid") ?: return
+                val value = if (video.toLongOrNull() != null) "av$video" else video
+                if (Regex("(?i)(av[1-9][0-9]*|BV[A-Za-z0-9]{10})").matches(value)) {
+                    incomingLinks.begin("https://www.bilibili.com/video/$value", explicit = true)?.let(::openLink)
+                }
+            }
+            "live" -> id?.let { navigateToLiveRoom(this, it) }
+            "space" -> id?.let { navigateToSpace(this, it) }
+            "bangumi" -> if (key == "season") uri.pathSegments.getOrNull(1)?.toLongOrNull()?.let {
+                com.aritxonly.bdfun.presentation.pgc.openBangumi(this, it)
+            }
+        }
     }
 
     private fun handleClipboard() {
@@ -192,7 +214,7 @@ class MainActivity : BdFunActivity() {
     }
 
     private fun openLink(text: String): Boolean {
-        val pending = incomingLinks.begin(text) ?: return false
+        val pending = incomingLinks.begin(text, explicit = true) ?: return false
         openLink(pending)
         return true
     }

@@ -47,7 +47,7 @@ internal fun RelationUserRow(user: RelationUser, busy: Boolean, showAction: Bool
             followed = user.followed || user.attribute == null,
             surface = colors.surfaceContainerHigh, accent = colors.primary, secondary = colors.onBackgroundVariant,
             enabled = !busy, onClick = onFollow,
-            label = when { busy -> "处理中"; user.attribute == null -> "查询关注"; user.attribute == 6 -> "已互关";
+            label = when { busy -> "处理中"; user.attribute == null -> "查询关注"; user.attribute == 4 || user.attribute == 6 -> "已互关";
                 user.followed -> "已关注"; else -> "关注" },
         )
     }

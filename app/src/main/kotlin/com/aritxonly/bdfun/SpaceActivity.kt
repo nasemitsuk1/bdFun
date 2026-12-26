@@ -56,7 +56,9 @@ class SpaceActivity : BdFunActivity() {
         val page = ViewModelProvider(this, viewModelFactory {
             initializer { SpacePageViewModel(AppGraph.spacePageResources(mid)) }
         })[SpacePageViewModel::class.java]
-        setContent { SpacePageContent(mid, route, page, this@SpaceActivity) }
+        setContent {
+            SpacePageContent(mid, route, page, this@SpaceActivity)
+        }
     }
 }
 

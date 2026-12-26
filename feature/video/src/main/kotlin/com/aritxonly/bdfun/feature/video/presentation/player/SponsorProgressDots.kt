@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import com.aritxonly.bdfun.core.model.video.SponsorSegment
@@ -36,6 +38,10 @@ private fun sponsorTrackMask(segments: List<SponsorSegment>, duration: () -> Lon
 
         // 缓存整条轨道的轮廓。进度更新只复用裁剪路径，不重新计算各点位置。
         val track = Path()
+        fun addTrack(left: Float, right: Float) {
+            val radius = minOf(size.height, right - left) / 2f
+            track.addRoundRect(RoundRect(Rect(left, 0f, right, size.height), CornerRadius(radius)))
+        }
         var cursor = 0f
         val ordered = segments.sortedBy { it.startMs }
         var next = 0
@@ -49,14 +55,14 @@ private fun sponsorTrackMask(segments: List<SponsorSegment>, duration: () -> Lon
             val start = (segment.startMs.toFloat() / total * size.width).coerceIn(cursor, size.width)
             val end = (endMs.toFloat() / total * size.width).coerceIn(0f, size.width)
             if (end <= start) continue
-            if (start > cursor) track.addRect(Rect(cursor, 0f, start, size.height))
+            if (start > cursor) addTrack(cursor, start)
             val dots = SponsorDotLayout(end - start, size.height)
             repeat(dots.count) { index ->
                 track.addOval(Rect(Offset(start + dots.center(index), size.height / 2f), dots.radius))
             }
             cursor = end
         }
-        if (cursor < size.width) track.addRect(Rect(cursor, 0f, size.width, size.height))
+        if (cursor < size.width) addTrack(cursor, size.width)
         onDrawWithContent {
             clipPath(track) { this@onDrawWithContent.drawContent() }
         }

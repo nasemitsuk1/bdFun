@@ -77,6 +77,7 @@ bdFun 在支持联盟协议的 vivo 设备上使用 `gsai.sdk:sharedview-kit:1.0
 | PiliPlus | https://github.com/bggRGjQaUbCoE/PiliPlus | GPL-3.0 |
 | bilibili-API-collect | https://github.com/SocialSisterYi/bilibili-API-collect | 见仓库 |
 | AndroidX / Jetpack Compose | https://github.com/androidx/androidx | Apache-2.0 |
+| Material Color Utilities（MaterialKolor） | https://github.com/jordond/MaterialKolor | Apache-2.0 |
 | Media3 / ExoPlayer | https://github.com/androidx/media | Apache-2.0 |
 | OkHttp | https://github.com/square/okhttp | Apache-2.0 |
 | Coil | https://github.com/coil-kt/coil | Apache-2.0 |

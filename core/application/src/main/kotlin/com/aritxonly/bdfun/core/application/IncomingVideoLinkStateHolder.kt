@@ -23,9 +23,9 @@ class IncomingVideoLinkStateHolder(private val resolver: VideoLinkResolver) {
     private val owner = Any()
     private var closed = false
 
-    fun begin(text: String): PendingVideoLink? {
+    fun begin(text: String, explicit: Boolean = false): PendingVideoLink? {
         val current = state.value
-        if (closed || text.isBlank() || text == current.lastHandledLink) return null
+        if (closed || text.isBlank() || (!explicit && text == current.lastHandledLink)) return null
         if (!recognizesVideoLink(text)) return null
         mutable.value = current.copy(lastHandledLink = text)
         return PendingVideoLink(text, owner)

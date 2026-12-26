@@ -54,7 +54,7 @@ fun VideoPlayerEntry(
     BindPlayerDanmakuClock(playback, playing, danmakuVisible, ui, media.danmakuCid)
     BindPlayerSystemBars(presentation.fullscreen, presentation.immersiveStatusBar, ui, story || observed.portraitVideo.value)
     val outputTarget by playback.videoOutputTarget.collectAsState()
-    BindPlayerWindowBrightness(media.bvid)
+    BindPlayerWindowBrightness(media.bvid, presentation.fullscreenInfo.currentCid, presentation.pictureInPicture)
     BindPlayerHdrWindow(outputTarget?.mode ?: PlaybackVideoOutputMode.Standard)
     val visibleQualityId = outputTarget?.qualityId
     val visiblePresentation = if (media.autoQuality || visibleQualityId == media.quality?.id) presentation else {

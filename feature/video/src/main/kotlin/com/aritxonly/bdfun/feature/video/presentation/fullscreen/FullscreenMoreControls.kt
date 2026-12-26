@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.kyant.shapes.Capsule
 
 @Composable
-internal fun MoreIconSwitchRow(
+fun MoreIconSwitchRow(
     label: String,
     checked: Boolean,
     accentColor: Color,
@@ -47,7 +47,7 @@ internal fun MoreIconSwitchRow(
 }
 
 @Composable
-internal fun MoreIconChoiceRow(
+fun MoreIconChoiceRow(
     label: String,
     value: String,
     glyph: @Composable () -> Unit,

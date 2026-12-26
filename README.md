@@ -1,7 +1,7 @@
 # bdFun
 
 <p align="center">
-  <img src="docs/icon.png" width="260" alt="bdFun">
+  <img src="docs/brand/bdFun-16x9.png?v=2" width="300" alt="bdFun">
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@ bdFun 是一个第三方哔哩哔哩 Android 客户端，使用 Kotlin + Jetpack
   <img src="docs/preview/shot-8.png" height="340" alt="界面预览 8">
 </p>
 
-采用 HyperOS 4 的设计风格。
+整体采用 HyperOS 4 的设计风格。
 
 ## 安装
 
@@ -106,11 +106,9 @@ bdFun 使用了 / 参考了以下项目，感谢作者和社区的工作：
 - [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)（[@SocialSisterYi](https://github.com/SocialSisterYi)）：哔哩哔哩接口资料
 - [BilibiliSponsorBlock](https://github.com/BilibiliSponsorBlock/plugin)：空降助手，赞助/恰饭片段的众包数据来源（`bsb.prts.cc` 公共 API）
 - [BiliPai](https://github.com/jay3-yy/BiliPai) / [bytedance DanmakuRenderEngine](https://github.com/bytedance/DanmakuRenderEngine)：弹幕实现移植，视频收起功能移植，功能与交互参考，接口获取
-- [FodFluidRipple](https://github.com/Leaf-lsgtky)（[@Leaf-lsgtky](https://github.com/Leaf-lsgtky)）：水波纹动画
 - [Guiyuan](https://github.com/CHS-Haple/Guiyuan)（[@CHS-Haple](https://github.com/CHS-Haple)）：开始页移植
 - [bilibili-dafeiyu-blocker](https://github.com/ybyz2/bilibili-dafeiyu-blocker)（[@ybyz2](https://github.com/ybyz2)，MIT）：评论区 AI 人格账号「大肥鱼」的识别与屏蔽实现
 - [Telegram Android](https://github.com/TelegramMessenger/Telegram-Android)（[@TelegramMessenger](https://github.com/TelegramMessenger)）：图片查看器移植
-- HyperOS 4：一镜到底动效
 - AndroidX / Jetpack Compose、Media3 / ExoPlayer、OkHttp、Coil、Kotlin / kotlinx.coroutines、ZXing
 
 感谢所有上游项目作者与贡献者。

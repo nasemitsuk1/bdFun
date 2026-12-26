@@ -103,7 +103,7 @@ class SettingsMigrationTest {
             restored.interfaceStyle = 8
             assertEquals(2, restored.interfaceStyle)
             restored.colorStyle = 8
-            // 色彩风格现在是 AC 粉 / Hyper 蓝 / XM 橙 / OP 绿 四种，上限 3。
+            // 无效旧值不会被归一为需要用户主动选择的系统动态配色。
             assertEquals(3, restored.colorStyle)
         } finally { scope.cancel() }
     }

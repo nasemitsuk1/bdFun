@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -80,7 +79,7 @@ internal fun LoginActionButton(label: String, enabled: Boolean, onClick: () -> U
     ) {
         Text(
             text = label,
-            color = if (enabled) Color.White else colors.onBackgroundVariant,
+            color = if (enabled) colors.onPrimary else colors.onBackgroundVariant,
             fontSize = 13.sp,
             fontWeight = FontWeight.Normal,
         )

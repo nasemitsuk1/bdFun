@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import com.aritxonly.bdfun.navigateToSpace
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -66,7 +66,7 @@ internal fun CommentComposerTextField(content: CommentComposerContent, actions: 
             singleLine = false,
             maxLines = 5,
             textStyle = inputStyle.copy(color = colors.onBackground),
-            cursorBrush = SolidColor(BrandPink),
+            cursorBrush = SolidColor(AppAccent),
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester)

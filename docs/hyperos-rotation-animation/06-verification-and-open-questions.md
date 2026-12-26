@@ -47,12 +47,10 @@
 
 ### 1.4 单元测试
 
-预览工程的纯 Kotlin 数学实现通过单元测试：
+预览工程（已从仓库移除）的纯 Kotlin 数学实现曾通过单元测试，测试源码见 `reference/RotationMathTest.kt`：
 
 - `RotationMathTest.springDurationsAndSamplesMatchFramework`：验证 485/237ms 及采样点；
 - `RotationMathTest.layerGeometryMatchesExtractedFrameworkMath`：**168 组**黄金数据（8 方向 × 5 类型 × 2 图层 × 3 个 progress，以及部分特殊方向组合），覆盖 rotation、tx、ty、scaleX、scaleY、clip 四边。
-- 测试结果与日志：`evidence/tests/junit-test-results.xml`、`evidence/tests/gradle-build.log`。
-- 运行命令：`gradlew.bat :app:testDebugUnitTest`（JDK 21，离线/在线均可，首次需要缓存 AGP 9.5.3 与 Kotlin 依赖）。
 
 黄金数据本身由独立的 Python 实现（与反编译公式对照）生成；Kotlin 实现与其一致只证明“实现与推导一致”，不代替真机与系统观感对比。
 
@@ -219,12 +217,9 @@ docs/hyperos-rotation-animation/
 ├── reference/SpringInterpolator.kt             ← 弹簧完整实现
 ├── reference/RotationPreviewView.kt            ← 预览渲染（Canvas 合成/180°）
 ├── reference/preview-app-notes.md
-├── preview-app-source/                         ← 完整 Gradle 工程副本
-├── apk/RotAnimPreview-debug.apk
 ├── evidence/
 │   ├── decompiled/                             ← 关键反编译源码
 │   ├── resources/                              ← 白名单资源 dump
-│   ├── tests/                                  ← 单测结果与构建日志
 │   ├── screenshots/                            ← MuMu 截图、Python contact sheet
 │   └── tools/                                  ← 推导用脚本（可选）
 └── README.md

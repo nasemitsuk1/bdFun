@@ -18,9 +18,14 @@ internal class LibraryDependencies(
 internal data class LibraryModeContent(
     val folders: List<FavoriteFolder>, val foldersReady: Boolean, val folderIndex: Int,
     val folderVideos: List<VideoItem>, val historyEntries: List<HistoryItem>, val watchLaterEntries: List<HistoryItem>,
-    val loading: Boolean, val error: String?, val batchMode: Boolean, val selected: Set<String>, val canLoadMore: Boolean,
+    val loading: Boolean, val error: String?, val batchMode: Boolean, val selected: Set<String>, val paging: LibraryPaging,
     /** 稍后再看的完整列表：进视频时整页加入播放队列，连播不会只覆盖当前已加载的前 20 条。 */
     val allWatchLater: List<VideoItem> = emptyList(),
+)
+internal data class LibraryPaging(
+    val canLoadMore: Boolean,
+    val historyCursor: Triple<Long, Long, String>? = null,
+    val loadingMoreHistory: Boolean = false,
 )
 /** 用户手动删除的 key 与序号：只用来触发删除粒子，换页/刷新时不带。 */
 internal data class LibraryRemoval(val seq: Int, val keys: Set<String>)

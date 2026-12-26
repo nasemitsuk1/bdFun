@@ -31,6 +31,7 @@ internal class AppContainer(
     val themePalette = AppThemePalette { settings.colorStyle }
     private var closed = false
     private val presentationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     val videoCache = context?.let { app ->
         com.aritxonly.bdfun.core.application.DownloadQueueStateHolder(
             com.aritxonly.bdfun.infra.storage.AndroidVideoCacheStorage(app),
@@ -392,6 +393,7 @@ internal class AppContainer(
             if (tag == "MENU") LogCollector.flushSync()
         } else null
         context?.applicationContext?.let { app ->
+            presentationScope.observeLauncherIcon(app, settings)
             if (BuildConfig.DEBUG) FreezeWatchdog.start(app)
         }
     }

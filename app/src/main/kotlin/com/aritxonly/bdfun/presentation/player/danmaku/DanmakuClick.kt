@@ -44,6 +44,7 @@ internal fun BindDanmakuClick(view: DanmakuRenderView, hit: PlayerDanmakuHit): M
         bindDanmakuVoteActions(page, hit, scope, view.context)
         view.setRendererTouchable(false)
         hit.capture = capture@{ window ->
+            if (!com.aritxonly.bdfun.AppGraph.settings.danmakuQuickSelect) return@capture null
             val coordinates = layout.coordinates?.takeIf { it.isAttached } ?: return@capture null
             val point = coordinates.windowToLocal(window)
             if (point.x < 0 || point.y < hit.hotPresentation.value.heightPx ||

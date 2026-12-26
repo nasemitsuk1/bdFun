@@ -16,7 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -60,7 +60,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.CommentComposerActionRo
             tint = if ((draft.isNotBlank() || pendingPictures != null) &&
                 !sending && !uploading
             ) {
-                BrandPink
+                AppAccent
             } else {
                 if (com.aritxonly.teakui.theme.LocalTeakControlEmphasis.current) {
                     colors.onBackground.copy(alpha = 0.28f)

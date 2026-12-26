@@ -42,6 +42,19 @@ fun BindPlayerSystemBars(
     val tablet = isTabletDevice(LocalConfiguration.current.smallestScreenWidthDp)
     var inlineOrientation by ui.inlineOrientation
     val story = LocalPortraitMode.current?.active == true
+    val locked by ui.fsLocked
+    val focus = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    // 锁定及系统锁屏恢复后重新同步状态栏，不重新申请屏幕方向。
+    androidx.compose.runtime.LaunchedEffect(activity, focus, fullscreen, story, locked, immersiveStatusBar) {
+        val window = activity?.window ?: return@LaunchedEffect
+        if (!focus) return@LaunchedEffect
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        if ((fullscreen && !story) || (immersiveStatusBar && (!story || locked))) {
+            bars.hide(WindowInsetsCompat.Type.statusBars())
+        } else {
+            bars.show(WindowInsetsCompat.Type.statusBars())
+        }
+    }
     DisposableEffect(fullscreen, immersiveStatusBar, portraitVideo, tablet, story) {
         val window = activity?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
@@ -96,16 +109,19 @@ fun BindPlayerSystemBars(
 }
 
 @Composable
-internal fun BindPlayerWindowBrightness(videoKey: String) {
-    val window = (LocalContext.current as? Activity)?.window ?: return
-    DisposableEffect(window, videoKey) {
-        val originalBrightness = window.attributes.screenBrightness
-        onDispose {
-            if (window.attributes.screenBrightness != originalBrightness) {
-                window.attributes = window.attributes.apply { screenBrightness = originalBrightness }
-            }
-        }
+internal fun BindPlayerWindowBrightness(videoKey: String, cid: Long, pip: Boolean) {
+    val window = androidx.activity.compose.LocalActivity.current?.window ?: return
+    DisposableEffect(window, videoKey, cid, pip) {
+        window.releaseVideoBrightness()
+        onDispose { window.releaseVideoBrightness() }
     }
+}
+
+fun android.view.Window.releaseVideoBrightness() {
+    val params = attributes
+    if (params.screenBrightness < 0f) return
+    params.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+    attributes = params
 }
 
 @Composable

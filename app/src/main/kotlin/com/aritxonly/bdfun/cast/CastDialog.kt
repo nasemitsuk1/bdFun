@@ -29,7 +29,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -306,13 +305,13 @@ private fun CastPlaceholder(
                 cornerRadius = 999.dp,
                 colors = top.yukonga.miuix.kmp.basic.ButtonDefaults.buttonColors(
                     color = MiuixTheme.colorScheme.primary,
-                    contentColor = Color.White,
+                    contentColor = MiuixTheme.colorScheme.onPrimary,
                 ),
                 insideMargin = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                 minHeight = 36.dp,
                 minWidth = 0.dp,
             ) {
-                Text(actionLabel, color = Color.White, fontSize = 13.sp)
+                Text(actionLabel, color = MiuixTheme.colorScheme.onPrimary, fontSize = 13.sp)
             }
         }
     }

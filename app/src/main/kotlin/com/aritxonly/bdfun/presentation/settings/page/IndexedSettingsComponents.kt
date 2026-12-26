@@ -9,7 +9,6 @@ import com.aritxonly.bdfun.feature.settings.application.IndexedSettingsStateHold
 import com.aritxonly.bdfun.feature.settings.application.SettingUpdate
 import com.aritxonly.bdfun.feature.settings.application.indexedOptionIndex
 import com.aritxonly.teakui.settings.*
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -43,9 +42,6 @@ internal fun IndexedSettingComponent(entry: Setting, value: SettingValue?, runti
 @Composable
 private fun IndexedDropdown(entry: Setting, value: SettingValue, runtime: SettingsPageRuntime,
     controller: IndexedSettingsStateHolder) {
-    val ui = remember(entry.prefName) { SettingsAppearancePresentationStateHolder() }
-    var pendingChange by remember(entry.prefName) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    LaunchedEffect(value, entry.options) { ui.pendingDark = null }
     val description = if (entry.prefName == "decoder_mode") when ((value as? SettingValue.Number)?.value) {
         1 -> "优先硬件解码，失败时自动回退"
         2 -> "只使用软件解码，兼容性优先"
@@ -54,25 +50,20 @@ private fun IndexedDropdown(entry: Setting, value: SettingValue, runtime: Settin
     } else entry.subtitle.orEmpty()
     val original = controller.index.settings.getValue(entry.prefName)
     val filtered = entry.options != original.options
-    val selected = ui.pendingDark ?: indexedOptionIndex(entry, value, fallback = if (filtered) -1 else 0)
+    val selected = indexedOptionIndex(entry, value, fallback = if (filtered) -1 else 0)
     val closedValue = if (selected == -1) {
         original.options.getOrNull(indexedOptionIndex(original, value, fallback = -1))?.title
     } else null
-    TeakSettingsDropdownRow(title = entry.title, description = description,
-        options = entry.options.map { it.title },
-        selected = selected,
-        closedValue = closedValue,
-        onSelected = { index ->
-            if (entry.prefName in setOf("dark_mode", "color_style", "design_style")) {
-                ui.pendingDark = index
-                pendingChange?.cancel()
-                pendingChange = runtime.scope.launch {
-                    delay(if (entry.prefName == "design_style") 420L else 260L)
-                    updateIndexedSetting(controller, runtime, entry.prefName, entry.options[index].value)
-                }
-            } else updateIndexedSetting(controller, runtime, entry.prefName, entry.options[index].value)
-        },
-    )
+    val options = entry.options.map { it.title }
+    val select: (Int) -> Unit = { index ->
+        updateIndexedSetting(controller, runtime, entry.prefName, entry.options[index].value)
+    }
+    if (entry.prefName in appearanceDropdownKeys) {
+        AppearanceDropdown(entry.title, options, selected, select, closedValue)
+    } else {
+        TeakSettingsDropdownRow(title = entry.title, description = description, options = options,
+            selected = selected, closedValue = closedValue, onSelected = select)
+    }
 }
 
 @Composable

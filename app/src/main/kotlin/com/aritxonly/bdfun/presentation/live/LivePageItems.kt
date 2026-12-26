@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.presentation.live
 
+import com.aritxonly.bdfun.ui.openRoom
+
 import com.aritxonly.teakui.teakContainerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,7 +81,13 @@ internal fun LazyGridScope.liveFollowSection(state: LivePageStateHolder, onOpenR
                     contentPadding = PaddingValues(14.dp),
                 ) {
                     items(state.followers, key = { it.roomId }) { user ->
-                        LiveAvatar(name = user.name, face = user.face, onClick = { onOpenRoom(user.roomId) })
+                        val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        Box(anchor.modifier) {
+                            LiveAvatar(name = user.name, face = user.face, onClick = {
+                                anchor.openRoom(context, user.roomId) { onOpenRoom(user.roomId) }
+                            })
+                        }
                     }
                 }
             }
@@ -186,16 +194,19 @@ internal fun LazyGridScope.livePageStateItems(
 /** 直播卡片：结构同首页视频卡片，统计行换成「xx人看过」+ 直播内容。 */
 @Composable
 internal fun LiveGridCard(live: LiveCard, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val colors = MiuixTheme.colorScheme
     val density = LocalDensity.current
     val titleHeight = with(density) { maxOf(36.dp, 18.sp.toDp() * 2 + 4.dp) }
     val ownerHeight = with(density) { maxOf(22.dp, 20.sp.toDp()) }
     Column(
         modifier = modifier
+            .then(anchor.modifier)
             .reuseMediaCardLayer()
             .clip(FeedCardShape)
             .background(colors.surfaceContainer)
-            .clickable(interactionSource = null, indication = null, onClick = onClick),
+            .clickable(interactionSource = null, indication = null, onClick = { anchor.openRoom(context, live.roomId, onClick) }),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(colors.surfaceContainerHigh)) {
             AsyncImage(

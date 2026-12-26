@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.feature.live.application
 
+import com.aritxonly.bdfun.core.model.live.LiveStream
 import com.aritxonly.bdfun.core.common.*
 import com.aritxonly.bdfun.core.domain.*
 import com.aritxonly.bdfun.core.model.live.*
@@ -17,21 +18,59 @@ class LiveRoomStateHolderTest {
         assertEquals(next.drop(1) + replacement.copy(id = 301), appendLiveMessage(next, replacement.copy(id = 301)))
     }
 
+    @Test fun followsConfirmedRelationAndLoadsChatHistory() = runBlocking {
+        Fixture(9).use { f ->
+            f.holder.loadRoom()
+            f.holder.loadInteraction()
+            assertEquals("历史", f.holder.state.value.messages.single().text)
+            assertNull(f.holder.toggleFollow())
+            assertEquals(2, f.source.attribute)
+            assertTrue(f.holder.displayRoom.following)
+            assertNull(f.holder.toggleFollow())
+            assertFalse(f.holder.displayRoom.following)
+        }
+    }
+
+    @Test fun realRoomSkipsRedundantPortraitAndRejectsFailedFollow() = runBlocking {
+        Fixture(9).use { f ->
+            f.source.info = LiveRoomInfo(99, "标题", "主播", 22)
+            f.source.acceptFollow = false
+            f.holder.loadRoom()
+            assertEquals(99L, f.holder.state.value.content.roomId)
+            assertFalse("portrait" in f.source.calls)
+            assertNotNull(f.holder.toggleFollow())
+            assertFalse(f.holder.displayRoom.following)
+        }
+    }
+
     private class Source : LiveRepository {
+        var info: LiveRoomInfo? = null
+        var acceptFollow = true
+        var attribute = 0
+        override suspend fun viewers(roomId: Long, uid: Long, daily: Boolean) = Outcome.Success(LiveAudience(emptyList()))
+        override suspend fun gifts(roomId: Long) = Outcome.Success(emptyList<LiveGift>())
+        override suspend fun history(roomId: Long) = Outcome.Success(listOf(LiveChatMessage(-1, LiveChatKind.DANMAKU, "用户", "历史")))
+        override suspend fun recommendations() = Outcome.Success(emptyList<LiveCard>())
+        override suspend fun relation(uid: Long) = Outcome.Success(attribute)
+        override suspend fun follow(uid: Long, enabled: Boolean): Outcome<Boolean> {
+            if (!acceptFollow) return Outcome.Success(false)
+            attribute = if (enabled) 2 else 0
+            return Outcome.Success(true)
+        }
         val calls = mutableListOf<String>()
-        var url: Outcome<String?> = Outcome.Success("same-stream")
+        var url: Outcome<LiveStream?> = Outcome.Success(LiveStream("same-stream", portrait = true))
         var gate: CompletableDeferred<Unit>? = null
         override suspend fun hotRoomId(): Outcome<Long?> { calls += "hot"; return Outcome.Success(null) }
         override suspend fun roomInfo(roomId: Long): Outcome<LiveRoomInfo?> {
             calls += "info:$roomId"
             gate?.let { withContext(NonCancellable) { it.await() } }
-            return Outcome.Success(null)
+            return Outcome.Success(info)
         }
         override suspend fun portraitBackground(roomId: Long): Outcome<String?> { calls += "portrait"; return Outcome.Success("portrait") }
         override suspend fun qualities(roomId: Long): Outcome<List<Pair<Int, String>>> { calls += "qualities"; return Outcome.Success(listOf(80 to "高清")) }
         override suspend fun emoticons(roomId: Long) = Outcome.Success(emptyMap<String, String>())
         override suspend fun danmuInfo(roomId: Long) = Outcome.Success("token" to listOf("wss://fixture"))
-        override suspend fun playUrl(roomId: Long, qn: Int): Outcome<String?> { calls += "play:$qn"; return url }
+        override suspend fun playUrl(roomId: Long, qn: Int): Outcome<LiveStream?> { calls += "play:$qn"; return url }
         override suspend fun superChats(roomId: Long) = Outcome.Success(emptyList<LiveChatMessage>())
         override suspend fun like(roomId: Long, anchorId: Long, count: Int): Outcome<Unit> { calls += "like:$roomId:$anchorId"; return Outcome.Success(Unit) }
         override suspend fun sendDanmaku(roomId: Long, text: String): Outcome<Unit> {
@@ -80,6 +119,7 @@ class LiveRoomStateHolderTest {
             assertEquals(42L, f.holder.displayRoom.roomId)
             assertEquals("portrait", f.holder.displayRoom.cover)
             assertEquals("same-stream", f.holder.state.value.playback.url)
+            assertEquals(true, f.holder.displayRoom.portrait)
         }
     }
     @Test fun sameUrlReloadStillPreparesAndClearsMessagesEvenWhenPreparationFails() = runBlocking {

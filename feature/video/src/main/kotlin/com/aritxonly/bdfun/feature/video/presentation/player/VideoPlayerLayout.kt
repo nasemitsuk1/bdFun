@@ -2,6 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -71,6 +72,9 @@ fun VideoPlayerLayout(
         }
         if (!story && !continuing && PlayerEndState(playback, observed, media, presentation, actions.navigation, ui, ports)) return@Box
 
+        if (!story && !continuing && !presentation.pictureInPicture && !ui.fsAudioOnly.value) {
+            InitialPlaybackCover(ui, ports, fullscreenInfo.cover, playing) { playback.play() }
+        }
         PlayerStatusOverlays(ui, fullscreen, ports.picture.playIcon, ports.picture.accentColor, ports.feedback.buffering)
 
         PlayerZoomResetOverlay(ui, fullscreen)
@@ -170,4 +174,23 @@ private fun BindPlayerOverlayBackHandling(ui: VideoPlayerUiStateHolder, fullscre
         }
     }
 
+}
+
+@Composable
+private fun InitialPlaybackCover(
+    ui: VideoPlayerUiStateHolder, ports: PlayerRenderPorts, cover: String, playing: Boolean, play: () -> Unit,
+) {
+    val key = ui.waitingForPlay.value ?: return
+    if (playing) {
+        SideEffect { if (ui.waitingForPlay.value == key) ui.waitingForPlay.value = null }
+        return
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClickLabel = "播放视频") {
+        ui.waitingForPlay.value = null
+        play()
+    }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+        ports.cover(cover, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .28f)))
+        com.aritxonly.bdfun.design.PlayGlyph(ports.picture.playIcon, Color.White, size = 54.dp)
+    }
 }

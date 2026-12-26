@@ -10,6 +10,13 @@ import org.junit.Test
 class RelationFeedStateHolderTest {
     private val unknown = RelationUser(2, "user", "", "")
     private class Fake : RelationRepository {
+        val group = FollowingGroup(-10, "特别关注", 1)
+        var groupReads = 0
+        override suspend fun followingGroups() = Outcome.Success(listOf(group))
+        override suspend fun groupMembers(mid: Long, group: FollowingGroup, page: Int, frequent: Boolean): Outcome<RelationPage> {
+            groupReads++
+            return list
+        }
         var list: Outcome<RelationPage> = Outcome.Success(RelationPage(emptyList(), 0, null))
         var relation: Outcome<Int?> = Outcome.Success(0)
         var batch: Outcome<Map<Long, Int>>? = null
@@ -153,5 +160,20 @@ class RelationFeedStateHolderTest {
         val job = async(start = CoroutineStart.UNDISPATCHED) { holder.changeFollow(user) }
         holder.close(); fake.gate!!.complete(Unit); assertNull(job.await())
         assertEquals(0, holder.items.single().attribute); assertTrue(holder.state.value.busyUsers.isEmpty())
+    }
+
+    @Test fun groupMembersOnlyLoadForOwnFollowingPage() = runBlocking {
+        val fake = Fake()
+        fake.list = Outcome.Success(RelationPage(listOf(unknown), 1, null))
+        fake.batch = Outcome.Success(mapOf(unknown.mid to 6))
+        for ((mid, fans) in listOf(1L to false, 1L to true, 2L to false)) {
+            val controller = RelationFeedStateHolder(fake, mid, fans, true, 1L, { 1L }, { true })
+            assertEquals(mid == 1L && !fans, controller.groups() != null)
+            controller.selectGroup(fake.group)
+            controller.fetch(true)
+            if (mid == 1L && !fans) assertEquals(6, controller.items.single().attribute)
+        }
+        assertEquals(1, fake.groupReads)
+        assertEquals(2, fake.reads)
     }
 }

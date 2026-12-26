@@ -45,6 +45,31 @@ internal fun FullscreenPanelHost(
         return
     }
 
+    PlayerPanelContainer(panel, portrait, onClose, reveal) {
+        when (panel) {
+            FullscreenPanel.Favorite -> FavoritePanel(info, actions, onClose, accentColor)
+            FullscreenPanel.More -> MorePanel(info, playback, actions, onClose, accentColor)
+            FullscreenPanel.Danmaku -> DanmakuPanel(info, onClose, danmakuSettings)
+            FullscreenPanel.Episodes -> EpisodesPanel(info, actions, onClose, accentColor, playback.playing)
+            FullscreenPanel.Chapters -> ChaptersPanel(info.chapters, playback.positionMs,
+                playback.chapterProgress.alwaysVisible, playback.chapterProgress.onAlwaysVisibleChanged,
+                { actions.onSeek(it); onClose() }, accentColor, playback.playing)
+            FullscreenPanel.Speed -> SpeedPanel(playback, actions, onClose, accentColor, portrait)
+            FullscreenPanel.Quality -> QualityPanel(playback, actions, onClose, accentColor)
+            FullscreenPanel.Cache -> CachePanel(playback, actions, onClose, accentColor)
+            FullscreenPanel.Subtitles -> SubtitlesPanel(info, actions, onClose, accentColor)
+            // 评论面板在上面提前分流，走不到这里。
+            FullscreenPanel.Comments -> Unit
+            FullscreenPanel.None -> Unit
+        }
+    }
+}
+
+@Composable
+private fun PlayerPanelContainer(
+    panel: FullscreenPanel, portrait: Boolean, onClose: () -> Unit, reveal: () -> Float,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = panel.isCompactSidePanel()
         val panelWidth = fullscreenSidePanelWidth(panel, maxWidth)
@@ -68,21 +93,22 @@ internal fun FullscreenPanelHost(
                 .clickable(interactionSource = null, indication = null) {}
                 .padding(start = if (portrait) 18.dp else if (compact) 0.dp else 32.dp, end = 18.dp, top = 30.dp, bottom = 18.dp),
         ) {
-            when (panel) {
-                FullscreenPanel.Favorite -> FavoritePanel(info, actions, onClose, accentColor)
-                FullscreenPanel.More -> MorePanel(info, playback, actions, onClose, accentColor)
-                FullscreenPanel.Danmaku -> DanmakuPanel(info, onClose, danmakuSettings)
-                FullscreenPanel.Episodes -> EpisodesPanel(info, actions, onClose, accentColor, playback.playing)
-                FullscreenPanel.Chapters -> ChaptersPanel(info.chapters, playback.positionMs,
-                    playback.chapterProgress.alwaysVisible, playback.chapterProgress.onAlwaysVisibleChanged,
-                    { actions.onSeek(it); onClose() }, accentColor, playback.playing)
-                FullscreenPanel.Speed -> SpeedPanel(playback, actions, onClose, accentColor, portrait)
-                FullscreenPanel.Quality -> QualityPanel(playback, actions, onClose, accentColor)
-                FullscreenPanel.Cache -> CachePanel(playback, actions, onClose, accentColor)
-                FullscreenPanel.Subtitles -> SubtitlesPanel(info, actions, onClose, accentColor)
-                // 评论面板在上面提前分流，走不到这里。
-                FullscreenPanel.Comments -> Unit
-                FullscreenPanel.None -> Unit
+            content()
+        }
+    }
+}
+
+@Composable
+fun FullscreenSidePanel(
+    title: String, quality: Boolean, onClose: () -> Unit, reveal: () -> Float,
+    content: @Composable () -> Unit,
+) {
+    val panel = if (quality) FullscreenPanel.Quality else FullscreenPanel.More
+    Box(Modifier.fillMaxSize().fullscreenPlayerShade(false, panel, { 0f }, reveal)) {
+        PlayerPanelContainer(panel, false, onClose, reveal) {
+            Column(if (quality) Modifier.padding(start = 12.dp) else Modifier) {
+                PanelHeader(title, onClose)
+                content()
             }
         }
     }

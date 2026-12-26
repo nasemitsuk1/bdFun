@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Text
@@ -30,22 +29,23 @@ internal fun VideoMetadataTitle(content: VideoMetadataContent) {
     val colors = MiuixTheme.colorScheme
     val detail = content.detail
     val video = content.video
-    androidx.compose.foundation.text.selection.SelectionContainer {
-        Text(
-            text = detail?.title ?: video.title,
-            color = colors.onBackground,
-            fontSize = 17.sp,
-            lineHeight = 24.sp,
-            fontWeight = FontWeight.Medium,
-        )
+    val title = androidx.compose.ui.text.buildAnnotatedString {
+        if (video.isCharge || detail?.isCharge == true) appendInlineContent("charge", "充电")
+        append(detail?.title ?: video.title)
     }
-    if (video.isCharge || detail?.isCharge == true) {
-        Text(
-            text = "充电", color = Color.Black, fontSize = 10.sp,
-            modifier = Modifier.padding(top = 4.dp)
-                .background(Color(0xFFFFC107).copy(alpha = 0.92f), RoundedCornerShape(4.dp))
-                .padding(horizontal = 5.dp, vertical = 2.dp),
-        )
+    val charge = androidx.compose.foundation.text.InlineTextContent(
+        androidx.compose.ui.text.Placeholder(32.sp, 15.sp, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter),
+    ) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+            Text("充电", color = Color.Black, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 1,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.background(Color(0xFFFFC107), com.kyant.shapes.Capsule())
+                    .padding(horizontal = 4.dp, vertical = 1.dp))
+        }
+    }
+    androidx.compose.foundation.text.selection.SelectionContainer {
+        Text(title, inlineContent = mapOf("charge" to charge), color = colors.onBackground,
+            fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
     }
 }
 

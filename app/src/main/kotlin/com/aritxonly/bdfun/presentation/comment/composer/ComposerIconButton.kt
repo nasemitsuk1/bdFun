@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import com.kyant.shapes.Capsule
 
 enum class ComposerIcon { Send, Image, Emoji, Mention }
@@ -33,7 +33,7 @@ fun ComposerIconButton(
 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val color = if (pressed) BrandPink else tint
+    val color = if (pressed) AppAccent else tint
     Box(
         modifier = Modifier
             .size(30.dp)

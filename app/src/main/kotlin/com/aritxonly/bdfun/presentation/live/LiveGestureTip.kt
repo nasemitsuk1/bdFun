@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.aritxonly.bdfun.design.themedAccent
 import com.aritxonly.bdfun.design.LevelGlyph
 
 @Composable
@@ -47,7 +48,7 @@ internal fun LiveGestureIconTip(
                     .fillMaxWidth(value.coerceIn(0f, 1f))
                     .height(4.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFFB7299)),
+                    .background(themedAccent(darkSurface = true)),
             )
         }
     }

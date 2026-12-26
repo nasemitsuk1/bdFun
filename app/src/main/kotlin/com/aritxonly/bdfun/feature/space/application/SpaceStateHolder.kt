@@ -94,9 +94,10 @@ internal class SpaceStateHolder(
                 // main首轮失败保留原游标/可继续状态，进入动态Tab仍可重试。
                 if (dynamicResult is Outcome.Success) applyFeeds(dynamicResult, append = false)
                 val attribute = relation.awaitCurrent()
-                mutable.update { it.copy(profile = it.profile.copy(followed = when {
+                val mutual = attribute is Outcome.Success && (attribute.value == 4 || attribute.value == 6)
+                mutable.update { it.copy(profile = it.profile.copy(mutual = mutual, followed = when {
                     isSelf -> false
-                    attribute is Outcome.Success -> attribute.value == 2 || attribute.value == 6
+                    attribute is Outcome.Success -> attribute.value == 2 || mutual
                     fetched is Outcome.Success -> fetched.value.isFollowed
                     else -> it.profile.followed
                 })) }

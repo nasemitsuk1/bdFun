@@ -300,15 +300,17 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchPgcResult
 @androidx.compose.runtime.Composable
 private fun SearchPgcRow(item: SearchPgcItem) {
     val context = LocalContext.current
+    val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
     val colors = MiuixTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(anchor.modifier)
             .reuseMediaCardLayer()
             .clip(RoundedCornerShape(12.dp))
             .background(colors.surfaceContainer)
             .padding(8.dp)
-            .clickable { openPgc(context, item.seasonId) },
+            .clickable { anchor.openSeason(context, item.seasonId) { openPgc(context, item.seasonId) } },
         verticalAlignment = Alignment.Top,
     ) {
         AsyncImage(

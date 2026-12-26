@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import com.aritxonly.bdfun.core.domain.danmakuTimestampMs
 import com.aritxonly.bdfun.core.model.video.DanmakuItem
 import com.aritxonly.teakui.icons.AppGlyph
@@ -48,7 +48,7 @@ internal fun DanmakuActionPopup(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DanmakuCapsuleButton("$likeLabel，$count 个赞", onLike) {
-                val tint = if (liked) BrandPink else Color.White
+                val tint = if (liked) AppAccent else Color.White
                 DanmakuLikeGlyph(liked, tint, outlineInset = 0.25.dp)
                 if (count > 0) Text(count.toString(), color = tint, fontSize = 10.sp)
             }

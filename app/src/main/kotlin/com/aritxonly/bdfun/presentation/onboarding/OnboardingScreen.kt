@@ -41,7 +41,7 @@ internal fun OnboardingScreen(indexed: com.aritxonly.bdfun.feature.settings.appl
                 },
                 label = "onboarding-step",
             ) { current -> OnboardingStepContent(current, state, actions) }
-            if (state.showTerms) TermsSheet(show = true, onDismiss = actions::dismissTerms)
+            TermsSheet(show = state.showTerms, onDismiss = actions::dismissTerms)
         }
     }
 }

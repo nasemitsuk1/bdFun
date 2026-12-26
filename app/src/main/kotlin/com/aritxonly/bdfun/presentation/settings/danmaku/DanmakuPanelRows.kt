@@ -21,7 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import com.aritxonly.bdfun.feature.settings.application.*
 import com.aritxonly.teakui.icons.AppGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -87,7 +87,6 @@ internal val DmSecondary: Color
     @Composable get() = LocalDanmakuPanelPalette.current.secondary
 internal val DmMuted: Color
     @Composable get() = LocalDanmakuPanelPalette.current.muted
-internal val DmPink = BrandPink
 
 @Composable
 internal fun DmGroup(
@@ -151,7 +150,7 @@ internal fun DmSwitch(checked: Boolean) {
             .width(40.dp)
             .height(22.dp)
             .background(
-                if (checked) DmPink else palette.switchOff,
+                if (checked) AppAccent else palette.switchOff,
                 RoundedCornerShape(11.dp),
             ),
     ) {

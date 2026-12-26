@@ -25,7 +25,6 @@ internal fun MessageSessionSheets(
     snapshot: MessageSessionsUiState,
     menu: MessageSessionMenuStateHolder,
     showContactsFallback: Boolean,
-    onRefresh: () -> Unit,
     onReadAll: () -> Unit,
     onClearList: () -> Unit,
     onMutate: (SessionAction) -> Unit,
@@ -33,7 +32,7 @@ internal fun MessageSessionSheets(
     val colors = MiuixTheme.colorScheme
     val loading = snapshot.loading
     val busy = snapshot.busy
-    MessageInboxDropdown(snapshot, menu, showContactsFallback, onRefresh)
+    MessageInboxDropdown(snapshot, menu, showContactsFallback)
     AlertDialog(
         show = menu.confirmRead,
         onDismissRequest = { if (!busy) menu.confirmRead = false },
@@ -127,13 +126,12 @@ private fun MessageInboxDropdown(
     snapshot: MessageSessionsUiState,
     menu: MessageSessionMenuStateHolder,
     showContactsFallback: Boolean,
-    onRefresh: () -> Unit,
 ) {
     val chrome = LocalPageChromeState.current
     val navigate = messageRouteAction()
     SideEffect {
         chrome.moreMenuContent = { dismiss ->
-            MessageInboxMenuContent(snapshot, menu, showContactsFallback, onRefresh, navigate, dismiss)
+            MessageInboxMenuContent(snapshot, menu, showContactsFallback, navigate, dismiss)
         }
     }
     // 页面离开时把宿主上的旧条目一起收掉，避免菜单停在上一个页面的数据上。
@@ -150,18 +148,12 @@ private fun MessageInboxMenuContent(
     snapshot: MessageSessionsUiState,
     menu: MessageSessionMenuStateHolder,
     showContactsFallback: Boolean,
-    onRefresh: () -> Unit,
     navigate: (Route) -> Unit,
     dismiss: (after: () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
     val loading = snapshot.loading
     val busy = snapshot.busy
-    TeakMenuItem(
-        text = "刷新消息",
-        enabled = !loading && !busy,
-        onClick = { dismiss { onRefresh() } },
-    )
     // 保留服务端下发的快捷入口，联系人已在一级页顶栏。
     if (showContactsFallback) {
         TeakMenuItem(text = "联系人", enabled = !loading && !busy, onClick = {
@@ -169,7 +161,7 @@ private fun MessageInboxMenuContent(
         })
     }
     val entries = (snapshot.menu + snapshot.outside).distinctBy { Triple(it.type, it.title, it.url) }
-        .filterNot { it.type == 8 }
+        .filterNot { it.type == 8 || it.type == 1 || it.title.trim() in setOf("系统通知", "一键已读", "刷新消息") }
     entries.forEach { item ->
         TeakMenuItem(
             text = item.title,

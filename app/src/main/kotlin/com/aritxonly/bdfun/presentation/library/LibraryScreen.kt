@@ -1,4 +1,5 @@
 package com.aritxonly.bdfun.ui
+import kotlinx.coroutines.launch
 
 import com.aritxonly.bdfun.ui.ReconcileVideoPager as ReconcilePager
 import androidx.compose.foundation.layout.Box
@@ -69,8 +70,17 @@ internal fun LibraryPagerPage(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val allowTransfer = mode == 0
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val share = rememberSharePanel()
     val morphMenu = rememberVideoCardMorphMenuHandler { video ->
         buildList {
+            add(com.aritxonly.teakui.navigation.TeakMorphMenuItem("分享") {
+                share.open("${video.title}\n${libraryLink(video.bvid, video.recommendationEpisodeId)}",
+                    video.aid, video.recommendationEpisodeId)
+            })
+            add(com.aritxonly.teakui.navigation.TeakMorphMenuItem("保存封面", enabled = video.cover.isNotBlank()) {
+                scope.launch { com.aritxonly.bdfun.ui.saveVideoCover(context, video.cover) }
+            })
             add(com.aritxonly.teakui.navigation.TeakMorphMenuItem("删除", danger = true) {
                 runtime.sheetAction("delete", video)
             })
@@ -84,7 +94,7 @@ internal fun LibraryPagerPage(
             }
         }
     }
-    androidx.compose.runtime.CompositionLocalProvider(LocalVideoCardMorphMenu provides morphMenu) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalVideoCardMorphMenu provides if (interaction.batchMode) null else morphMenu) {
     LibraryModePage(
         content = libraryModeContent(runtime.interaction, data, interaction, mode),
         layout = LibraryModeLayout(mode, runtime.request.title, runtime.request.fixedMode == null,
@@ -111,9 +121,14 @@ internal fun libraryModeContent(
 ) = LibraryModeContent(
     data.favorites.folders, data.favorites.ready, data.favorites.index,
     interaction.visibleVideos(data.favorites.videos), interaction.visibleEntries(data.history.entries),
-    interaction.visibleEntries(data.watchLater).take(ui.watchLaterVisibleCount), data.loading[mode] == true,
+    interaction.visibleEntries(data.watchLater).take(ui.watchLaterVisibleCount),
+    data.loading[mode] == true || (mode == 1 && data.history.revision == 0),
     data.errors[mode], ui.batchMode, ui.selected,
-    when(mode) { 0 -> data.favorites.hasMore; 1 -> data.history.hasMore; else -> ui.watchLaterVisibleCount < data.watchLater.size },
+    paging = when (mode) {
+        0 -> LibraryPaging(data.favorites.hasMore)
+        1 -> with(data.history) { LibraryPaging(hasMore, Triple(max, viewAt, business), loadingMore) }
+        else -> LibraryPaging(ui.watchLaterVisibleCount < data.watchLater.size)
+    },
     allWatchLater = data.watchLater.map { it.toVideoItem() },
 )
 

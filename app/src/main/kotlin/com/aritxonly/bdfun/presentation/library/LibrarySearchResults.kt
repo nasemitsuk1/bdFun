@@ -41,7 +41,7 @@ internal fun LibrarySearchResults(
         val wide = maxWidth >= 600.dp
         LazyVerticalGrid(
             state = gridState,
-            columns = if (wide) BoundedVideoGridCells(280.dp, 420.dp) else GridCells.Fixed(1),
+            columns = com.aritxonly.bdfun.ui.videoListGridCells(wide),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 12.dp,

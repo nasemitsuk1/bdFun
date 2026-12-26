@@ -55,7 +55,7 @@ internal fun PlayerInlineMore(
     if (!fullscreen) {
         HalfScreenMoreSheet(
             visible = halfMoreOpen,
-            accentColor = com.aritxonly.bdfun.BrandPink,
+            accentColor = com.aritxonly.bdfun.AppAccent,
             onDismiss = { halfMoreOpen = false },
             maxBodyHeight = sheetMaxHeight,
             state = HalfMoreState(

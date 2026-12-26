@@ -182,9 +182,7 @@ private fun BoxScope.InlineChromeTransport(state: InlineChromeState, actions: In
             Spacer(Modifier.width(5.dp))
         }
         val portraitMode = LocalPortraitMode.current
-        CompactIconButton(onClick = { portraitMode?.detailTab = null; actions.onFullscreen(null) }, size = 29.dp) {
-            AppGlyph(MiuixIcons.Regular.ExpandMore, Color.White, size = 20.dp, contentDescription = "全屏")
-        }
+        InlineFullscreenButton { portraitMode?.detailTab = null; actions.onFullscreen(null) }
     }
 }
 
@@ -254,5 +252,12 @@ fun BoostTriangles(playIcon: Int) {
                 contentDescription = null,
             )
         }
+    }
+}
+
+@Composable
+fun InlineFullscreenButton(onClick: () -> Unit) {
+    CompactIconButton(onClick = onClick, size = 29.dp) {
+        AppGlyph(MiuixIcons.Regular.ExpandMore, Color.White, size = 20.dp, contentDescription = "全屏")
     }
 }

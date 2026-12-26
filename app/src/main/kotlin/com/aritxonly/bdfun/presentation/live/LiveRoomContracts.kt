@@ -3,8 +3,7 @@ package com.aritxonly.bdfun.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.aritxonly.bdfun.core.model.live.LiveChatMessage
-import com.aritxonly.bdfun.core.model.live.LiveRoomInfo
+import com.aritxonly.bdfun.core.model.live.*
 import com.aritxonly.teakui.navigation.TeakMorphMenuState
 
 internal data class LiveRoomContent(
@@ -16,6 +15,8 @@ internal data class LiveRoomContent(
     val roomEmotes: Map<String, String>,
     val isPlaying: Boolean,
     val danmakuEnabled: Boolean,
+    val audience: LiveAudience?,
+    val liked: Boolean,
 )
 
 internal data class LiveRoomActions(
@@ -27,16 +28,19 @@ internal data class LiveRoomActions(
     val onToggleDanmaku: () -> Unit,
     val onToggleFullscreen: () -> Unit,
     val onReload: () -> Unit,
+    val onFollow: () -> Unit,
+    val viewers: suspend (Boolean) -> LiveAudience?,
+    val gifts: suspend () -> List<LiveGift>?,
+    val more: suspend () -> List<LiveCard>?,
 )
 
 internal class LiveRoomUiStateHolder {
-    var settingsOpen by mutableStateOf(false)
-    var danmakuSettingsOpen by mutableStateOf(false)
+    var panel by mutableStateOf<LivePanel?>(null)
     /** 宽屏分屏里点全屏：不转屏，只把右侧栏收起。 */
     var wideFullscreen by mutableStateOf(false)
 }
-internal class LiveFollowStateHolder(initial: Boolean) {
-    var following by mutableStateOf(initial)
+internal enum class LivePanel(val title: String) {
+    Playback("播放设置"), Quality("清晰度"), Danmaku("弹幕设置"), Online("高能榜"), Daily("今日贡献榜"), Gifts("直播间礼物"), More("更多直播")
 }
 internal class LiveInputStateHolder {
     var text by mutableStateOf("")
@@ -47,7 +51,6 @@ internal class LiveRoomRender(
     val player: com.aritxonly.bdfun.feature.live.presentation.LiveVideoOutput?,
     val menuState: TeakMorphMenuState,
     val ui: LiveRoomUiStateHolder,
-    val follow: LiveFollowStateHolder,
 ) {
     val room get() = content.room
     val messages get() = content.messages
@@ -65,11 +68,10 @@ internal class LiveRoomRender(
     val onToggleDanmaku get() = actions.onToggleDanmaku
     val onToggleFullscreen get() = actions.onToggleFullscreen
     val onReload get() = actions.onReload
-    var following: Boolean
-        get() = follow.following
-        set(value) { follow.following = value }
-    val settingsOpen get() = ui.settingsOpen || ui.danmakuSettingsOpen
-    val onFollow: () -> Unit = { following = !following }
-    val onOpenSettings: () -> Unit = { ui.settingsOpen = true }
-    val onOpenDanmakuSettings: () -> Unit = { ui.danmakuSettingsOpen = true }
+    val following get() = room.following
+    val settingsOpen get() = ui.panel != null
+    val onFollow get() = actions.onFollow
+    val onOpenQuality: () -> Unit = { ui.panel = LivePanel.Quality }
+    val onOpenSettings: () -> Unit = { ui.panel = LivePanel.Playback }
+    val onOpenDanmakuSettings: () -> Unit = { ui.panel = LivePanel.Danmaku }
 }

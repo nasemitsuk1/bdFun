@@ -25,7 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import com.aritxonly.bdfun.BuildConfig
 import com.aritxonly.bdfun.core.domain.update.UpdateRelease
 import com.aritxonly.bdfun.core.domain.update.releaseNoteLines
@@ -97,7 +97,7 @@ internal fun ChangelogContent(releases: List<UpdateRelease>, loading: Boolean, e
                             ) {
                                 Text(
                                     text = "•",
-                                    color = BrandPink,
+                                    color = AppAccent,
                                     fontSize = 14.sp,
                                     lineHeight = 21.sp,
                                     modifier = Modifier.width(18.dp),

@@ -81,6 +81,7 @@ internal fun BoxScope.MainTopBarChrome(
                         val searchFade = if (fadesWhenSearchOpens && ui.showSearch) {
                             (1f - shell.searchReveal).coerceIn(0f, 1f)
                         } else 1f
+                        renderEffect = searchChromeBlur(bottom.bottomTopBarAlpha.value)
                         alpha = pageAlpha * (1f - bottom.bottomTopBarAlpha.value) * searchFade *
                             extraAlpha().coerceIn(0f, 1f)
                     },
@@ -105,4 +106,11 @@ internal fun BoxScope.MainTopBarChrome(
             }
         }
     }
+}
+
+/** 只在收放过程中离屏模糊，静止时不为整栏保留额外图层。 */
+internal fun searchChromeBlur(progress: Float): androidx.compose.ui.graphics.RenderEffect? {
+    if (progress <= 0f || progress >= 1f) return null
+    val radius = 40f * progress
+    return androidx.compose.ui.graphics.BlurEffect(radius, radius, androidx.compose.ui.graphics.TileMode.Decal)
 }

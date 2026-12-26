@@ -1,47 +1,47 @@
 package com.aritxonly.bdfun.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aritxonly.teakui.TeakIconButton
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.material.TeakSlotButton
+import com.aritxonly.teakui.modal.MiuixBottomSheet
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import com.aritxonly.teakui.modal.TeakOverlaySheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun TermsSheet(show: Boolean, onDismiss: () -> Unit) {
     val colors = MiuixTheme.colorScheme
-    TeakOverlaySheet(
-        visible = show,
-        modifier = Modifier.fillMaxHeight(0.85f),
-        title = "使用条款",
-        onDismiss = onDismiss,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+    MiuixBottomSheet(
+        show = show,
+        title = "使用条款与免责声明",
+        onDismissRequest = onDismiss,
+        startAction = {
+            TeakIconButton(onClick = onDismiss) { Icon(teakIcons.Close, "关闭") }
+        },
+        bottomBar = {
+            TeakSlotButton(
+                onClick = onDismiss, colors = ButtonDefaults.buttonColorsPrimary(), cornerRadius = 20.dp,
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+            ) { Text("完成", color = colors.onPrimary) }
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+            contentPadding = padding,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TERMS_SECTIONS.forEach { section ->
-                Text(
-                    text = section,
-                    color = colors.onSurfaceVariantSummary,
-                    fontSize = 13.sp,
-                    lineHeight = 21.sp,
-                )
-                Spacer(Modifier.height(12.dp))
+            items(TERMS_SECTIONS) { section ->
+                Text(section, color = colors.onSurfaceVariantSummary, fontSize = 14.sp, lineHeight = 23.sp)
             }
+            item { Spacer(Modifier.height(4.dp)) }
         }
     }
 }

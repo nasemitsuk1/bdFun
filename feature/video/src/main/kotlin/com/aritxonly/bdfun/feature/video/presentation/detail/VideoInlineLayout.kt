@@ -101,9 +101,10 @@ fun rememberVideoInlineLayout(
     val targetPlayerHeight = (
         expandedPlayerHeight + with(collapseDensity) { collapseState.offsetPx.toDp() }
         ).coerceIn(collapsedPlayerHeight, expandedPlayerHeight)
-    val animatedPlayerHeight by androidx.compose.animation.core.animateFloatAsState(
+    val restoring = collapseState.restoreRequested || collapseState.layoutReconciled
+    val restoredHeight by androidx.compose.animation.core.animateFloatAsState(
         targetValue = targetPlayerHeight.value,
-        animationSpec = if (collapseState.restoreRequested || collapseState.layoutReconciled) {
+        animationSpec = if (restoring) {
             androidx.compose.animation.core.tween(
                 durationMillis = 220,
                 easing = androidx.compose.animation.core.FastOutSlowInEasing,
@@ -113,6 +114,8 @@ fun rememberVideoInlineLayout(
         },
         label = "inline_player_collapse_height",
     )
+    // 拖动时同步使用本次已消费的位移，避免列表已经让出距离但播放器还在等动画帧。
+    val animatedPlayerHeight = if (restoring) restoredHeight else targetPlayerHeight.value
     val playerBlockHeight = animatedPlayerHeight.dp
     return VideoInlineLayout(collapseState, expandedTopInset, expandedPlayerHeight, collapsedPlayerHeight,
         collapseConnection, animatedPlayerHeight, playerBlockHeight)

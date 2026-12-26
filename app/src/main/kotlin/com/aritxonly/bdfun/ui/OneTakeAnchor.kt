@@ -15,8 +15,6 @@ import androidx.compose.ui.platform.LocalView
 import com.aritxonly.bdfun.TeakOneTake
 import com.aritxonly.bdfun.data.VideoItem
 import kotlin.math.roundToInt
-import java.lang.ref.WeakReference
-import java.util.WeakHashMap
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -30,7 +28,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *     onClick = { oneTake.open(context, video, radiusPx) { 普通跳转() } },
  * )
  * ```
- * 它自己记着卡片在屏幕上的矩形，点的时候交给系统当放大起点。
+ * 它自己记着卡片在屏幕上的矩形，点的时候用作缩放起点。
  *
  * 放置时保存坐标引用，打开动画时再读取实时屏幕矩形。
  */
@@ -86,27 +84,34 @@ class OneTakeAnchor internal constructor() {
     }
 }
 
-/** Weak keys avoid retaining cards after their composition is disposed. All access is on the UI thread. */
-internal object OneTakeAnchors {
-    private val anchors = WeakHashMap<OneTakeAnchor, Unit>()
-    fun add(anchor: OneTakeAnchor) { anchors[anchor] = Unit }
-    fun remove(anchor: OneTakeAnchor) { anchors.remove(anchor) }
-    fun find(rect: Rect, windowToken: android.os.IBinder?): WeakReference<OneTakeAnchor>? = anchors.keys
-        .firstOrNull { windowToken != null && it.hostView?.windowToken == windowToken && it.screenRect() == rect }?.let { WeakReference(it) }
-}
-
 @Composable
 fun rememberOneTakeAnchor(): OneTakeAnchor {
     val view = LocalView.current
     val pageBackground = MiuixTheme.colorScheme.background.toArgb()
     val anchor = remember { OneTakeAnchor() }
     DisposableEffect(anchor) {
-        onDispose { OneTakeAnchors.remove(anchor); anchor.coordinates = null; anchor.hostView = null }
+        onDispose { anchor.coordinates = null; anchor.hostView = null }
     }
     anchor.backgroundColor = pageBackground
     anchor.hostView = view
     anchor.modifier = remember(anchor, view) {
-        Modifier.onPlaced { coords -> anchor.coordinates = coords; OneTakeAnchors.add(anchor) }
+        Modifier.onPlaced { coords -> anchor.coordinates = coords }
     }
     return anchor
+}
+
+internal fun OneTakeAnchor.openRoom(context: Context, id: Long, fallback: () -> Unit) {
+    TeakOneTake.openWith(context, screenRect(), 12f * context.resources.displayMetrics.density,
+        android.graphics.Color.BLACK, fallback) { activity ->
+        android.content.Intent(activity, com.aritxonly.bdfun.LiveRoomActivity::class.java)
+            .putExtra(com.aritxonly.bdfun.LiveRoomActivity.EXTRA_ROOM_ID, id)
+    }
+}
+
+internal fun OneTakeAnchor.openSeason(context: Context, id: Long, fallback: () -> Unit) {
+    if (id <= 0) return fallback()
+    TeakOneTake.openWith(context, screenRect(), 12f * context.resources.displayMetrics.density,
+        backgroundColor, fallback) { activity ->
+        com.aritxonly.bdfun.presentation.pgc.bangumiIntent(activity, id)
+    }
 }

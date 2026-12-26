@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.presentation.pgc
 
+import com.aritxonly.bdfun.ui.openSeason
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.design.themedAccentContent
+import com.aritxonly.bdfun.AppAccent
 import com.aritxonly.bdfun.core.model.pgc.BangumiCard
 import com.aritxonly.bdfun.presentation.pgc.BangumiPageStateHolder
 import com.aritxonly.bdfun.presentation.common.FullBleedRow
@@ -97,13 +100,16 @@ internal fun LazyGridScope.bangumiPageStateItems(
 /** 番剧卡片：3:4 长封面，「xx万追番」在封面左下，UP 主位置换成「全xx话」。 */
 @Composable
 internal fun BangumiCardItem(item: BangumiCard, onClick: () -> Unit) {
+    val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val colors = MiuixTheme.colorScheme
     Column(
         modifier = Modifier
+            .then(anchor.modifier)
             .reuseMediaCardLayer()
             .clip(FeedCardShape)
             .background(colors.surfaceContainer)
-            .clickable(interactionSource = null, indication = null, onClick = onClick),
+            .clickable(interactionSource = null, indication = null, onClick = { anchor.openSeason(context, item.seasonId, onClick) }),
     ) {
         Box(
             modifier = Modifier
@@ -166,7 +172,7 @@ internal fun BangumiCardItem(item: BangumiCard, onClick: () -> Unit) {
     }
 }
 
-/** 与个人主页完全同款：品牌粉胶囊 + 白字。 */
+/** 与个人主页共用当前主题的强调色。 */
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.BangumiVipBadge() {
     Box(
@@ -174,35 +180,38 @@ private fun androidx.compose.foundation.layout.BoxScope.BangumiVipBadge() {
             .align(Alignment.TopEnd)
             .padding(6.dp)
             .clip(CircleShape)
-            .background(BrandPink)
+            .background(AppAccent)
             .padding(horizontal = 5.dp, vertical = 1.dp),
     ) {
-        Text("大会员", color = Color.White, fontSize = 8.5.sp, lineHeight = 11.sp, maxLines = 1)
+        Text("大会员", color = themedAccentContent(), fontSize = 8.5.sp, lineHeight = 11.sp, maxLines = 1)
     }
 }
 
 /** 接口 badge（如「独家」）：与大会员角标同一套胶囊，只按文案换底色，避免两套样式。 */
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.BangumiTextBadge(text: String) {
+    val memberAccent = AppAccent
+    val badgeColor = bangumiBadgeColor(text, memberAccent)
     Box(
         modifier = Modifier
             .align(Alignment.TopEnd)
             .padding(6.dp)
             .clip(CircleShape)
-            .background(bangumiBadgeColor(text))
+            .background(badgeColor)
             .padding(horizontal = 5.dp, vertical = 1.dp),
     ) {
-        Text(text, color = Color.White, fontSize = 8.5.sp, lineHeight = 11.sp, maxLines = 1)
+        val ink = if (badgeColor == memberAccent) themedAccentContent() else Color.White
+        Text(text, color = ink, fontSize = 8.5.sp, lineHeight = 11.sp, maxLines = 1)
     }
 }
 
 /** 标签色按文案匹配：独家橙、限时免费红、新作蓝、超前紫，其余用青绿，避免灰色。 */
-private fun bangumiBadgeColor(text: String): Color = when {
+private fun bangumiBadgeColor(text: String, memberAccent: Color): Color = when {
     text.contains("独家") -> Color(0xFFE65100)
     text.contains("限免") || text.contains("免费") -> Color(0xFFC62828)
     text.contains("新作") -> Color(0xFF1565C0)
     text.contains("超前") -> Color(0xFF6A1B9A)
-    text.contains("会员") -> BrandPink
+    text.contains("会员") -> memberAccent
     else -> Color(0xFF00897B)
 }
 
@@ -215,6 +224,22 @@ private fun bangumiBadgeColor(text: String): Color = when {
  */
 internal fun openBangumi(context: android.content.Context, seasonId: Long, epId: Long = 0L) {
     if (seasonId <= 0L) return
+    runCatching {
+        context.startActivity(bangumiIntent(context, seasonId, epId))
+    }.onFailure {
+        android.widget.Toast.makeText(context, "无法打开番剧", android.widget.Toast.LENGTH_SHORT).show()
+    }
+}
+
+
+/** 番剧打开动作：不再需要请求首集，直接带 seasonId 进详情页。 */
+@androidx.compose.runtime.Composable
+internal fun rememberBangumiOpener(context: android.content.Context): (Long) -> Unit =
+    androidx.compose.runtime.remember(context) {
+        { seasonId: Long -> openBangumi(context, seasonId) }
+    }
+
+internal fun bangumiIntent(context: android.content.Context, seasonId: Long, epId: Long = 0L): android.content.Intent {
     // 快照只用来占位入口标识；标题/封面/剧集在详情返回后替换。
     val snapshot = com.aritxonly.bdfun.core.model.video.VideoItem(
         bvid = "",
@@ -229,9 +254,7 @@ internal fun openBangumi(context: android.content.Context, seasonId: Long, epId:
         duration = 0,
         pubdate = 0L,
     )
-    runCatching {
-        context.startActivity(
-            com.aritxonly.bdfun.navigation.createRouteIntent(
+    return com.aritxonly.bdfun.navigation.createRouteIntent(
                 context,
                 com.aritxonly.bdfun.core.navigation.Route.Video(
                     bvid = "",
@@ -240,17 +263,5 @@ internal fun openBangumi(context: android.content.Context, seasonId: Long, epId:
                     seasonId = seasonId,
                     epId = epId,
                 ),
-            ),
-        )
-    }.onFailure {
-        android.widget.Toast.makeText(context, "无法打开番剧", android.widget.Toast.LENGTH_SHORT).show()
-    }
+            )
 }
-
-
-/** 番剧打开动作：不再需要请求首集，直接带 seasonId 进详情页。 */
-@androidx.compose.runtime.Composable
-internal fun rememberBangumiOpener(context: android.content.Context): (Long) -> Unit =
-    androidx.compose.runtime.remember(context) {
-        { seasonId: Long -> openBangumi(context, seasonId) }
-    }

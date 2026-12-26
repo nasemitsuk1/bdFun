@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import android.media.AudioManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,12 +34,17 @@ private fun LiveChromeRender.LiveChromeBody(modifier: Modifier) {
         }
     }
     Box(modifier = liveChromeGestures(modifier.fillMaxSize())) {
-        if (visible) {
+        if (visible && !(landscape && paused)) {
             Box(modifier = Modifier.fillMaxSize()) {
                 LiveChromeShade(this@LiveChromeBody)
                 LiveChromePortraitHeader(this@LiveChromeBody)
                 LiveChromeLandscapeHeader(this@LiveChromeBody)
                 LiveChromeBottomControls(Modifier.align(Alignment.BottomCenter))
+            }
+        } else if (content.keepFullscreenButton) {
+            Box(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 7.dp).height(36.dp),
+                contentAlignment = Alignment.Center) {
+                InlineFullscreenButton(onToggleFullscreen)
             }
         }
         gestureTip?.let { tip ->
@@ -58,6 +64,10 @@ internal fun LiveChromeRender.liveChromeGestures(modifier: Modifier): Modifier {
             current = current.baseContext
         }
         current as? Activity
+    }
+    val window = activity?.window
+    androidx.compose.runtime.DisposableEffect(window) {
+        onDispose { window?.releaseVideoBrightness() }
     }
     val audio = remember(context) {
         context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager

@@ -7,6 +7,19 @@ import org.junit.Test
 
 /** 收藏/历史形状为原字段构造回归，未使用或伪造登录账号响应。 */
 class LibraryResponseMapperTest {
+    @Test fun episodeWithoutBvidKeepsIdentityAndProgress() {
+        val page = mapHistoryPage(JSONObject("""{"list":[
+            {"history":{"business":"pgc","epid":42,"cid":5},"progress":76,"duration":120,"title":"A","show_title":"B"},
+            {"history":{"business":"archive"}}
+        ]}"""))
+        val episode = page.items.single()
+        assertEquals("ep42", episode.bvid)
+        assertEquals(42L, episode.epId)
+        assertEquals(76, episode.progress)
+        assertEquals("B", episode.title)
+        assertEquals("A", episode.author)
+    }
+
     private fun history() = JSONObject("""{"history":{"bvid":"BV1orW46aEba","oid":117584544403664},
         "title":"title","author_name":"author","view_at":88,"progress":-1,"duration":99,
         "videos":{"view":9,"danmaku":7}}""")
@@ -102,5 +115,20 @@ class LibraryResponseMapperTest {
         assertEquals(20, mapFollowings(data).size)
         assertEquals(0, mapRelationAttribute(JSONObject()))
         assertEquals(4L to 5L, mapRelationStat(JSONObject("""{"following":4,"follower":5}""")))
+    }
+
+    @Test fun followingGroupsKeepDefaultGroupSeparateFromAllAndAllowNegativeIds() {
+        val groups = mapFollowingGroups(JSONArray("""[
+            {"tagid":0,"name":"默认分组","count":29},
+            {"tagid":-10,"name":"特别关注","count":0},
+            {"tagid":12,"name":"收藏","count":1},{"tagid":12,"name":"重复"},{"name":"无效"}
+        ]"""))
+        assertEquals(listOf(-10L, 0L, 12L), groups.map { it.id })
+        val rows = JSONArray()
+        for (i in 1..20) rows.put(JSONObject().put("mid", i).put("attribute", 0))
+        val page = mapGroupMembers(rows, 29, 1)
+        assertNull(page.items.first().attribute)
+        assertEquals(2, page.nextPage)
+        assertNull(mapGroupMembers(rows, 40, 2).nextPage)
     }
 }

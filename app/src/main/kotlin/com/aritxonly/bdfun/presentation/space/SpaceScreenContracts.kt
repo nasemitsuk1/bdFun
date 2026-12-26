@@ -14,7 +14,7 @@ internal class SpaceBannerStateHolder {
     var bitmap by mutableStateOf<android.graphics.Bitmap?>(null)
 }
 internal class SpaceSelectionStateHolder {
-    var selectedTab by mutableIntStateOf(0)
+    var selectedTab by mutableIntStateOf(2)
     var submissionMode by mutableIntStateOf(0)
     var videoByPlay by mutableStateOf(false)
     var preparingPlayback by mutableStateOf(false)

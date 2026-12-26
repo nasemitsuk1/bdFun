@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.feature.settings.application
 
 import com.aritxonly.bdfun.core.model.settings.allScrollTopPages
+import com.aritxonly.bdfun.core.domain.AppearanceSettings
 import com.aritxonly.bdfun.core.domain.SettingsRepository
 import kotlinx.coroutines.*
 import org.junit.Assert.*
@@ -15,12 +16,12 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
         @JvmStatic @Parameterized.Parameters(name = "{0}")
         fun cases(): List<Array<Any>> {
             val cases = listOf(
-            SettingCase("dynamicColor", false, true, { it.dynamicColor }, { s, v -> s.dynamicColor = v }),
             SettingCase("previewNoticeAcked", false, true, { it.previewNoticeAcked }, { s, v -> s.previewNoticeAcked = v }),
             SettingCase("refractionEnabled", true, false, { it.refractionEnabled }, { s, v -> s.refractionEnabled = v }),
             SettingCase("smartRefresh", true, false, { it.smartRefresh }, { s, v -> s.smartRefresh = v }),
             SettingCase("tabClickRefresh", true, false, { it.tabClickRefresh }, { s, v -> s.tabClickRefresh = v }),
             SettingCase("bottomBarRaise", false, true, { it.bottomBarRaise }, { s, v -> s.bottomBarRaise = v }),
+            SettingCase("legacyLauncherIcon", false, true, { it.legacyLauncherIcon }, { s, v -> s.legacyLauncherIcon = v }),
             SettingCase("animationsEnabled", true, false, { it.animationsEnabled }, { s, v -> s.animationsEnabled = v }),
             SettingCase("predictiveBackEnabled", false, true, { it.predictiveBackEnabled }, { s, v -> s.predictiveBackEnabled = v }),
             SettingCase("danmakuEnabled", true, false, { it.danmakuEnabled }, { s, v -> s.danmakuEnabled = v }),
@@ -30,7 +31,8 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
             SettingCase("cellularQualityPreference", 0, 64, { it.cellularQualityPreference }, { s, v -> s.cellularQualityPreference = v }),
             SettingCase("lowPower", false, true, { it.lowPower }, { s, v -> s.lowPower = v }),
             SettingCase("darkMode", 0, 1, { it.darkMode }, { s, v -> s.darkMode = v }),
-            SettingCase("colorStyle", 0, 1, { it.colorStyle }, { s, v -> s.colorStyle = v }),
+            SettingCase("colorStyle", 0, AppearanceSettings.SYSTEM_DYNAMIC_COLOR,
+                { it.colorStyle }, { s, v -> s.colorStyle = v }),
             SettingCase("designStyle", 0, 2, { it.designStyle }, { s, v -> s.designStyle = v }),
             SettingCase("interfaceStyle", 2, 0, { it.interfaceStyle }, { s, v -> s.interfaceStyle = v }),
             SettingCase("homeChannels", com.aritxonly.bdfun.core.domain.HomeChannelPolicy.defaults, setOf("recommend", "cinema"), { it.homeChannels }, { s, v -> s.homeChannels = v }),
@@ -131,6 +133,7 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
             SettingCase("progressBarMode", 0, 1, { it.progressBarMode }, { s, v -> s.progressBarMode = v }),
             SettingCase("chapterProgressAlwaysVisible", true, false, { it.chapterProgressAlwaysVisible }, { s, v -> s.chapterProgressAlwaysVisible = v }),
             SettingCase("sponsorSkipMode", 1, 2, { it.sponsorSkipMode }, { s, v -> s.sponsorSkipMode = v }),
+            SettingCase("danmakuQuickSelect", true, false, { it.danmakuQuickSelect }, { s, v -> s.danmakuQuickSelect = v }),
             SettingCase("hotDanmakuEnabled", true, false, { it.hotDanmakuEnabled }, { s, v -> s.hotDanmakuEnabled = v }),
             SettingCase("videoInteraction", true, false, { it.videoInteraction }, { s, v -> s.videoInteraction = v }),
             SettingCase("bluetoothLatencyMs", 100, 0, { it.bluetoothLatencyMs }, { s, v -> s.bluetoothLatencyMs = v }),

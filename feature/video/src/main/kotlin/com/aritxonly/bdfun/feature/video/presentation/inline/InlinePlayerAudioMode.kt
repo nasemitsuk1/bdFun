@@ -9,6 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -138,7 +141,7 @@ private fun BoxScope.HalfAudioMetadata(
 
 /** 退出听视频：使用 Miuix 自带的关闭图标，固定在播放器左上角。 */
 @Composable
-private fun BoxScope.HalfAudioExit(onExit: () -> Unit) {
+private fun BoxScope.HalfAudioExit(onExit: () -> Unit, description: String = "退出听视频") {
     Box(
         modifier = Modifier
             .align(Alignment.TopStart)
@@ -150,7 +153,7 @@ private fun BoxScope.HalfAudioExit(onExit: () -> Unit) {
     ) {
         Icon(
             imageVector = teakIcons.Close,
-            contentDescription = "退出听视频",
+            contentDescription = description,
             tint = Color.White.copy(alpha = 0.85f),
             modifier = Modifier.size(19.dp),
         )
@@ -228,5 +231,39 @@ private fun HalfAudioStep(
             .padding(8.dp),
     ) {
         NextGlyph(iconRes, enabled = enabled, mirror = mirror, description = description)
+    }
+}
+
+@Composable
+fun LiveAudioMode(
+    title: String, author: String, cover: String, playing: Boolean, playIcon: Int,
+    onExit: () -> Unit, onPlayPause: () -> Unit, onTimer: () -> Unit,
+    image: @Composable (String, Modifier) -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF08090D))) {
+        HalfAudioBackground(cover, image)
+        BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+            val coverWidth = minOf(maxWidth * .74f, maxHeight * .65f)
+            HalfAudioExit(onExit, "退出听直播")
+            Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(36.dp)
+                .clip(CircleShape).clickable(onClick = onTimer), contentAlignment = Alignment.Center) {
+                TimerGlyph()
+            }
+            Column(Modifier.align(Alignment.Center).padding(horizontal = 48.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                image(cover, Modifier.width(coverWidth)
+                    .aspectRatio(16f / 9f).clip(RoundedCornerShape(16.dp)))
+                Spacer(Modifier.height(18.dp))
+                Text(title, color = Color.White, fontSize = 17.sp, textAlign = TextAlign.Center,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(6.dp))
+                Text(author, color = Color.White.copy(alpha = .65f), fontSize = 13.sp, maxLines = 1)
+                Spacer(Modifier.height(16.dp))
+                Box(Modifier.size(54.dp).clip(CircleShape).clickable(onClick = onPlayPause),
+                    contentAlignment = Alignment.Center) {
+                    if (playing) PauseGlyph() else PlayGlyph(playIcon, Color.White)
+                }
+            }
+        }
     }
 }

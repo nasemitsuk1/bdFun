@@ -208,11 +208,11 @@ private fun HomeSectionContent(
             topBarHeight = topBarHeight,
         )
         3 -> com.aritxonly.bdfun.presentation.pgc.BangumiPage(
-            state = AppGraph.bangumiPageState,
+            state = AppGraph.bangumiPageState, interactive = interactive,
             topBarHeight = topBarHeight,
         )
         4 -> com.aritxonly.bdfun.presentation.pgc.CinemaPage(
-            state = AppGraph.cinemaPageState,
+            state = AppGraph.cinemaPageState, interactive = interactive,
             topBarHeight = topBarHeight,
         )
         else -> HomeScreenRoute(

@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -31,6 +32,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.aritxonly.bdfun.AppAccent
 import com.aritxonly.bdfun.R
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -97,7 +99,6 @@ internal fun BdFunMark(
                 drawWave(airflow, (progress - 0.2f) / 0.8f, 0.10f, diameter, wavePhase)
             }
         }
-        // 前景图层四周自带约 16% 透明留白，放大 1.42 倍后图形正好落在 100dp 里。
         OnboardingMarkImage(markSize, breath)
     }
 }
@@ -107,9 +108,10 @@ private fun OnboardingMarkImage(markSize: Dp, breath: androidx.compose.runtime.S
     Image(
         painter = painterResource(R.drawable.ic_launcher_foreground),
         contentDescription = "bdFun",
+        colorFilter = ColorFilter.tint(AppAccent),
         contentScale = ContentScale.Fit,
         modifier = Modifier
-            .size(markSize * 1.42f)
+            .size(markSize)
             .graphicsLayer {
                 val s = 1f + 0.012f * breath.value
                 scaleX = s

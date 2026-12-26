@@ -31,16 +31,16 @@ import top.yukonga.miuix.kmp.basic.Text
  * 否则玻璃会采样到包含自己的那一帧，RenderThread 递归直接闪退。
  */
 @Composable
-fun HomeVideoMorphHost(state: HomeFeedState, onOpenWeb: (String) -> Unit, onMessage: (String) -> Unit) {
+fun HomeVideoMorphHost(state: HomeFeedState, onSaveCover: suspend (String) -> Unit, onOpenWeb: (String) -> Unit, onMessage: (String) -> Unit) {
     var activeState by remember { mutableStateOf<TeakMorphMenuState?>(null) }
     var lastVideo by remember { mutableStateOf<VideoItem?>(null) }
     LaunchedEffect(state.menuState, state.menuVideo) {
         if (state.menuState != null) activeState = state.menuState
         if (state.menuVideo != null) lastVideo = state.menuVideo
     }
+    val scope = rememberCoroutineScope()
     val menuState = activeState ?: return
     val video = state.menuVideo ?: lastVideo
-    val scope = rememberCoroutineScope()
     val actions = state.actions
     val observed by actions.state.collectAsState()
     val uiState = HomeActionSheetUiState(
@@ -88,7 +88,7 @@ fun HomeVideoMorphHost(state: HomeFeedState, onOpenWeb: (String) -> Unit, onMess
     TeakMorphMenuHost(menuState, onDismiss = clearMenu, minWidth = 220.dp, maxWidth = 300.dp) { _ ->
         val date = observed.publishedAt.takeIf { observed.video?.bvid == video?.bvid && it > 0 }
             ?: video?.pubdate ?: 0L
-        HomeVideoMenuContent(video, date, busy, context, perform, closeThen, onOpenWeb, onMessage)
+        HomeVideoMenuContent(video, date, busy, context, perform, closeThen, onOpenWeb, onMessage, onSaveCover)
     }
 }
 
@@ -102,6 +102,7 @@ private fun HomeVideoMenuContent(
     closeThen: (suspend () -> Unit) -> Unit,
     onOpenWeb: (String) -> Unit,
     onMessage: (String) -> Unit,
+    onSaveCover: suspend (String) -> Unit,
 ) {
     // 首行 BV 号：点一下复制；第二行是发布日期，只读。
     TeakMenuItem(
@@ -127,6 +128,11 @@ private fun HomeVideoMenuContent(
         text = "添加至稍后再看",
         enabled = !busy,
         onClick = { perform(HomeVideoAction.WatchLater) },
+    )
+    TeakMenuItem(
+        text = "保存封面",
+        enabled = !busy && !video?.cover.isNullOrBlank(),
+        onClick = { closeThen { video?.let { onSaveCover(it.cover) } } },
     )
     TeakMenuItem(
         text = "不感兴趣",

@@ -46,12 +46,16 @@ internal fun LibraryPageShell(
 ) {
     val menuState = remember { TeakMorphMenuState() }
     val searchHost = remember { LibrarySearchOverlayHost() }
+    val chrome = searchHost.runtime?.chrome
+    val editing = chrome?.batchVisible == true
     val (search, overlayVisible) = rememberLibrarySearchTransition(searchHost.searching)
     TeakActivityScaffold(
         settings = settings,
         onBack = onBack,
         options = ActivityPageOptions(
-            title = title,
+            title = if (editing) "已选择${chrome.batchCount}项" else title,
+            showBackButton = !editing,
+            showScrollTop = !editing,
             // 宽屏交给网格按首页的 280..560dp 卡片自动加列，不再压成单栏 680dp。
             limitContentWidth = false,
             underlay = PageUnderlayOptions(
@@ -62,11 +66,14 @@ internal fun LibraryPageShell(
             ),
         ),
         // 搜索层是整页覆盖，唱片不该浮在搜索页上；等退场动画彻底结束再放回来。
-        disc = ActivityDiscOptions(showBackgroundDisc = !overlayVisible),
+        disc = ActivityDiscOptions(showBackgroundDisc = !overlayVisible && !editing),
         slots = ActivityPageSlots(
-            topBarActions = { LibraryTopActions(menuState) },
+            topBarLeading = { if (editing) LibraryEditButton(cancel = true) },
+            topBarActions = {
+                if (editing) LibraryEditButton(cancel = false) else LibraryTopActions(menuState)
+            },
             overlay = {
-                LibraryBatchOverlay()
+                LibraryBatchOverlay(searchHost.runtime, settings.bottomBarRaise)
             },
             // 和首页底部搜索一致：搜索层画在最顶层、盖住页面自己的顶栏，
             // 这样旧顶栏淡出时不会和搜索页头部叠在一起被看成「撕裂」。

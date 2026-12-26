@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,7 +58,7 @@ internal fun FeedCardPgc(item: FeedItem, onOpen: () -> Unit, onOpenVideo: (() ->
             ) {
                 Text(
                     text = item.pgcLabel.ifBlank { "剧集" },
-                    color = Color.White,
+                    color = colors.onPrimary,
                     fontSize = 9.sp,
                     lineHeight = 10.sp,
                     fontWeight = FontWeight.Normal,

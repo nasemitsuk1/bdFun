@@ -141,7 +141,8 @@ internal fun currentBrightness(activity: Activity?): Float {
 }
 
 internal fun applyBrightness(activity: Activity?, value: Float) {
-    val window = activity?.window ?: return
+    if (activity == null || !activity.hasWindowFocus() || activity.isInPictureInPictureMode || activity.isFinishing) return
+    val window = activity.window
     window.attributes = window.attributes.apply {
         screenBrightness = value.coerceIn(0.02f, 1f)
     }

@@ -65,7 +65,7 @@ private fun fullscreenPlayerInfo(content: VideoPlayerContent): FullscreenPlayerI
         interaction = FullscreenInteractionInfo(
             coins = state.coinCount,
             coined = state.coined,
-            followed = state.followed,
+            relation = state.relation,
             liked = state.liked,
             likeCount = state.likeCount,
             replyCount = detail?.reply ?: 0L,

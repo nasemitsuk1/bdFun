@@ -22,14 +22,15 @@ fun FollowChip(followed: Boolean, surface: Color, accent: Color, secondary: Colo
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
     label: String = if (followed) "已关注" else "关注", showIcon: Boolean = !followed,
 ) {
+    val accentContent = themedAccentContent()
     Row(modifier.clip(Capsule()).background(if (followed) surface else accent)
         .clickable(interactionSource = null, indication = null, enabled = enabled, onClick = onClick)
         .padding(horizontal = 14.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         if (showIcon) {
-            AppGlyph(teakIcons.Add, Color.White, size = 12.dp)
+            AppGlyph(teakIcons.Add, if (followed) Color.White else accentContent, size = 12.dp)
             androidx.compose.foundation.layout.Spacer(Modifier.padding(start = 3.dp))
         }
-        Text(label, color = if (followed) secondary else Color.White, fontSize = 12.sp)
+        Text(label, color = if (followed) secondary else accentContent, fontSize = 12.sp)
     }
 }

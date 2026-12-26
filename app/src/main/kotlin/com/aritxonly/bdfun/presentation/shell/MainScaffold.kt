@@ -107,38 +107,34 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
         // 点顶栏回顶：常开。画在顶栏之前（下面），搜索框 / 分段 / 图标照常优先拿到点击。
         MainStatusBarScrollToTop(shell)
         // 两个顶栏都挂在采集层之外：底栏搜索的一镜到底会把内容整体上移并模糊，
-        // 顶栏只跟着缩放和淡出，不应该再跟着上下位移一次，否则会双重运动。
+        // 顶栏跟着缩放、模糊和淡出，不应该再跟着上下位移一次，否则会双重运动。
         val bands = HomeGlassSources(settings, shell)
         HomeChromeSource(bands?.top) { MainPagerChrome(settings, shell) }
 
-        Box(Modifier.fillMaxSize().graphicsLayer {
-                val progress = shell.bottom.bottomTabBarProgress.value
-                translationY = 96.dp.toPx() * progress
-                scaleX = 1f - 0.4f * progress
-                scaleY = scaleX
-                alpha = 1f - progress
-        }) {
+        Box(Modifier.fillMaxSize().searchTabBarMotion(shell)) {
             HomeChromeSource(bands?.bottom) {
-                            CompositionLocalProvider(LocalBottomButtonEdgePaddingCallback provides { bottomButtonEdgePadding.value = it }) {
-                                MainShellNavigation(settings, shell, dark)
-                            }
-                        }
+                CompositionLocalProvider(LocalBottomButtonEdgePaddingCallback provides { bottomButtonEdgePadding.value = it }) {
+                    MainShellNavigation(settings, shell, dark)
+                }
+            }
         }
         MainBottomSearchLayer(settings, shell)
         // 菜单独立于玻璃采样层，绘制在底栏之上。
         val menuContext = androidx.compose.ui.platform.LocalContext.current
-        com.aritxonly.bdfun.feature.home.presentation.HomeVideoMorphHost(homeFeed, onOpenWeb = { com.aritxonly.bdfun.openInAppWebPage(menuContext, it) }) {
+        com.aritxonly.bdfun.feature.home.presentation.HomeVideoMorphHost(homeFeed,
+            onSaveCover = { com.aritxonly.bdfun.ui.saveVideoCover(menuContext, it) }, onOpenWeb = { com.aritxonly.bdfun.openInAppWebPage(menuContext, it) }) {
             menuContext.showToast(it)
         }
     }
 }
 
 @Composable
-private fun Modifier.mainSearchUnderlay(shell: MainShellState): Modifier = teakSearchUnderlay(
-    progress = { shell.bottom.bottomSearchProgress.value },
-    alpha = { shell.bottom.bottomUnderlayAlpha.value },
-    blurProgress = { shell.bottom.bottomBlurProgress.value },
-)
+private fun Modifier.mainSearchUnderlay(shell: MainShellState): Modifier =
+    teakSearchUnderlay(
+        progress = { shell.bottom.bottomSearchProgress.value },
+        alpha = { shell.bottom.bottomUnderlayAlpha.value },
+        blurProgress = { shell.bottom.bottomBlurProgress.value },
+    )
 
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.MainPagerChrome(
@@ -179,4 +175,13 @@ private fun MainStatusBarScrollToTop(shell: MainShellState) {
         },
         belowStatusBar = if (upPage) 0.dp else TeakChromeDefaults.TopBarHeight,
     )
+}
+
+private fun Modifier.searchTabBarMotion(shell: MainShellState) = graphicsLayer {
+    val progress = shell.bottom.bottomTabBarProgress.value
+    translationY = 96.dp.toPx() * progress
+    scaleX = 1f - 0.4f * progress
+    scaleY = scaleX
+    alpha = 1f - progress
+    renderEffect = searchChromeBlur(progress)
 }

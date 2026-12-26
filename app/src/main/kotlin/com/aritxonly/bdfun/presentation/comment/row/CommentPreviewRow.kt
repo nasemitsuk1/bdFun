@@ -30,6 +30,7 @@ internal fun CommentPreviewRow(reply: CommentItem, actions: CommentPreviewAction
     LaunchedEffect(target?.rpid, target?.seq) {
         if (target != null && target.seq > 0 && target.rpid == reply.rpid) requester.bringIntoView()
     }
+    val haptics = rememberTeakHaptics()
     val likes = LocalVideoPageState.current.dependencies.comments.likes
     val view = androidx.compose.ui.platform.LocalView.current
     val bounds = remember(view) { CardBoundsHolder(view) }
@@ -57,7 +58,7 @@ internal fun CommentPreviewRow(reply: CommentItem, actions: CommentPreviewAction
             .combinedClickable(
                 interactionSource = null,
                 indication = null,
-                onClick = { actions.onReplyToReply(reply) },
+                onClick = { haptics.tap(); actions.onReplyToReply(reply) },
                 onLongClick = {
                     val point = bounds.value.topLeft + pressPosition.value
                     actions.onLongPressReply(reply, Rect(point, point), pointState)

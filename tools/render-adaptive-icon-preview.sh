@@ -23,4 +23,4 @@ for i in 0 1 2 3; do
         -annotate +0+12 "${shapes[$i]}" -bordercolor '#202026' -border 20 "$work_dir/$i.png"
 done
 magick "$work_dir/0.png" "$work_dir/1.png" "$work_dir/2.png" "$work_dir/3.png" \
-    +append docs/adaptive-icon-preview.png
+    +append docs/adaptive-icon-masks.png

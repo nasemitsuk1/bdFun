@@ -81,9 +81,8 @@ internal fun PhotoViewerOverlay(
     Box(Modifier.fillMaxSize().photoViewerDragGestures(view, scope, onDismiss)) {
         // 底色随进度淡入、拖动时同步变透明；在绘制阶段读取，入场动画不重组整层。
         Box(Modifier.fillMaxSize().drawBehind {
-            val progress = view.progress.value.coerceIn(0f, 1f)
-            val dismiss = photoDismissProgress(view.dragY, view.size.height.toFloat())
-            drawRect(Color.Black.copy(alpha = (progress * (1f - dismiss)).coerceIn(0f, 1f)))
+            val p = view.backdropProgress
+            drawRect(Color.Black.copy(alpha = p * (1.5f - .5f * p)))
         })
         PhotoViewerPager(request, view, primary, onDismiss, onPageChanged) { url, offset ->
             // 和长按评论完全同一套：菜单锚在手指按下的那个点上，位置交给共用菜单自己收边。

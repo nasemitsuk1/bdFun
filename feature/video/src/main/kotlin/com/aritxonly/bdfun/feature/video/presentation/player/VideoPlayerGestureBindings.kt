@@ -23,7 +23,7 @@ internal fun playerInteractionModifier(
     page: PlayerPageHost, options: PlayerGestureOptions,
     onToggleFullscreen: () -> Unit,
 ): Modifier {
-    val context = LocalContext.current
+    val context = androidx.activity.compose.LocalActivity.current ?: LocalContext.current
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val density = LocalDensity.current
     val controlTopPx = with(density) { (if (fullscreen) 64.dp else 32.dp).toPx() }

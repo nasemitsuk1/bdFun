@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +32,7 @@ fun BindVideoDetailEffects(
         }
     }
     val portrait = LocalPortraitMode.current
-    BackHandler {
+    OneTakeBackHandler(preview = !fullscreen && portrait?.detailTab == null) {
         when {
             portrait?.detailTab != null -> portrait.detailTab = null
             fullscreen && portrait?.directExit != null -> portrait.directExit?.invoke()

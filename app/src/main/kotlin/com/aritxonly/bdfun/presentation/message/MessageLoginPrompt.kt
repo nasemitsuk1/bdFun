@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -37,7 +36,7 @@ internal fun MessageLoginPrompt(onNeedLogin: () -> Unit) {
                 .clickable(onClick = onNeedLogin)
                 .padding(horizontal = 26.dp, vertical = 11.dp),
         ) {
-            Text("登录", color = Color.White, fontSize = 14.sp)
+            Text("登录", color = colors.onPrimary, fontSize = 14.sp)
         }
     }
 }

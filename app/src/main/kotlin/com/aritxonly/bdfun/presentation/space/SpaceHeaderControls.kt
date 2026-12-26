@@ -37,7 +37,7 @@ internal fun MessageCircleButton(onClick: () -> Unit) {
         Icon(
             imageVector = teakIcons.Messages,
             contentDescription = "私信",
-            tint = BrandPink,
+            tint = AppAccent,
             modifier = Modifier.size(18.dp),
         )
     }
@@ -50,6 +50,7 @@ internal fun ChargeGlyph(size: androidx.compose.ui.unit.Dp) {
 
 @Composable
 internal fun FollowCapsule(
+    mutual: Boolean,
     isSelf: Boolean,
     followed: Boolean,
     busy: Boolean,
@@ -60,7 +61,7 @@ internal fun FollowCapsule(
     com.aritxonly.bdfun.design.FollowChip(
         followed = followed, surface = colors.surfaceContainerHigh, accent = colors.primary,
         secondary = colors.onBackgroundVariant, modifier = modifier.height(34.dp), enabled = !busy,
-        label = when { isSelf -> "编辑资料"; busy -> "处理中…"; followed -> "已关注"; else -> "关注" },
+        label = when { isSelf -> "编辑资料"; busy -> "处理中…"; followed && mutual -> "已互关"; followed -> "已关注"; else -> "关注" },
         showIcon = !isSelf && !followed && !busy, onClick = onClick,
     )
 }

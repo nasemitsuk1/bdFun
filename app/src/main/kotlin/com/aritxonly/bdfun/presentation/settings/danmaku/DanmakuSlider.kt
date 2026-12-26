@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -80,6 +79,7 @@ internal fun DmSlider(
     val ratio = ((value - range.start) / span).coerceIn(0f, 1f)
     val density = LocalDensity.current
     val palette = LocalDanmakuPanelPalette.current
+    val accent = com.aritxonly.bdfun.AppAccent
     val thumbRadius = with(density) { 8.dp.toPx() }
     val trackHeight = with(density) { 5.dp.toPx() }
     val tickRadius = with(density) { 1.6.dp.toPx() }
@@ -120,7 +120,7 @@ internal fun DmSlider(
             )
             // 已选
             drawRoundRect(
-                color = DmPink,
+                color = accent,
                 topLeft = Offset(left, cy - trackHeight / 2f),
                 size = Size(usable * ratio, trackHeight),
                 cornerRadius = CornerRadius(trackHeight / 2f),

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -22,11 +22,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -83,9 +79,8 @@ internal fun WelcomePage(onNext: () -> Unit) {
 private fun WelcomePageTitle(
     ui: OnboardingHeroPresentationStateHolder, radius: Float, diameter: Float, glint: Color, accent: Color,
 ) {
-    Text(
-        text = "bdFun",
-        modifier = Modifier
+    BdFunWordmark(
+        modifier = Modifier.width(132.dp)
             .onGloballyPositioned { coords ->
                 val measured = coords.positionInParent().y +
                     coords.size.height / 2f - radius
@@ -103,9 +98,5 @@ private fun WelcomePageTitle(
                 translationY = -lift * 7.dp.toPx()
             }
             .waveGlint(ui.wave, ui.titleDistance, diameter, ui.wavePhase, glint, accent),
-        fontSize = 40.sp,
-        fontWeight = FontWeight.ExtraBold,
-        textAlign = TextAlign.Center,
-        color = MiuixTheme.colorScheme.onBackground,
     )
 }

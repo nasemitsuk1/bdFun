@@ -1,7 +1,6 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.animateBounds
 import androidx.compose.runtime.key
@@ -9,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloat
+import com.aritxonly.bdfun.design.TextFoldEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
@@ -35,7 +35,7 @@ import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import com.aritxonly.teakui.interaction.blockTouches
 import com.aritxonly.teakui.theme.LocalTeakContentColors
 
-private const val CommentReplyFoldDurationMs = 240
+private const val CommentReplyFoldDurationMs = 290
 
 @Composable
 internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
@@ -43,7 +43,7 @@ internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
     val animate = LocalSettingsBindings.current.animationsEnabled
     val transition = updateTransition(!actions.repliesCollapsed, label = "comment-reply-preview")
     val progress = transition.animateFloat(
-        transitionSpec = { if (animate) tween(CommentReplyFoldDurationMs) else snap() },
+        transitionSpec = { if (animate) tween(CommentReplyFoldDurationMs, easing = TextFoldEasing) else snap() },
         label = "comment-reply-fold-progress",
     ) { if (it) 1f else 0f }
     // 全屏面板没有内容页的分组底色：浅色主题的 groupedBackground 是近白色，会在黑面板上糊成一块白斑。
@@ -57,7 +57,6 @@ internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (animate) Modifier.animateContentSize() else Modifier)
             .clip(RoundedCornerShape(12.dp))
             // 非面板入口沿用分组底色，和详情合集保持一致，避免透明叠色随父背景变化。
             .background(replyBackground)
@@ -68,8 +67,8 @@ internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
             transition.AnimatedVisibility(
                 visible = { it },
                 modifier = Modifier.blockTouches(actions.repliesCollapsed),
-                enter = if (animate) expandVertically(tween(CommentReplyFoldDurationMs), expandFrom = Alignment.Top) else EnterTransition.None,
-                exit = if (animate) shrinkVertically(tween(CommentReplyFoldDurationMs), shrinkTowards = Alignment.Top) else ExitTransition.None,
+                enter = if (animate) expandVertically(tween(CommentReplyFoldDurationMs, easing = TextFoldEasing), expandFrom = Alignment.Top) else EnterTransition.None,
+                exit = if (animate) shrinkVertically(tween(CommentReplyFoldDurationMs, easing = TextFoldEasing), shrinkTowards = Alignment.Top) else ExitTransition.None,
             ) {
                 CommentPreviewRows(item, actions, animate, bottomGap = if (allVisible) 0.dp else 8.dp)
             }
@@ -86,7 +85,7 @@ private fun CommentPreviewRows(
     bottomGap: Dp,
 ) {
     val bounds = remember(animate) {
-        BoundsTransform { _, _ -> if (animate) tween(CommentReplyFoldDurationMs) else snap() }
+        BoundsTransform { _, _ -> if (animate) tween(CommentReplyFoldDurationMs, easing = TextFoldEasing) else snap() }
     }
     LookaheadScope {
         val scope = this

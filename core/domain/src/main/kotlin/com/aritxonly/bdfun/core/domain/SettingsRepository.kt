@@ -1,10 +1,10 @@
 package com.aritxonly.bdfun.core.domain
 
 interface AppearanceSettings {
-    var dynamicColor: Boolean
     var refractionEnabled: Boolean
     var tabClickRefresh: Boolean
     var bottomBarRaise: Boolean
+    var legacyLauncherIcon: Boolean
     var animationsEnabled: Boolean
     /** 预测性返回：手指返回手势过程中是否预览上一页；关闭时松手才提交。 */
     var predictiveBackEnabled: Boolean
@@ -50,6 +50,10 @@ interface AppearanceSettings {
     fun setScrollTopPageEnabled(page: String, enabled: Boolean)
     fun prepareBlurSession()
     fun markBlurSessionHealthy()
+
+    companion object {
+        const val SYSTEM_DYNAMIC_COLOR = 4
+    }
 }
 
 interface PlaybackSettings {
@@ -134,6 +138,7 @@ interface DanmakuSettings {
     var danmakuKeywordFilter: Boolean
     var danmakuKeywords: Set<String>
     var hotDanmakuEnabled: Boolean
+    var danmakuQuickSelect: Boolean
     /** 视频互动（弹幕投票/评分/关注等指令卡片）：关闭后播放器不再显示这些浮层。 */
     var videoInteraction: Boolean
 }

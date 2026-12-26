@@ -4,6 +4,8 @@ import com.aritxonly.teakui.icons.TeakIcons
 import com.aritxonly.teakui.settings.TeakSettingsCategoryGlyph
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Financial
 import com.aritxonly.bdfun.core.model.settings.SettingsEntry
 
 @Composable
@@ -25,7 +27,7 @@ internal fun SettingsCategoryIcon(iconName: String, color: String) {
         "Home" -> TeakIcons.Home
         "ContactsCircle" -> TeakIcons.ContactsBook
         "Info" -> TeakIcons.Info
-        "BankCards" -> TeakIcons.BankCards
+        "Financial" -> MiuixIcons.Glass.Financial
         else -> TeakIcons.Settings
     }
     val tint = Color(0xFF000000 or color.removePrefix("#").toLong(16))

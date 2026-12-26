@@ -9,6 +9,9 @@ class RelationFeedStateTest {
     private fun RelationFeedState(load: suspend (Int) -> RelationPage) =
         com.aritxonly.bdfun.feature.relations.application.RelationFeedStateHolder(
             object : com.aritxonly.bdfun.core.domain.RelationRepository {
+                override suspend fun followingGroups() = error("unexpected groups")
+                override suspend fun groupMembers(mid: Long, group: com.aritxonly.bdfun.core.model.user.FollowingGroup,
+                    page: Int, frequent: Boolean) = error("unexpected group members")
                 override suspend fun users(mid: Long, fans: Boolean, page: Int, frequent: Boolean): com.aritxonly.bdfun.core.common.Outcome<RelationPage> = try {
                     com.aritxonly.bdfun.core.common.Outcome.Success(load(page))
                 } catch (cancel: CancellationException) { throw cancel }

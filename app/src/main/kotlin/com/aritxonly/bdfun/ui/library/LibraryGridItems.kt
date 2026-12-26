@@ -17,7 +17,8 @@ internal fun LazyGridScope.libraryModeGridItems(
     queueRows: List<VideoItem>, itemModifier: Modifier,
     particle: com.aritxonly.teakui.motion.TeakParticleBurstState? = null,
 ) {
-    val emptyFirstLoad = content.loading && rows.isEmpty()
+    val emptyFirstLoad = rows.isEmpty() && content.error == null &&
+        (content.loading || (layout.mode == 1 && content.paging.canLoadMore))
     if (emptyFirstLoad) {
         videoResultSkeleton(keyPrefix = "library-skeleton-${layout.mode}")
     }
@@ -55,5 +56,5 @@ internal fun LazyGridScope.libraryModeGridItems(
     if (!emptyFirstLoad && rows.isEmpty() && !content.loading && content.error == null) {
         libraryEmptyItem(layout.mode, historyCategory)
     }
-    libraryGridFooter(content, layout, actions)
+    libraryGridFooter(content, layout, actions, rows.isNotEmpty())
 }

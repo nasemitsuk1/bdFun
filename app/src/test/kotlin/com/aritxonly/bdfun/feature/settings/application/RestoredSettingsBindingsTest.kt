@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.feature.settings.application
 
+import com.aritxonly.bdfun.core.domain.AppearanceSettings
 import com.aritxonly.bdfun.core.model.settings.SettingValue
 import kotlinx.coroutines.*
 import org.junit.Assert.*
@@ -20,6 +21,32 @@ class RestoredSettingsBindingsTest {
             assertEquals(3, SettingsStateHolder.create(prefs, TestHistoryCodec, scope).designStyle)
             assertEquals(1, settings.colorStyle)
             assertEquals(2, settings.interfaceStyle)
+        } finally { scope.cancel() }
+    }
+
+    @Test fun legacyDynamicColorsMigrateToTheDropdownWithoutOverridingLaterChoices() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val systemStyle = AppearanceSettings.SYSTEM_DYNAMIC_COLOR
+            for (legacyEnabled in listOf(false, true)) {
+                val prefs = MemorySettingsPreferences(mutableMapOf(
+                    "color_style" to 3,
+                    "dynamic_color" to legacyEnabled,
+                ))
+                val settings = SettingsStateHolder.create(prefs, TestHistoryCodec, scope)
+                val bindings = indexedSettingBindings(settings)
+                val expectedStyle = if (legacyEnabled) systemStyle else 3
+                assertEquals(SettingValue.Number(expectedStyle), bindings.getValue("color_style").read())
+                assertEquals(expectedStyle, prefs.values["color_style"])
+                assertFalse(prefs.contains("dynamic_color"))
+                assertFalse(bindings.containsKey("dynamic_color"))
+
+                val selection = SettingValue.Number(if (legacyEnabled) 1 else systemStyle)
+                bindings.getValue("color_style").write(selection)
+                val restored = SettingsStateHolder.create(prefs, TestHistoryCodec, scope)
+                assertEquals(selection, indexedSettingBindings(restored).getValue("color_style").read())
+                assertFalse(prefs.contains("dynamic_color"))
+            }
         } finally { scope.cancel() }
     }
 

@@ -48,6 +48,10 @@ window.SETTINGS_CATALOG = [
               {
                 "title": "OP 绿",
                 "value": 3
+              },
+              {
+                "title": "系统动态配色",
+                "value": 4
               }
             ]
           },
@@ -1094,6 +1098,12 @@ window.SETTINGS_CATALOG = [
       {
         "title": "关于",
         "settings": [
+          {
+            "pref_name": "legacy_launcher_icon",
+            "type": "switch",
+            "title": "使用原版桌面图标",
+            "default": false
+          },
           {
             "pref_name": "discussion",
             "type": "action",

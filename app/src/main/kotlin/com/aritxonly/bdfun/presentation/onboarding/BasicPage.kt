@@ -54,22 +54,26 @@ private val INTERFACE_STYLE_OPTIONS = listOf(
 @Composable
 private fun OnboardingAppearanceCard(settings: OnboardingBasicSettings, actions: OnboardingActions) {
     TeakSettingsCard(title = "外观", modifier = Modifier.fillMaxWidth()) {
-        TeakSettingsDropdownRow(
+        AppearanceDropdown(
             title = "主题",
             options = listOf("跟随系统", "浅色", "深色"),
             selected = settings.darkMode.coerceIn(0, 2),
             onSelected = { actions.setDarkMode(it) },
         )
-        TeakSettingsDropdownRow(
-            title = "色彩风格",
-            options = listOf("AC 粉", "Hyper 蓝"),
-            selected = settings.colorStyle.coerceIn(0, 1),
-            onSelected = {
-                actions.setColorStyle(it)
-            },
-        )
+        val colorStyle = actions.indexed.index.settings["color_style"]
+        if (colorStyle != null) {
+            AppearanceDropdown(
+                title = colorStyle.title,
+                options = colorStyle.options.map { it.title },
+                selected = indexedOptionIndex(colorStyle, SettingValue.Number(settings.colorStyle), fallback = 0),
+                onSelected = { index ->
+                    val value = colorStyle.options[index].value as SettingValue.Number
+                    actions.setColorStyle(value.value)
+                },
+            )
+        }
         OnboardingIndexedRow(actions, "design_style")
-        TeakSettingsDropdownRow(
+        AppearanceDropdown(
             title = "界面风格",
             // 默认先展示 HyperOS 4；选项顺序与存储值解耦，存储值仍是 0/1/2。
             options = INTERFACE_STYLE_OPTIONS.map { it.label },
@@ -101,7 +105,14 @@ private fun OnboardingIndexedRow(actions: OnboardingActions, key: String) {
         is SettingValue.Flag -> TeakSettingsSwitchRow(
             entry.title, entry.subtitle.orEmpty(), value.value xor entry.inverted,
         ) { controller.update(key, SettingValue.Flag(it xor entry.inverted)) }
-        is SettingValue.Number -> TeakSettingsDropdownRow(
+        is SettingValue.Number -> if (key in appearanceDropdownKeys) {
+            AppearanceDropdown(
+                title = entry.title,
+                options = entry.options.map { it.title },
+                selected = indexedOptionIndex(entry, value, fallback = 0),
+                onSelected = { controller.update(key, entry.options[it].value) },
+            )
+        } else TeakSettingsDropdownRow(
             title = entry.title,
             description = entry.subtitle.orEmpty(),
             options = entry.options.map { it.title },

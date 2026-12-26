@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.infra.storage
 
 import com.aritxonly.bdfun.core.domain.*
+import com.aritxonly.bdfun.core.model.settings.SettingValue
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -12,6 +13,13 @@ class BundledSettingsIndexTest {
         assertTrue(decoded.toString(), decoded is SettingsIndexImport.Success)
         val index = SettingsIndex((decoded as SettingsIndexImport.Success).categories)
         listOf("bt_latency_ms", "onboarding", "live_preview", "feed_refresh_rate").forEach { assertFalse(index.settings.containsKey(it)) }
+        assertFalse(index.settings.containsKey("dynamic_color"))
+        val colorStyle = index.settings.getValue("color_style")
+        assertEquals(SettingValue.Number(0), colorStyle.default)
+        assertNull(colorStyle.subtitle)
+        assertEquals("系统动态配色", colorStyle.options.single {
+            it.value == SettingValue.Number(AppearanceSettings.SYSTEM_DYNAMIC_COLOR)
+        }.title)
         assertEquals("后台播放", index.categories.first { it.route == "settings/player" }.groups.last().title)
         listOf("show_disc_after_video", "exit_video_control", "disc_breath_enabled", "disc_breath_cover_color", "home_card_style", "recommend_web")
             .forEach { assertTrue(it, it in index.settings) }

@@ -8,9 +8,7 @@ data class LiveChatMessage(
     val uname: String = "",
     val text: String = "",
     /** 粉丝牌：名称 / 等级 / 颜色（0 表示未取到，用主题粉）。 */
-    val medalName: String? = null,
-    val medalLevel: Int = 0,
-    val medalColor: Int = 0,
+    val badge: LiveBadge = LiveBadge(),
     /** 昵称颜色（0xRRGGBB），null 表示用默认色。 */
     val nameColor: Long? = null,
     /** 超级留言的金额文字，例如「￥30」。 */
@@ -21,4 +19,11 @@ data class LiveChatMessage(
     val emotes: Map<String, String> = emptyMap(),
     /** 文内表情尺寸：token → 高（dp）。 */
     val emoteHeights: Map<String, Int> = emptyMap(),
-)
+) {
+    val medalName get() = badge.name
+    val medalLevel get() = badge.level
+    val medalColor get() = badge.color
+    val wealthLevel get() = badge.wealth
+}
+
+data class LiveBadge(val name: String? = null, val level: Int = 0, val color: Int = 0, val wealth: Int = 0)

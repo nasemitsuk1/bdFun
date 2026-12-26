@@ -26,11 +26,21 @@ internal fun CollectionPulse(color: Color, playing: Boolean = LocalCollectionPla
     LaunchedEffect(playing) {
         if (playing) phase.animateTo(phase.value + 1f, infiniteRepeatable(tween(950, easing = LinearEasing)))
     }
-    Canvas(Modifier.size(14.dp)) {
-        repeat(3) { i ->
-            val x = size.width * (i + 1) / 4
-            val half = size.height * (0.26f + 0.15f * sin((phase.value - i / 3f) * 6.283185f + 1.57f))
-            drawLine(color, Offset(x, center.y - half), Offset(x, center.y + half), 1.7.dp.toPx(), StrokeCap.Round)
+    Canvas(Modifier.size(15.4.dp)) {
+        val stroke = size.width * .078f
+        repeat(7) { i ->
+            val height = when (i) {
+                0 -> .25f
+                1, 4 -> .55f
+                2 -> .43f
+                3 -> .92f
+                5 -> .34f
+                else -> .21f
+            }
+            val wave = if (playing) sin((phase.value - i / 7f) * 6.283185f) else 0f
+            val half = (size.height * (height + wave * if (i == 3) .07f else .12f) - stroke) / 2
+            val x = center.x + (i - 3) * size.width * .154f
+            drawLine(color, Offset(x, center.y - half), Offset(x, center.y + half), stroke, StrokeCap.Round)
         }
     }
 }

@@ -3,8 +3,31 @@ package com.aritxonly.bdfun.infra.bili
 import com.aritxonly.bdfun.core.common.*
 import com.aritxonly.bdfun.core.domain.RelationRepository
 import kotlinx.coroutines.CancellationException
+import com.aritxonly.bdfun.core.model.user.FollowingGroup
+import com.aritxonly.bdfun.infra.bili.mapper.mapFollowingGroups
+import com.aritxonly.bdfun.infra.bili.mapper.mapGroupMembers
 
 class BiliRelationRepository(private val backend: BiliBackend) : RelationRepository {
+    private suspend fun groupRows(path: String, params: Map<String, String>): org.json.JSONArray {
+        val root = backend.api.rawRequest(path, params)
+        val code = root.getInt("code")
+        if (code != 0) throw BiliException(code, apiMessage(code, root.optString("message")))
+        return if (root.isNull("data")) org.json.JSONArray() else root.getJSONArray("data")
+    }
+
+    override suspend fun followingGroups() = relationResult("分组加载失败") {
+        mapFollowingGroups(groupRows("/x/relation/tags", emptyMap()))
+    }
+
+    override suspend fun groupMembers(mid: Long, group: FollowingGroup, page: Int, frequent: Boolean) =
+        relationResult("分组成员加载失败") {
+            val rows = groupRows("/x/relation/tag", mapOf(
+                "mid" to mid.toString(), "tagid" to group.id.toString(), "pn" to page.toString(),
+                "ps" to "20", "order_type" to if (frequent) "attention" else "",
+            ))
+            mapGroupMembers(rows, group.count, page)
+        }
+
     override suspend fun users(mid: Long, fans: Boolean, page: Int, frequent: Boolean) =
         relationResult("加载失败，请重试") { backend.relationUsers(mid, fans, page, frequent) }
     override suspend fun searchFollowings(mid: Long, keyword: String, page: Int) = relationResult("搜索失败，请重试") {

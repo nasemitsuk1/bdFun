@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
+import com.aritxonly.bdfun.design.textFoldProgress
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -26,10 +26,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.aritxonly.bdfun.design.revealBlur
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import com.aritxonly.teakui.chrome.TeakMotion
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.teakui.icons.AppGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -45,18 +41,11 @@ internal fun ExpandableCommentText(
     var foldedLayout by remember(content.text) { mutableStateOf<TextLayoutResult?>(null) }
     val expandable = foldedLayout != null
     var collapsedHeight by remember(content.text) { mutableIntStateOf(0) }
-    val phase = if (expandable) {
-        animateFloatAsState(
-            targetValue = if (expanded) 1f else 0f,
-            animationSpec = tween(if (TeakMotion.enabled) 420 else 0, easing = LinearEasing),
-            label = "comment_expand",
-        ).value
-    } else 0f
-    val progress = FastOutSlowInEasing.transform(phase)
+    val progress = if (expandable) textFoldProgress(expanded) else 0f
     // 静止时只排版一份正文。展开期间按全文高度插值，箭头跟随容器底边。
     val folded = !expanded && progress == 0f
     val moving = !folded && (!expanded || progress < 1f)
-    TrackCommentExpansion(moving, expanded, phase)
+    TrackCommentExpansion(moving, expanded, progress)
     val gap = with(LocalDensity.current) { 24.dp.toSp() }
     Box(Modifier.fillMaxWidth().clipRevealHeight(progress)) {
         EmoteText(

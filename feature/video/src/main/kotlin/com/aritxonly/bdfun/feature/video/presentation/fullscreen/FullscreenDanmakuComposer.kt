@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.design.themedAccent
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,6 +44,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalFocusManager
@@ -160,7 +162,7 @@ private fun ComposerInputRow(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                AppGlyph(teakIcons.drawables.SendHorizontalFilled, size = 20.dp, tint = if (text.isBlank()) Color.Black.copy(alpha = 0.25f) else Color(0xFFFB7299))
+                AppGlyph(teakIcons.drawables.SendHorizontalFilled, size = 20.dp, tint = if (text.isBlank()) Color.Black.copy(alpha = 0.25f) else themedAccent(darkSurface = false))
             }
         }
     }
@@ -183,7 +185,7 @@ private fun ComposerTextField(
             fontSize = 14.sp,
             fontWeight = FontWeight.Normal,
         ),
-        cursorBrush = SolidColor(Color(0xFFFB7299)),
+        cursorBrush = SolidColor(themedAccent(darkSurface = false)),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(onSend = { onSubmit() }),
         modifier = modifier
@@ -279,10 +281,10 @@ internal fun ComposerSettingRow(label: String, contentColor: Color, content: @Co
 @Composable
 internal fun ComposerChip(text: String, contentColor: Color, selected: Boolean, onClick: () -> Unit) {
 
-    val pink = Color(0xFFFB7299)
+    val accent = themedAccent(darkSurface = contentColor.luminance() > 0.5f)
     Text(
         text = text,
-        color = if (selected) pink else contentColor.copy(alpha = 0.8f),
+        color = if (selected) accent else contentColor.copy(alpha = 0.8f),
         fontSize = 12.sp,
         textAlign = TextAlign.Center,
         modifier = Modifier

@@ -1,9 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.design.textFoldProgress
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -85,11 +83,7 @@ internal fun CollapsibleDescription(
         val twoLinePx = measured.second
         val hasMore = measured.third
         LaunchedEffect(hasMore) { if (hasMore) onExpandableChange() }
-        val progress by animateFloatAsState(
-            targetValue = if (expanded) 1f else 0f,
-            animationSpec = tween(420, easing = FastOutSlowInEasing),
-            label = "description_expand",
-        )
+        val progress = textFoldProgress(expanded)
         if (trailing == null) {
             CollapsibleTextOnly(
                 annotatedText = annotatedText,

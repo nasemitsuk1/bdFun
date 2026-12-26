@@ -99,6 +99,12 @@ private fun FullscreenMoreSettings(playback: FullscreenPlaybackState, actions: F
         ) {
             actions.onBackgroundPlayChanged(!playback.backgroundPlay)
         }
+        val timer = rememberPlaybackTimer(playback.sleepAtMs, actions.onSleepAtChanged)
+        MoreIconChoiceRow(
+            label = "定时关闭",
+            value = timerLabel(playback.sleepAtMs),
+            glyph = { TimerGlyph() },
+        ) { timer() }
         MoreIconChoiceRow(
             label = "画面尺寸",
             value = when (playback.resizeMode) {
@@ -122,4 +128,17 @@ private fun FullscreenMoreSettings(playback: FullscreenPlaybackState, actions: F
             actions.onColorAssistChanged((playback.colorAssist + 1) % 3)
         }
     }
+}
+
+@Composable
+fun PlayerQuickActions(onListen: () -> Unit, onPip: () -> Unit, onDanmaku: () -> Unit, onReload: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        QuickAction("听直播", Modifier.weight(1f), { HeadphoneGlyph() }, onListen)
+        QuickAction("小窗播放", Modifier.weight(1f), { PipGlyph() }, onPip)
+        QuickAction("弹幕设置", Modifier.weight(1f), { DanmakuSettingGlyph() }, onDanmaku)
+        QuickAction("刷新", Modifier.weight(1f), {
+            androidx.compose.material3.Icon(teakIcons.Refresh, null, Modifier.size(24.dp), tint = Color.White)
+        }, onReload)
+    }
+    Spacer(Modifier.height(14.dp))
 }

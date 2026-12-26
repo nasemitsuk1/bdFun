@@ -46,7 +46,11 @@ class Media3LivePlayback(
             },
         )
 
+    private val videoRatio = kotlinx.coroutines.flow.MutableStateFlow(0f)
+    val aspectRatio: kotlinx.coroutines.flow.StateFlow<Float> = videoRatio
+
     private val player = ExoPlayer.Builder(appContext)
+        .setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK)
         .setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, !allowConcurrentPlayback)
         .setMediaSourceFactory(
             DefaultMediaSourceFactory(
@@ -54,7 +58,24 @@ class Media3LivePlayback(
             ),
         )
         .build()
-        .apply { playWhenReady = true }
+        .apply {
+            playWhenReady = true
+            addListener(object : androidx.media3.common.Player.Listener {
+                override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                    if (videoSize.width <= 0 || videoSize.height <= 0) return
+                    val ratio = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                    if (ratio.isFinite() && ratio > 0f) videoRatio.value = ratio
+                }
+            })
+        }
+
+    val sessionToken: MediaSession.Token get() = mediaSession.sessionToken
+
+    fun setAudioOnly(enabled: Boolean) {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, enabled)
+            .build()
+    }
 
     private var controlsEnabled = false
     private var commandListener: ((Boolean) -> Unit)? = null

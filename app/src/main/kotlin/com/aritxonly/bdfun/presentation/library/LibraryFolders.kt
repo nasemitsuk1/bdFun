@@ -75,13 +75,14 @@ internal fun LibraryHistoryCategoryBar(
  * 右边界还是停在内容区（比屏幕少 12dp），最后一枚胶囊就被截在那儿。
  */
 @Composable
-private fun LibraryChipRow(
+internal fun LibraryChipRow(
     chips: List<TeakChip>,
     selectedKey: Any?,
     onSelect: (TeakChip) -> Unit,
+    inset: androidx.compose.ui.unit.Dp = LibraryGridInset,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val fullWidth = maxWidth + LibraryGridInset * 2
+        val fullWidth = maxWidth + inset * 2
         TeakSlidingChipRow(
             elasticTravel = true,
             chips = chips,
@@ -89,9 +90,9 @@ private fun LibraryChipRow(
             onSelect = onSelect,
             bleed = 0.dp,
             // 容器整体左移了 12dp，起点再补 24dp：净位移 12dp，和原来的首枚标签位置一致。
-            contentStartPadding = LibraryGridInset * 2,
+            contentStartPadding = inset * 2,
             verticalPadding = 6.dp,
-            modifier = Modifier.offset(x = -LibraryGridInset).requiredWidth(fullWidth),
+            modifier = Modifier.offset(x = -inset).requiredWidth(fullWidth),
         )
     }
 }

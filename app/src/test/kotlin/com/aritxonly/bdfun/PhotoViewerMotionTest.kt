@@ -5,6 +5,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhotoViewerMotionTest {
+    @Test fun blurSamplesCoverOddEdgesAndAvoidOverflow() {
+        assertEquals(1, blurSampleSize(0, 4))
+        assertEquals(305, blurSampleSize(1220, 4))
+        assertEquals(306, blurSampleSize(1221, 4))
+        assertEquals(1073741824, blurSampleSize(Int.MAX_VALUE, 2))
+    }
+
+    @Test fun opaqueBackdropSkipsTheSpringTailButRespectsDrag() {
+        assertEquals(0f, PhotoViewerMotion.backdrop(0f, 0f), 0f)
+        assertEquals(1f, PhotoViewerMotion.backdrop(.8f, 0f), 0f)
+        assertEquals(.65f, PhotoViewerMotion.backdrop(1f, .35f), .001f)
+        assertEquals(0f, PhotoViewerMotion.backdrop(.5f, 1f), 0f)
+    }
+
+    @Test fun thumbnailSpringUsesSeparateExitAndFastAlpha() {
+        val motion = com.aritxonly.bdfun.Scale203
+        assertEquals(0f, motion.fade(-0.01f), 0f)
+        assertTrue(motion.fade(0.1f) > 0.98f)
+        assertTrue(motion.travel(0.1f, false) > motion.travel(0.1f, true))
+    }
+
 
     @Test
     fun endpointsAreExact() {

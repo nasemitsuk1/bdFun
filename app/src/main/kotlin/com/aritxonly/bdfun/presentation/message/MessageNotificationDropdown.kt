@@ -27,7 +27,9 @@ internal fun MessageNotificationDropdown(type: Int) {
     val state by controller.state.collectAsState()
     val context = LocalContext.current
     val menu = LocalPageChromeState.current.moreMenu
-    LaunchedEffect(controller, menu.isOpen) { if (menu.isOpen) controller.load() }
+    LaunchedEffect(controller) { controller.load() }
+    // 首次展开前等候完整选项，避免形变菜单按单行加载提示锁定高度。
+    if (state.loading && state.settings.isEmpty()) return
     TeakMorphMenuHost(menu) {
         val available = state.settings.filter { it.choices.isNotEmpty() || it.enabled != null }
         when {

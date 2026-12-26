@@ -27,11 +27,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aritxonly.bdfun.design.themedAccent
 import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.BuildConfig
 import com.aritxonly.bdfun.core.model.feed.FeedLiveUser
@@ -136,7 +136,7 @@ internal fun FeedAvatarRow(
         }
         FeedAvatarRingOverlay(
             state = ring,
-            color = if (isUpHeader) Color(0xFFFB7299) else MiuixTheme.colorScheme.primary,
+            color = if (isUpHeader) themedAccent() else MiuixTheme.colorScheme.primary,
             modifier = Modifier.matchParentSize(),
             outsideAvatar = isUpHeader,
         )

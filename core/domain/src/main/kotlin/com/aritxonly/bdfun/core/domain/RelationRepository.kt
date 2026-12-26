@@ -2,8 +2,11 @@ package com.aritxonly.bdfun.core.domain
 
 import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.model.user.RelationPage
+import com.aritxonly.bdfun.core.model.user.FollowingGroup
 
 interface RelationRepository {
+    suspend fun followingGroups(): Outcome<List<FollowingGroup>>
+    suspend fun groupMembers(mid: Long, group: FollowingGroup, page: Int, frequent: Boolean): Outcome<RelationPage>
     suspend fun users(mid: Long, fans: Boolean, page: Int, frequent: Boolean): Outcome<RelationPage>
     suspend fun searchFollowings(mid: Long, keyword: String, page: Int): Outcome<RelationPage> =
         Outcome.Failure(com.aritxonly.bdfun.core.common.AppError.Unknown("不支持搜索"))

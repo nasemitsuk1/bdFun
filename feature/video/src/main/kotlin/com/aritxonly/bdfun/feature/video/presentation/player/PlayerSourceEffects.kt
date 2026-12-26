@@ -30,7 +30,6 @@ fun BindPlayerSource(
     val bvid = media.bvid
     val info = media.playbackInfo(ui)
     val quality = media.quality
-    val autoQuality = media.autoQuality
     val resumePositionMs = presentation.resumePositionMs
     val usingFallback by ui.usingFallback
     val usingOriginal by ui.usingOriginal
@@ -55,7 +54,7 @@ fun BindPlayerSource(
         val audioUrl = source.audioUrl
         diagnostics.log(
             "PLAYER",
-            "source bvid=$bvid q=${quality?.id} auto=$autoQuality " +
+            "source bvid=$bvid q=${quality?.id} auto=${media.autoQuality} " +
                 "usingOriginal=$usingOriginal usingFallback=$usingFallback " +
                 "video=${describeMediaUrl(url)} audio=${describeMediaUrl(audioUrl)}",
         )
@@ -88,18 +87,18 @@ fun BindPlayerSource(
         } else 0L
         // 进度读写也可能挂起，准备播放前再确认旧详情页是否已回到前台。
         if (!playback.refresh().playWhenReady && !lifecycle.awaitPlaybackWindow()) return@LaunchedEffect
-        val target = quality?.videoTarget()
         ui.preparedMediaKey.value = mediaKey
         ui.preparedVideoUrl.value = url
         ui.preparedAudioUrl.value = audioUrl
+        val startAutomatically = autoPlay()
+        if (previousKey != mediaKey) ui.waitingForPlay.value = mediaKey.takeUnless { startAutomatically }
         val next = PlaybackSource(
             videoUrl = url, audioUrl = audioUrl, mediaKey = mediaKey,
             headers = mapOf("Referer" to "https://www.bilibili.com/video/$bvid/"), userAgent = playback.userAgent,
-            resumePositionMs = if (resumePositionMs > 0L) resumePositionMs else localResume, autoPlay = autoPlay(), speed = speed,
+            resumePositionMs = if (resumePositionMs > 0L) resumePositionMs else localResume, autoPlay = startAutomatically, speed = speed,
             // DASH 的音视频是分开的；投屏给电视一个文件地址，优先用能带声音的 durl。
             castUrl = info?.fallbackUrl?.takeIf { it.isNotBlank() },
-            dash = dash,
-            videoTarget = target,
+            dash = dash, videoTarget = quality?.videoTarget(),
         )
         if (slot != null) slot.prepare(next) else playback.prepare(next)
     }

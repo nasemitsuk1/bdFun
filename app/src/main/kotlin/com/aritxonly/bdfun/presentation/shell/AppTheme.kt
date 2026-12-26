@@ -1,7 +1,12 @@
 package com.aritxonly.bdfun
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import com.aritxonly.bdfun.design.BdFunPalette
+import com.aritxonly.bdfun.design.themedAccent
+import com.aritxonly.teakui.theme.LocalTeakUseProvidedPalette
 
 internal fun appPageBackground(dark: Boolean): Color = BdFunPalette.pageBackground(dark)
 
@@ -11,10 +16,13 @@ internal class AppThemePalette(private val currentStyle: () -> Int) {
     val brandDeep: Color get() = BdFunPalette.brandDeep(currentStyle())
 }
 
-internal val BrandPink: Color get() = AppGraph.themePalette?.brand ?: BdFunPalette.AcPink
-internal val BrandPinkDeep: Color get() = AppGraph.themePalette?.brandDeep ?: BdFunPalette.AcPinkDeep
+internal val AppAccent: Color
+    @Composable get() = themedAccent(AppGraph.themePalette?.brand ?: BdFunPalette.AcPink)
 
-internal fun hyperLightColors() = com.aritxonly.bdfun.design.hyperLightColors(BrandPink)
-internal fun hyperDarkColors() = com.aritxonly.bdfun.design.hyperDarkColors(BrandPink, BrandPinkDeep)
-internal fun appMaterialColors(dark: Boolean) =
-    com.aritxonly.bdfun.design.appMaterialColors(dark, BrandPink, BrandPinkDeep)
+internal val AppAccentDeep: Color
+    @Composable get() = if (LocalTeakUseProvidedPalette.current) {
+        val colors = MaterialTheme.colorScheme
+        lerp(colors.primary, colors.onPrimary, 0.1f)
+    } else {
+        AppGraph.themePalette?.brandDeep ?: BdFunPalette.AcPinkDeep
+    }

@@ -32,115 +32,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import com.aritxonly.teakui.icons.AppGlyph
-
-@Composable
-internal fun LiveSettingsOverlay(
-    landscape: Boolean,
-    qualities: List<Pair<Int, String>>,
-    currentQuality: Int,
-    onSelectQuality: (Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    if (landscape) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val panelWidth = (maxWidth.value * 0.41f).dp.coerceAtLeast(360.dp)
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.horizontalGradient(
-                            0f to Color.Transparent,
-                            0.25f to Color.Transparent,
-                            0.45f to Color.Black.copy(alpha = 0.25f),
-                            0.58f to Color.Black.copy(alpha = 0.74f),
-                            0.68f to Color.Black.copy(alpha = 0.95f),
-                            1f to Color.Black,
-                        ),
-                    )
-                    .clickable(interactionSource = null, indication = null, onClick = onDismiss),
-            )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(panelWidth)
-                    .fillMaxHeight()
-                    .clickable(interactionSource = null, indication = null) {}
-                    .navigationBarsPadding()
-                    .padding(start = 32.dp, end = 30.dp, top = 30.dp, bottom = 18.dp),
-            ) {
-                LiveSettingsContent(
-                    qualities = qualities,
-                    currentQuality = currentQuality,
-                    onSelectQuality = onSelectQuality,
-                    onClose = onDismiss,
-                    scrollable = true,
-                )
-            }
-        }
-    } else {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .clickable(interactionSource = null, indication = null, onClick = onDismiss),
-            )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                    .background(Color(0xFF141519))
-                    .clickable(interactionSource = null, indication = null) {}
-                    .navigationBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-            ) {
-                LiveSettingsContent(
-                    qualities = qualities,
-                    currentQuality = currentQuality,
-                    onSelectQuality = onSelectQuality,
-                    onClose = onDismiss,
-                    scrollable = false,
-                )
-            }
-        }
-    }
-}
-
 
 @Composable
 internal fun LiveSettingsContent(
     qualities: List<Pair<Int, String>>,
     currentQuality: Int,
+    showTitle: Boolean = true,
     onSelectQuality: (Int) -> Unit,
-    onClose: () -> Unit,
-    scrollable: Boolean,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = "播放设置",
-            color = Color.White,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Medium,
-        )
-        Spacer(Modifier.weight(1f))
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .clickable(interactionSource = null, indication = null, onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            LiveCloseGlyph()
-        }
-    }
-    Spacer(Modifier.height(16.dp))
-    Text(
+    if (showTitle) Text(
         text = "清晰度",
         color = Color.White.copy(alpha = 0.92f),
         fontSize = 15.sp,
@@ -150,10 +52,9 @@ internal fun LiveSettingsContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(max = if (scrollable) 480.dp else 320.dp)
+
             .background(Color.White.copy(alpha = 0.055f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 6.dp, vertical = 6.dp)
-            .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
     ) {
         if (qualities.isEmpty()) {
             Text(
@@ -169,7 +70,7 @@ internal fun LiveSettingsContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (active) BrandPink.copy(alpha = 0.18f) else Color.Transparent)
+                    .background(if (active) AppAccent.copy(alpha = 0.18f) else Color.Transparent)
                     .clickable(interactionSource = null, indication = null) {
                         onSelectQuality(qn)
                     }
@@ -179,12 +80,12 @@ internal fun LiveSettingsContent(
             ) {
                 Text(
                     text = name,
-                    color = if (active) BrandPink else Color.White,
+                    color = if (active) AppAccent else Color.White,
                     fontSize = 15.sp,
                     fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
                     modifier = Modifier.weight(1f),
                 )
-                if (active) LiveCheckGlyph(BrandPink)
+                if (active) LiveCheckGlyph(AppAccent)
             }
         }
     }
@@ -192,12 +93,29 @@ internal fun LiveSettingsContent(
 
 
 @Composable
-internal fun LiveCloseGlyph(tint: Color = Color.White.copy(alpha = 0.7f)) {
-    AppGlyph(teakIcons.Close, tint, size = 18.dp)
-}
-
-
-@Composable
 internal fun LiveCheckGlyph(tint: Color = Color.White) {
     AppGlyph(teakIcons.Ok, tint, size = 15.dp)
+}
+
+@Composable
+internal fun LiveRoomRender.LivePlaybackOptions(dismiss: () -> Unit) {
+    val activity = androidx.activity.compose.LocalActivity.current as? com.aritxonly.bdfun.LiveRoomActivity ?: return
+    val settings = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current
+    val timer = rememberPlaybackTimer(activity.deadline) { activity.deadline = it }
+    PlayerQuickActions(
+        onListen = { dismiss(); activity.listening = true },
+        onPip = { dismiss(); activity.enterMiniPlayer() },
+        onDanmaku = onOpenDanmakuSettings,
+        onReload = { dismiss(); onReload() },
+    )
+    MoreIconSwitchRow("后台播放", settings.backgroundPlay, AppAccent, { BackgroundListenGlyph() }) {
+        settings.backgroundPlay = !settings.backgroundPlay
+    }
+    MoreIconSwitchRow("退出应用自动小窗", settings.backgroundPlay && settings.backgroundPip, AppAccent, { PipGlyphSmall() }) {
+        val enable = !settings.backgroundPlay || !settings.backgroundPip
+        settings.backgroundPip = enable
+        if (enable) settings.backgroundPlay = true
+    }
+    MoreIconChoiceRow("定时关闭", timerLabel(activity.deadline), { TimerGlyph() }, timer)
+    Spacer(Modifier.height(14.dp))
 }

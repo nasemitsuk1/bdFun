@@ -110,7 +110,7 @@ internal fun SpaceProfileNameActions(
             )
             FollowCapsule(
                 isSelf = isSelf,
-                followed = followed,
+                followed = followed, mutual = content.snapshot.profile.mutual,
                 busy = followBusy,
                 modifier = Modifier.width(124.dp),
                 onClick = actions.onFollow,

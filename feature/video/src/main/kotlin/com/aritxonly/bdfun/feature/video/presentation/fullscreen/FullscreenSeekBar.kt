@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.video.VideoChapter
+import com.aritxonly.bdfun.design.themedAccent
 import com.kyant.shapes.Capsule
 
 @Composable
@@ -39,7 +40,7 @@ fun FullscreenSeekBar(
     externalLook: Float = 0f,
     scrub: FullscreenScrubActions = FullscreenScrubActions({}, {}, {}, {}),
     chapters: List<VideoChapter> = emptyList(),
-    accentColor: Color = Color(0xFFFB7299),
+    accentColor: Color = themedAccent(darkSurface = true),
     onInteract: () -> Unit = {},
 ) {
 
@@ -145,7 +146,6 @@ private fun FullscreenSeekTrack(
     accentColor: Color,
 ) {
     val thickness = if (thick) 4.dp else 2.5.dp
-    val seekPink = accentColor
     val bufferedRatio = if (durationMs > 0) {
         (bufferedMs.toFloat() / durationMs).coerceIn(shown, 1f)
     } else {
@@ -154,12 +154,12 @@ private fun FullscreenSeekTrack(
     val segments = LocalSponsorSegments.current
     Box(Modifier.fillMaxWidth().height(thickness).sponsorDots(segments) { durationMs }) {
         if (chapters.isNotEmpty() && durationMs > 0L) {
-            ChapterProgressTrack(chapters, durationMs, shown, bufferedRatio, seekPink,
+            ChapterProgressTrack(chapters, durationMs, shown, bufferedRatio, accentColor,
                 Modifier.fillMaxWidth().height(thickness))
         } else {
             Box(Modifier.fillMaxWidth().height(thickness).clip(Capsule()).background(Color.White.copy(alpha = 0.3f)))
             Box(Modifier.width(w * bufferedRatio).height(thickness).clip(Capsule()).background(Color.White.copy(alpha = 0.52f)))
-            Box(Modifier.width(w * shown).height(thickness).clip(Capsule()).background(seekPink))
+            Box(Modifier.width(w * shown).height(thickness).clip(Capsule()).background(accentColor))
         }
     }
     val thumbSize = 17.6.dp

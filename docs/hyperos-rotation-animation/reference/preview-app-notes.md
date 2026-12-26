@@ -1,5 +1,7 @@
 # 预览 APP 说明（reference / preview-app）
 
+> 预览工程与 APK 已从仓库移除；本文档保留作实现说明与限制记录。参考实现见本目录及同级 `reference/` 文件。
+
 ## 1. 它是什么
 
 `RotAnimPreview` 是一个**纯粹的视觉验证器**，不是可直接并入生产 APP 的过渡组件。它用模拟的“旧/新界面”图层和 `RotationMath.kt` 的公式，按 HyperOS 4.0.8 提取出的运动数据逐帧渲染，让用户肉眼检查复刻的轨迹/时序是否正确。
@@ -8,8 +10,7 @@
 - 最低系统：Android 8.0（API 26）；compile/target 37（本机 SDK 37.2）
 - 语言：Kotlin；仅使用 Android framework API（无 AndroidX/Compose 依赖）
 - 构建：AGP 9.5.3、Gradle 9.7.1、JDK 21
-- APK：`../apk/RotAnimPreview-debug.apk`
-- 源码：`../preview-app-source/`（规范源在 bdFun 仓库 `tools/rotanim-preview/`；本目录是去除了 build 缓存的副本）
+- APK 与完整工程：已从仓库移除（历史产物）；参考实现保留在 `reference/`。
 
 ## 2. 已实现的观察功能
 
@@ -46,10 +47,12 @@ app/src/test/java/.../RotationMathTest.kt   168 组黄金几何 + 弹簧采样�
 
 ## 4. 黄金测试
 
+> 预览工程已从仓库移除，以下命令仅在本地重建预览工程后适用。
+
 ```powershell
 $env:JAVA_HOME='D:\work\.toolchain\jdk\jdk-21.0.13.0.2+1'
 $env:ANDROID_HOME='D:\work\.toolchain\android-sdk'
-cd D:\work\bdFun\tools\rotanim-preview
+cd <本地重建的 rotanim-preview 目录>
 .\gradlew.bat :app:testDebugUnitTest --no-daemon
 ```
 

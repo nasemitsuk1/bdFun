@@ -40,13 +40,13 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-internal data class ShareContent(val text: String, val aid: Long, val epId: Long)
+internal data class ShareContent(val text: String, val aid: Long, val epId: Long, val watchAid: Long)
 
 internal class SharePanel {
     var content by mutableStateOf<ShareContent?>(null)
         private set
-    fun open(text: String, aid: Long = 0, epId: Long = 0) {
-        content = ShareContent(text, aid, epId)
+    fun open(text: String, aid: Long = 0, epId: Long = 0, watchAid: Long = aid) {
+        content = ShareContent(text, aid, epId, watchAid)
     }
     fun close() { content = null }
 }
@@ -54,22 +54,34 @@ internal class SharePanel {
 @Composable
 internal fun rememberSharePanel(): SharePanel {
     val panel = remember { SharePanel() }
-    ShareOverlay(panel)
+    val scope = rememberCoroutineScope()
+    ShareOverlay(panel, scope)
     return panel
 }
 
 @Composable
-private fun ShareOverlay(panel: SharePanel) {
+private fun ShareOverlay(panel: SharePanel, scope: kotlinx.coroutines.CoroutineScope) {
     val content = panel.content ?: return
     TeakBareTheme(AppGraph.settings) { _, _ ->
         val context = LocalContext.current
         val owner = AppGraph.session.value?.mid ?: 0L
+        var watch by remember(content, owner) { mutableStateOf(false) }
+        val canWatch = owner > 0 && content.watchAid > 0
+        fun addIfSelected() {
+            if (!watch || !canWatch || AppGraph.session.value?.mid != owner) return
+            watch = false
+            scope.launch {
+                val result = AppGraph.videoActions.watchLater(content.watchAid)
+                val ok = result is com.aritxonly.bdfun.core.common.Outcome.Success && result.value
+                context.showToast(if (ok) "已添加至稍后再看" else "添加失败，请稍后重试")
+            }
+        }
         var friends by remember(content) { mutableStateOf(false) }
         var closing by remember(content) { mutableStateOf(false) }
         var pendingSystemShare by remember(content) { mutableStateOf(false) }
         val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         MiuixBottomSheet(
-            show = !friends && !closing, title = "分享", maxBodyHeight = 174.dp + inset,
+            show = !friends && !closing, title = "分享", maxBodyHeight = (if (canWatch) 224.dp else 174.dp) + inset,
             contentFadeHeight = 0.dp, onDismissRequest = { closing = true },
             onDismissFinished = {
                 if (!friends && closing) {
@@ -85,21 +97,32 @@ private fun ShareOverlay(panel: SharePanel) {
                 ThemeMode.Origin -> Color(0xFF3478F6)
                 else -> Color(0xFFFF831A)
             }
-            Row(Modifier.fillMaxWidth().padding(padding), horizontalArrangement = Arrangement.SpaceEvenly) {
+            Column(Modifier.fillMaxWidth().padding(padding)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 ShareOption("好友", MiuixIcons.Regular.Contacts, Color(0xFF24B96B)) {
                     if (owner > 0) friends = true else context.showToast("请先登录")
                 }
                 ShareOption("系统", TeakIcons.Aperture, systemColor) {
                     if (!closing && !friends) {
+                        addIfSelected()
                         pendingSystemShare = true
                         closing = true
                     }
                 }
             }
+            if (canWatch) Row(Modifier.align(Alignment.CenterHorizontally)
+                .toggleable(watch, interactionSource = null, indication = null, role = Role.Checkbox, onValueChange = { watch = it })
+                .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TeakCheckbox(modifier = Modifier.graphicsLayer { scaleX = .9f; scaleY = .9f },
+                    state = if (watch) ToggleableState.On else ToggleableState.Off, onClick = null)
+                Spacer(Modifier.width(8.dp))
+                Text("添加至稍后再看", color = MiuixTheme.colorScheme.onSurface, fontSize = 14.sp)
+            }
+            }
         }
         if (friends) key(AppGraph.session.identity) {
             if (owner <= 0) LaunchedEffect(Unit) { panel.close() }
-            else FriendSheet(owner, content, panel::close)
+            else FriendSheet(owner, content, panel::close, ::addIfSelected)
         }
     }
 }
@@ -143,7 +166,7 @@ private fun ShareOption(label: String, icon: ImageVector, color: Color, onClick:
 private data class Friend(val mid: Long, val name: String, val avatar: String)
 
 @Composable
-private fun FriendSheet(owner: Long, content: ShareContent, close: () -> Unit) {
+private fun FriendSheet(owner: Long, content: ShareContent, close: () -> Unit, onSent: () -> Unit) {
     val chats = remember { AppGraph.messageSessionsStateHolder() }
     val follows = remember { AppGraph.relationFeedStateHolder(owner, false, false) }
     val send = remember { AppGraph.friendShareSender() }
@@ -174,6 +197,7 @@ private fun FriendSheet(owner: Long, content: ShareContent, close: () -> Unit) {
                 scope.launch {
                     try {
                         if (send(target.mid, content.text, content.aid, content.epId)) {
+                            onSent()
                             context.showToast("已发送给${target.name}")
                             show = false
                         } else context.showToast("发送失败，请稍后重试")

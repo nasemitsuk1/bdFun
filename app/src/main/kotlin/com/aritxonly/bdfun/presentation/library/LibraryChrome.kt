@@ -2,22 +2,34 @@ package com.aritxonly.bdfun.ui
 
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.teakui.chrome.TeakChromeDefaults
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.aritxonly.bdfun.feature.library.application.*
 import com.aritxonly.teakui.chrome.TeakTopGlassButton
 import com.aritxonly.teakui.chrome.teakGlassGlyphColor
-import com.aritxonly.teakui.navigation.TeakBatchAction
-import com.aritxonly.teakui.navigation.TeakBatchActionBar
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.sp
+import com.aritxonly.teakui.material.LocalTeakBackdrop
+import com.aritxonly.teakui.material.LocalTeakMaterialSpec
+import com.aritxonly.teakui.material.TeakGlassRecipes
+import com.aritxonly.teakui.material.TeakGlassSurface
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import com.aritxonly.teakui.LocalTeakThemeMode
+import com.aritxonly.teakui.ThemeMode
+import com.aritxonly.teakui.chrome.isWideFoldTopBar
+import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
+import top.yukonga.miuix.kmp.icon.extended.SelectAll
+import com.aritxonly.bdfun.feature.library.application.LibraryUiState
+import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.extended.MoveFile
+import top.yukonga.miuix.kmp.icon.extended.Share
 import com.aritxonly.teakui.navigation.TeakMorphMenuAnchor
 import com.aritxonly.teakui.navigation.TeakMorphMenuState
 import com.aritxonly.teakui.TeakMenuItem
@@ -62,50 +74,76 @@ fun LibraryMorphMenuContent(mode: Int, dismiss: (after: () -> Unit) -> Unit) {
 }
 
 @Composable
-fun LibraryBatchOverlay() {
-    val LibraryPageBus = LocalPageChromeState.current
+internal fun LibraryEditButton(cancel: Boolean) {
+    val chrome = LocalPageChromeState.current
+    TeakTopGlassButton(onClick = { chrome.sendBatchAction(if (cancel) "cancel" else "all") }) {
+        val icon = when {
+            cancel -> teakIcons.Close
+            LocalTeakThemeMode.current == ThemeMode.Origin -> MiuixIcons.Demibold.SelectAll
+            else -> MiuixIcons.Regular.SelectAll
+        }
+        Icon(icon, if (cancel) "取消" else "全选", Modifier.size(TeakChromeDefaults.currentTopBarIconSize),
+            tint = teakGlassGlyphColor())
+    }
+}
 
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.BottomEnd,
-    ) {
-        TeakBatchActionBar(
-            visible = LibraryPageBus.batchVisible,
-            selectedCount = LibraryPageBus.batchCount,
-            actions = buildList {
-                // 全选只覆盖已加载的行，不再翻页，所以没有「加载中」这个中间态。
-                add(TeakBatchAction("all", "全选"))
-                add(
-                    TeakBatchAction(
-                        "delete",
-                        "删除",
-                        enabled = LibraryPageBus.batchCount > 0,
-                        danger = true,
-                    ),
-                )
-                if (LibraryPageBus.batchCanTransfer) {
-                    add(
-                        TeakBatchAction(
-                            "move",
-                            "移动到",
-                            enabled = LibraryPageBus.batchCount > 0,
-                        ),
-                    )
-                    add(
-                        TeakBatchAction(
-                            "copy",
-                            "复制到",
-                            enabled = LibraryPageBus.batchCount > 0,
-                        ),
-                    )
+internal fun libraryLink(bvid: String, epId: Long) = if (epId > 0)
+    "https://www.bilibili.com/bangumi/play/ep$epId" else "https://www.bilibili.com/video/$bvid"
+
+internal fun LibraryUiState.selectedLinks(mode: Int, ids: Set<String>): String {
+    if (mode == 0) {
+        return favorites.videos.filter { it.bvid in ids }
+            .joinToString("\n") { libraryLink(it.bvid, it.recommendationEpisodeId) }
+    }
+    val rows = if (mode == 1) history.entries else watchLater
+    return rows.filter { it.bvid in ids }.joinToString("\n") { libraryLink(it.bvid, it.epId) }
+}
+
+@Composable
+internal fun LibraryBatchOverlay(runtime: LibraryRuntime?, raised: Boolean) {
+    val chrome = LocalPageChromeState.current
+    val panel = rememberSharePanel()
+    if (runtime == null) return
+    val enabled = chrome.batchCount > 0
+    val baseSpacing = if (isWideFoldTopBar() || LocalTeakThemeMode.current == ThemeMode.Origin) 0.dp else 4.dp
+    val bottomSpacing = if (raised) baseSpacing + TeakChromeDefaults.RaisedBottomBarExtra else baseSpacing
+    val transfer = runtime.currentMode == 0
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = chrome.batchVisible,
+            enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
+        ) {
+            TeakGlassSurface(
+                modifier = Modifier.navigationBarsPadding().padding(bottom = bottomSpacing)
+                    .widthIn(max = TeakFloatingTabBarDefaults.maximumDockWidth(if (transfer) 3 else 2))
+                    .fillMaxWidth().height(TeakFloatingTabBarDefaults.CurrentHeight),
+                shape = TeakFloatingTabBarDefaults.ContainerShape,
+                recipe = TeakGlassRecipes.floatingNavigation(LocalTeakMaterialSpec.current.fineTuning),
+                backdrop = LocalTeakBackdrop.current,
+            ) {
+                Row(Modifier.fillMaxSize().padding(horizontal = TeakFloatingTabBarDefaults.HorizontalContentPadding)) {
+                    EditAction(if (transfer) "发送" else "分享", MiuixIcons.Share, enabled) {
+                        runtime.data.state.value.selectedLinks(runtime.currentMode, runtime.interaction.state.value.selected)
+                            .takeIf { it.isNotBlank() }?.let { panel.open(it) }
+                    }
+                    if (transfer) {
+                        EditAction("移动", MiuixIcons.MoveFile, enabled) { chrome.sendBatchAction("move") }
+                    }
+                    EditAction("删除", MiuixIcons.Delete, enabled) { chrome.sendBatchAction("delete") }
                 }
-                add(TeakBatchAction("cancel", "取消"))
-            },
-            onAction = { LibraryPageBus.sendBatchAction(it.key) },
-            modifier = Modifier
-                .navigationBarsPadding()
-                .padding(end = 16.dp, bottom = 14.dp),
-        )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.EditAction(label: String, icon: ImageVector, enabled: Boolean, action: () -> Unit) {
+    val color = teakGlassGlyphColor().let { if (enabled) it else it.copy(alpha = .38f) }
+    Column(Modifier.weight(1f).fillMaxHeight().clickable(enabled = enabled, onClick = action),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, null, Modifier.size(TeakFloatingTabBarDefaults.TabIconSize), tint = color)
+        Text(label, color = color, fontSize = 10.sp, lineHeight = 11.sp, maxLines = 1)
     }
 }
 

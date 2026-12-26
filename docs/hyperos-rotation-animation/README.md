@@ -3,6 +3,7 @@
 > 来源设备：Xiaomi 17（`25113PN0EC` / `pudding`），HyperOS 4.0.8.0.XPCCNXM（OS 4.0），Android 17（SDK 37），build `CP2A.260605.016`，1220×2656 @ 520dpi。  
 > 逆向日期：2026-12-21。  
 > 这份文件夹可以直接整体发给接手开发的 AI。先读完本文件，再按下面的顺序读专题文档。
+> 临时预览工程、预览 APK 与交接压缩包已从仓库移除；本目录只保留研究文档、证据与 `reference/` 参考实现。
 
 ---
 
@@ -33,8 +34,6 @@
 | 附 | [`reference/RotationMath.kt`](reference/RotationMath.kt)、[`reference/SpringInterpolator.kt`](reference/SpringInterpolator.kt)、[`reference/RotationMathTest.kt`](reference/RotationMathTest.kt) | 已通过 168 组黄金数据验证的纯 Kotlin 数学实现与测试，可直接移植 |
 | 附 | [`reference/RotationPreviewView.kt`](reference/RotationPreviewView.kt)、[`reference/MainActivity.kt`](reference/MainActivity.kt)、[`reference/MockContent.kt`](reference/MockContent.kt) | 图层合成、180° 渲染、播放控制与模拟界面的参考实现 |
 | 附 | [`reference/preview-app-notes.md`](reference/preview-app-notes.md) | 预览工程结构、构建命令、已知限制 |
-| 附 | [`preview-app-source/`](preview-app-source/) | 预览 APP 的完整可编译源码（与 `tools/rotanim-preview` 同步的副本） |
-| 附 | [`apk/RotAnimPreview-debug.apk`](apk/RotAnimPreview-debug.apk) | 已安装到 MuMu 验证过的预览 APK |
 | 附 | [`evidence/`](evidence/) | 关键类的反编译源码、资源 dump、单元测试日志、MuMu 截图 |
 
 参考实现优先级：**`03` 的规则 → `reference/RotationMath.kt`（90° 几何）→ `reference/RotationPreviewView.kt`（合成）→ `03` 的 180° 公式**。如文档和源码有出入，以源码 + 黄金测试为准，并回头修文档。
@@ -60,14 +59,11 @@ hyperos-rotation-animation/
 │   ├── SpringInterpolator.kt
 │   ├── RotationPreviewView.kt
 │   └── preview-app-notes.md
-├── preview-app-source/          # 完整 Gradle 工程（不含 build/ 缓存）
-├── apk/RotAnimPreview-debug.apk
 ├── evidence/
 │   ├── decompiled/              # 关键类的 JADX 输出（保留原始瑕疵供核对）
 │   ├── resources/               # 白名单数组原始 dump
-│   ├── tests/                   # JUnit 结果、构建日志
-│   └── screenshots/             # MuMu 运行截图、Python 模拟 contact sheet
-└── tools/                       # 可选：用于复核的脚本说明（见 evidence）
+│   ├── screenshots/             # MuMu 运行截图、Python 模拟 contact sheet
+│   └── tools/                   # 可选：用于复核的脚本
 ```
 
 ---
@@ -147,11 +143,10 @@ hyperos-rotation-animation/
 
 ---
 
-## 7. 预览 APP 当前信息（已交付可运行版本）
+## 7. 预览 APP 历史信息（预览工程与 APK 已从仓库移除）
 
 - 包名：`com.aritxonly.rotanim.preview`
-- 工程源码：本交接包 `preview-app-source/`（规范源在 bdFun 仓库 `tools/rotanim-preview/`）
-- APK：本包 `apk/RotAnimPreview-debug.apk`
+- 工程与 APK：临时预览工程和预览 APK 已从仓库移除；参考实现仍保留在 `reference/`。
 - 已验证环境：MuMu 模拟器（型号 24031PN0DC / Android 15 / 1220×2656 / 375dpi）；安装成功、Activity 正常前台、类型与方向切换正常（实测项见 `06` §1.5）。
 - 主要交互：
   - 类型：`1 topVideo`、`2 centerTopVideo`、`3 centerVideo`、`4 center`、`5 ui`、`180° 翻转`（两行直接可见）。
@@ -159,7 +154,7 @@ hyperos-rotation-animation/
   - 播放/暂停、循环、速度 `1×/0.5×/0.25×`、可拖动时间轴。
   - “数据”开关显示当前 `spring` 值、`exit/enter` 旋转角、位移、缩放、裁剪矩形、alpha。
 
-预览 APP 的具体实现说明与局限见 [`06-verification-and-open-questions.md`](06-verification-and-open-questions.md)，以及 `preview-app-source/README.md`。
+预览 APP 的具体实现说明与局限见 [`06-verification-and-open-questions.md`](06-verification-and-open-questions.md) 与 [`reference/preview-app-notes.md`](reference/preview-app-notes.md)。
 
 ---
 

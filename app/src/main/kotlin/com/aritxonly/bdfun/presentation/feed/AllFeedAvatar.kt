@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.design.themedAccentContent
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,16 +17,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.bdfun.BrandPink
-import com.aritxonly.bdfun.BrandPinkDeep
+import com.aritxonly.bdfun.AppAccent
+import com.aritxonly.bdfun.AppAccentDeep
 import com.aritxonly.teakui.icons.AppGlyph
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 头像排最左边的「全部动态」：粉色渐变圆 + 四宫格图标，尺寸/描边和 UP 头像一致。
+ * 头像排最左边的「全部动态」：主题色渐变圆 + 四宫格图标，尺寸/描边和 UP 头像一致。
  *
  * 选中环由头像行共用的 [FeedAvatarRingOverlay] 统一绘制，这里不再自己画一圈。
  */
@@ -55,14 +55,14 @@ internal fun AllFeedAvatar(
                         Brush.linearGradient(
                             listOf(
                                 colors.primary.copy(alpha = 0.55f),
-                                BrandPink,
-                                BrandPinkDeep,
+                                AppAccent,
+                                AppAccentDeep,
                             ),
                         ),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                AppGlyph(teakIcons.All, Color.White, size = 20.dp)
+                AppGlyph(teakIcons.All, themedAccentContent(), size = 20.dp)
             }
             FeedAvatarHighlight()
         }

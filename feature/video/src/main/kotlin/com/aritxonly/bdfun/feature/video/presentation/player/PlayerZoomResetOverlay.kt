@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.kyant.shapes.Capsule
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import com.aritxonly.bdfun.design.themedAccent
 
 @Composable
 fun BoxScope.PlayerZoomResetOverlay(ui: VideoPlayerUiStateHolder, fullscreen: Boolean) {
@@ -67,7 +68,7 @@ fun BoxScope.PlayerZoomResetOverlay(ui: VideoPlayerUiStateHolder, fullscreen: Bo
         ) {
             Text(
                 text = "取消缩放",
-                color = Color(0xFFFB7299),
+                color = themedAccent(darkSurface = true),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Normal,
             )

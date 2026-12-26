@@ -72,10 +72,19 @@ internal fun rememberVideoShareMorphItems(): (VideoItem) -> List<TeakMorphMenuIt
                         )
                     }
                 },
+                TeakMorphMenuItem("保存封面", enabled = video.cover.isNotBlank()) {
+                    scope.launch { saveVideoCover(context, video.cover) }
+                },
                 TeakMorphMenuItem("分享") {
                     panel.open("${video.title}\nhttps://www.bilibili.com/video/${video.bvid}", video.aid)
                 },
             )
         }
     }
+}
+
+internal suspend fun saveVideoCover(context: android.content.Context, cover: String) {
+    if (cover.isBlank()) return context.showToast("暂无封面")
+    val (saved, _) = ImageSaver.save(context, listOf(cover))
+    context.showToast(if (saved > 0) "封面已保存到相册" else "保存封面失败")
 }

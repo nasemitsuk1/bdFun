@@ -36,17 +36,24 @@ internal fun EmoteText(content: EmoteTextContent, style: EmoteTextStyle, modifie
         PlainEmoteText(text, style, modifier, decorations.overflow, onTextLayout)
         return
     }
-    val inline = remember(map, text, style.fontSize) { mutableMapOf<String, InlineTextContent>() }
-    val runtime = RichTextRenderContext(content, style, decorations,
+    val trailing = androidx.compose.runtime.rememberUpdatedState(decorations.trailingContent)
+    val stableDecorations = if (decorations.trailingContent == null) decorations else
+        decorations.copy(trailingContent = { trailing.value?.invoke() })
+    val runtime = RichTextRenderContext(content, style, stableDecorations,
         RichTextActions({ dependencies.openVideo(context, it) }, { openInAppWebPage(context, it) }, onMentionClick, onSeek) {
             dependencies.openTopic(context, it)
         },
         linkColor, biliTitles, analysis)
-    val annotated = remember(map, text, decorations.endGap, content.prefix, style.prefixColor, style.prefixWeight,
+    val (annotated, inline) = remember(map, text, style, decorations.endGap, content.prefix, style.prefixColor, style.prefixWeight,
         decorations.prefixBadge != null, decorations.prefixColon, decorations.onPrefixClick != null, style.fontSize, decorations.trailingContent != null,
         content.feedTopics, analysis.mentionList, style.mentionColor, style.replyTargetMentionColor, style.vipMentionColor,
         content.vipMentions, onMentionClick != null, analysis.hasUrl, linkColor, biliTitles, onSeek != null) {
-        buildRichText(runtime, inline)
+        val items = mutableMapOf<String, InlineTextContent>()
+        buildRichText(runtime, items) to items
     }
-    AnnotatedEmoteText(annotated, inline, style, modifier, decorations.overflow, onTextLayout)
+    if (decorations.trailingContent != null && style.maxLines == 2) {
+        ReplyPreviewLayout(annotated, inline, style, modifier, onTextLayout)
+    } else {
+        AnnotatedEmoteText(annotated, inline, style, modifier, decorations.overflow, onTextLayout)
+    }
 }

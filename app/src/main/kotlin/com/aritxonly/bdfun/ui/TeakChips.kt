@@ -34,7 +34,7 @@ import com.aritxonly.teakui.material.TeakGlassRecipes
 import com.aritxonly.teakui.material.TeakGlassSurface
 import com.aritxonly.teakui.material.LocalTeakBackdrop
 import com.aritxonly.teakui.material.LocalTeakMaterialSpec
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -55,7 +55,7 @@ fun AnchorBadge() = RoleBadge("主播")
 @Composable
 fun RoleBadge(
     text: String,
-    color: Color = BrandPink,
+    color: Color = AppAccent,
     modifier: Modifier = Modifier,
     backgroundAlpha: Float = 0.14f,
     textColor: Color = color,

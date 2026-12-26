@@ -3,16 +3,12 @@ package com.aritxonly.bdfun
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.ui.findHostActivity
 import com.aritxonly.bdfun.ui.syncSystemBarIcons
 
-internal data class MainShellTheme(
-    val dark: Boolean, val light: top.yukonga.miuix.kmp.theme.Colors,
-    val darkColors: top.yukonga.miuix.kmp.theme.Colors, val materialColors: androidx.compose.material3.ColorScheme,
-)
+internal data class MainShellTheme(val dark: Boolean, val colors: AppThemeColors)
 
 @Composable
 internal fun rememberMainShellTheme(settings: SettingsBindings): MainShellTheme {
@@ -22,9 +18,7 @@ internal fun rememberMainShellTheme(settings: SettingsBindings): MainShellTheme 
         2 -> true
         else -> systemDark
     }
-    val light = remember(settings.colorStyle) { hyperLightColors() }
-    val darkColors = remember(settings.colorStyle) { hyperDarkColors() }
-    val materialColors = appMaterialColors(dark)
+    val colors = rememberAppThemeColors(settings, dark)
 
     val view = LocalView.current
     SideEffect {
@@ -34,5 +28,5 @@ internal fun rememberMainShellTheme(settings: SettingsBindings): MainShellTheme 
         activity.syncSystemBarIcons(dark)
     }
 
-    return MainShellTheme(dark, light, darkColors, materialColors)
+    return MainShellTheme(dark, colors)
 }

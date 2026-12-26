@@ -33,6 +33,15 @@ class IncomingVideoLinkStateHolderTest {
         assertNotNull(holder.begin(first)); assertEquals(first, holder.state.value.lastHandledLink)
         assertNull(holder.begin(first))
     }
+    @Test fun explicitOpenCanRepeatWithoutReplayingClipboard() {
+        val holder = IncomingVideoLinkStateHolder(Fake())
+        val url = "https://b23.tv/ABc123"
+        assertNotNull(holder.begin(url, explicit = true))
+        assertNotNull(holder.begin(url, explicit = true))
+        assertNull(holder.clipboard(url))
+        assertNull(holder.begin("unsupported", explicit = true))
+    }
+
     @Test fun deduplicationUsesRawTextRatherThanNormalizedTarget() {
         val holder = IncomingVideoLinkStateHolder(Fake())
         for (text in listOf(first, "https://www.bilibili.com/video/$first", "prefix $first suffix", first)) {

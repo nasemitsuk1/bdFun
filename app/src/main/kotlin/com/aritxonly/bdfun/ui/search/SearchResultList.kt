@@ -64,9 +64,9 @@ internal fun SearchResultList(
         }
         return
     }
-    TeakScrollContainer(listState, Modifier.fillMaxSize()) {
+    TeakScrollContainer(listState, Modifier.fillMaxSize(), maxWidth = com.aritxonly.bdfun.ui.videoListMaxWidth()) {
     LazyVerticalGrid(
-        columns = if (wide) BoundedVideoGridCells(280.dp, 420.dp) else GridCells.Fixed(if (page == 1) 2 else 1),
+        columns = com.aritxonly.bdfun.ui.videoListGridCells(wide, if (page == 1) 2 else 1),
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(

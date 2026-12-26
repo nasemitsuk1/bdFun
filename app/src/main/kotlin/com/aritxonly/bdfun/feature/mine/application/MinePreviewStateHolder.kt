@@ -126,6 +126,7 @@ internal fun HistoryItem.mineVideo(resume: Boolean): VideoItem = VideoItem(
     duration = duration, pubdate = viewedAt,
     extras = VideoItemExtras(
         isCharge = isCharge,
+        recommendationEpisodeId = epId,
         cid = if (resume) cid else 0L,
         startPositionMs = if (resume && progress > 0) progress.toLong() * 1000 else 0L,
     ),

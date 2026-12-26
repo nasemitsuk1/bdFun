@@ -11,6 +11,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 internal data class FavoriteUiState(
     val folders: List<FavoriteFolder> = emptyList(), val index: Int = 0,
@@ -180,17 +182,20 @@ internal class LibraryStateHolder(
         val revision = mutable.value.history.revision + 1
         mutable.update { it.copy(history = it.history.copy(revision = revision, loadingMore = false)) }
         loading(1, true); error(1, null)
+        var pending = emptyList<HistoryItem>()
         try {
             when (val result = request { repository.history(0, 0, "") }) {
                 is Outcome.Success -> {
                     val page = result.value
-                    val entries = enrich(page.items)
+                    val entries = page.items
+                    pending = entries
                     updateHistory(revision) { it.copy(entries = entries, max = page.max, viewAt = page.viewAt,
                         business = page.business, hasMore = entries.isNotEmpty() || page.hasMore) }
                 }
                 is Outcome.Failure -> error(1, result.error.messageOr("历史记录加载失败"))
             }
         } finally { if (mutable.value.history.revision == revision) loading(1, false) }
+        fillHistoryMetrics(revision, pending)
     }
 
     suspend fun loadMoreHistory(includeStats: Boolean = true) {
@@ -198,15 +203,18 @@ internal class LibraryStateHolder(
         if (!isActive || !initial.hasMore || initial.loadingMore || mutable.value.loading[1] == true || mutable.value.busy) return
         error(1, null)
         updateHistory(initial.revision) { it.copy(loadingMore = true) }
+        var pending = emptyList<HistoryItem>()
         try {
             when (val result = request { repository.history(initial.max, initial.viewAt, initial.business) }) {
                 is Outcome.Success -> {
                     val page = result.value
-                    // 全选只需要历史条目和删除标识，避免为每条记录额外请求一次详情。
-                    val enriched = if (includeStats) enrich(page.items) else page.items
+                    if (includeStats) {
+                        val seen = initial.entries.mapTo(HashSet()) { it.bvid }
+                        pending = page.items.filter { seen.add(it.bvid) }
+                    }
                     updateHistory(initial.revision) {
                         val existing = it.entries.mapTo(HashSet()) { entry -> entry.bvid }
-                        val added = enriched.filter { entry -> existing.add(entry.bvid) }
+                        val added = page.items.filter { entry -> existing.add(entry.bvid) }
                         it.copy(entries = it.entries + added, max = page.max, viewAt = page.viewAt,
                             business = page.business, hasMore = added.isNotEmpty() ||
                                 (page.hasMore && (page.max != initial.max || page.viewAt != initial.viewAt ||
@@ -217,6 +225,7 @@ internal class LibraryStateHolder(
                     error(1, result.error.messageOr("历史记录加载失败"))
             }
         } finally { updateHistory(initial.revision) { it.copy(loadingMore = false) } }
+        fillHistoryMetrics(initial.revision, pending)
     }
 
     suspend fun loadWatchLater() {
@@ -230,11 +239,25 @@ internal class LibraryStateHolder(
         } finally { loading(2, false) }
     }
 
-    private suspend fun enrich(items: List<HistoryItem>): List<HistoryItem> = if (items.isEmpty()) items else
-        when (val result = request { repository.enrich(items) }) {
-            is Outcome.Success -> result.value
-            is Outcome.Failure -> items
+    // 游标返回即可展示、继续翻页。仓库在一页内并行补统计，页间限流，避免叠加并发。
+    private val metricsLock = Mutex()
+
+    private suspend fun fillHistoryMetrics(revision: Int, items: List<HistoryItem>) {
+        if (items.isEmpty()) return
+        metricsLock.withLock {
+            if (mutable.value.history.revision != revision) return
+            val result = request { repository.enrich(items) }
+            if (result !is Outcome.Success) return
+            val metrics = result.value.associate { it.bvid to it.metrics }
+            // 只合并仍在当前列表中的统计，不能把已经删除的记录或旧游标写回来。
+            updateHistory(revision) { history ->
+                history.copy(entries = history.entries.map { entry ->
+                    val updated = metrics[entry.bvid]
+                    if (updated == null || updated == entry.metrics) entry else entry.copy(metrics = updated)
+                })
+            }
         }
+    }
 
     private fun updateFavorite(revision: Int, transform: (FavoriteUiState) -> FavoriteUiState) = mutable.update {
         if (isActive && it.favorites.revision == revision) it.copy(
