@@ -393,7 +393,7 @@ internal class AppContainer(
             if (tag == "MENU") LogCollector.flushSync()
         } else null
         context?.applicationContext?.let { app ->
-            presentationScope.observeLauncherIcon(app, settings)
+            // custom：锁定自定义启动图标，不随配色风格或原版图标开关切换桌面入口。
             if (BuildConfig.DEBUG) FreezeWatchdog.start(app)
         }
     }

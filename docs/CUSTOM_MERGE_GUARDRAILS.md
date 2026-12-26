@@ -25,8 +25,8 @@
 | 文件路径 | 合并策略 | 需重点保留的 `custom` 定制 |
 | :--- | :--- | :--- |
 | `app/src/main/assets/settings-index.json` | **采用上游为主** | 合并上游新增设置项，保留 `custom_font` 与 `custom_push`，其余显隐由 `AppAssembly.kt` 控制 |
-| `app/src/main/kotlin/com/aritxonly/bdfun/di/AppContainer.kt` | **合并** | 保留 `refreshRemoteSettings() = Unit` 禁用云控 |
-| `app/src/main/kotlin/com/aritxonly/bdfun/di/AppAssembly.kt` | **合并** | 保留 `localExposure` 本地隐藏未用设置项 |
+| `app/src/main/kotlin/com/aritxonly/bdfun/di/AppContainer.kt` | **合并** | 保留 `refreshRemoteSettings() = Unit` 禁用云控；不调用 `observeLauncherIcon`，锁定自定义启动图标 |
+| `app/src/main/kotlin/com/aritxonly/bdfun/di/AppAssembly.kt` | **合并** | 保留 `localExposure` 本地隐藏未用设置项（含 `legacy_launcher_icon`） |
 | `app/src/main/kotlin/com/aritxonly/bdfun/UpdateStartupCheck.kt` | **保留 `custom`** | `checkUpdateOnStartup` 开头直接 `return`，禁用冷启动更新弹窗 |
 | `app/src/main/kotlin/com/aritxonly/bdfun/TeakOneTake.kt` | **采用上游** | 确认 `openWith` 在 `nativeReturnIntent != null` 时保留父 `VideoActivity` |
 | `app/src/main/kotlin/com/aritxonly/bdfun/presentation/shell/AppThemeColors.kt` | **合并** | `BdFunTheme` 内保留 `ApplyCustomFont(settings.customFontPath, content)` 统一挂载自定义字体 |

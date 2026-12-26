@@ -25,6 +25,7 @@ internal fun createAppContainer(context: Context): AppContainer {
                 "disc_breath_enabled" to hide,
                 "disc_breath_cover_color" to hide,
                 // 关于页：仅保留顶部 Logo、开发者、版本信息
+                "legacy_launcher_icon" to hide,
                 "contributor_xubu" to hide,
                 "contributor_maochenyu" to hide,
                 "discussion" to hide,
