@@ -3,9 +3,9 @@ index 5c5bdf3..ec49bd5 100644
 --- a/adapter/src/main/kotlin/com/aritxonly/teakui/AdaptiveDock.kt
 +++ b/adapter/src/main/kotlin/com/aritxonly/teakui/AdaptiveDock.kt
 @@ -11,6 +11,9 @@ import com.aritxonly.teakui.adapter.LocalThemeAdapter
-
+ 
  val LocalAdaptiveDockHeight = staticCompositionLocalOf { 52.dp }
-
+ 
 +/** 宿主可隐藏底栏文字，但保留 tab 的无障碍标签。 */
 +val LocalAdaptiveDockLabelsVisible = staticCompositionLocalOf { true }
 +
@@ -18,11 +18,11 @@ index d61806d..8302311 100644
 +++ b/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBarDefaults.kt
 @@ -14,7 +14,7 @@ import com.kyant.shapes.Capsule
  val LocalTeakDockScrollFraction = compositionLocalOf { 0f }
-
+ 
  /** 宿主可隐藏底栏文字，但保留 tab 的无障碍标签。 */
 -val LocalTeakDockLabelsVisible = staticCompositionLocalOf { true }
 +val LocalTeakDockLabelsVisible = com.aritxonly.teakui.LocalAdaptiveDockLabelsVisible
-
+ 
  /** 页面主导航可单独调整槽位高度；默认不改变现有公共组件尺寸。 */
  val LocalTeakDockHeightAdjustment = staticCompositionLocalOf { 0.dp }
 diff --git a/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorAdapter.kt b/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorAdapter.kt

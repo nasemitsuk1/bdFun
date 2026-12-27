@@ -58,17 +58,9 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
     val maximumGroupWidth = maximumDockWidth + (if (hasSearch) slotHeight + detachedSpacing else 0.dp)
     val selectedColor = if (hasSearch) Color(0xFFFB7299) else visual.barSelectedColor
     val horizontalPadding = if (wideFold) 12.dp else 16.dp
-    val density = LocalDensity.current
     val onEdgePaddingChange = LocalBottomButtonEdgePaddingCallback.current
-    var boxWidthPx by remember { mutableIntStateOf(0) }
-    var rowWidthPx by remember { mutableIntStateOf(0) }
-    LaunchedEffect(hasSearch, horizontalPadding, boxWidthPx, rowWidthPx) {
-        if (!hasSearch) {
-            onEdgePaddingChange(null)
-        } else if (boxWidthPx > 0 && rowWidthPx > 0) {
-            val sideGap = with(density) { ((boxWidthPx - rowWidthPx).coerceAtLeast(0) / 2f).toDp() }
-            onEdgePaddingChange(horizontalPadding + sideGap)
-        }
+    LaunchedEffect(hasSearch) {
+        if (!hasSearch) onEdgePaddingChange(null)
     }
     Column(
         modifier = Modifier
@@ -96,35 +88,26 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
             com.aritxonly.teakui.LocalAdaptiveDockHeight provides slotHeight,
         ) {
             if (hasSearch) {
-                androidx.compose.foundation.layout.Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onSizeChanged { boxWidthPx = it.width },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .wrapContentWidth()
-                            .widthIn(max = maximumGroupWidth)
-                            .onSizeChanged { rowWidthPx = it.width },
-                        horizontalArrangement = Arrangement.spacedBy(detachedSpacing),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        MainBottomWatchLaterButton(onClick = onOpenWatchLater)
-                        androidx.compose.runtime.CompositionLocalProvider(
-                            LocalTeakDockLabelsVisible provides false,
-                        ) {
-                            com.aritxonly.teakui.AdaptiveDock(
-                                items = tabItems, selectedKey = selectedKey,
-                                onSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarItem) },
-                                onDragSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarDrag) },
-                                modifier = Modifier.weight(1f, fill = false).widthIn(max = maximumDockWidth).homePortraitHold(tabItems.size, slotHeight + detachedSpacing, !visual.tabBarCovered),
-                                selectedColor = selectedColor,
-                                action = { MainDockStack(settings, visual, onBottomSearch, onOpenVideo) },
-                            )
-                        }
-                    }
-                }
+                val metrics = MainDockMetrics(
+                    slotHeight = slotHeight,
+                    detachedSpacing = detachedSpacing,
+                    maximumDockWidth = maximumDockWidth,
+                    maximumGroupWidth = maximumGroupWidth,
+                    selectedColor = selectedColor,
+                )
+                MainSearchDock(
+                    settings = settings,
+                    tabItems = tabItems,
+                    selectedKey = selectedKey,
+                    onBarItem = onBarItem,
+                    onBarDrag = onBarDrag,
+                    visual = visual,
+                    horizontalPadding = horizontalPadding,
+                    metrics = metrics,
+                    onBottomSearch = onBottomSearch,
+                    onOpenWatchLater = onOpenWatchLater,
+                    onOpenVideo = onOpenVideo,
+                )
             } else {
                 com.aritxonly.teakui.AdaptiveDock(
                     items = tabItems, selectedKey = selectedKey,
@@ -133,6 +116,70 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
                     modifier = Modifier.wrapContentWidth().widthIn(max = maximumDockWidth).fillMaxWidth()
                         .padding(horizontal = TeakFloatingTabBarDefaults.DockHorizontalPadding).homePortraitHold(tabItems.size, 0.dp, !visual.tabBarCovered),
                     selectedColor = visual.barSelectedColor,
+                )
+            }
+        }
+    }
+}
+
+private data class MainDockMetrics(
+    val slotHeight: Dp,
+    val detachedSpacing: Dp,
+    val maximumDockWidth: Dp,
+    val maximumGroupWidth: Dp,
+    val selectedColor: Color,
+)
+
+@Composable
+private fun MainSearchDock(
+    settings: SettingsBindings,
+    tabItems: List<AdaptiveDockItem>,
+    selectedKey: String,
+    onBarItem: (AdaptiveDockItem) -> Unit,
+    onBarDrag: (AdaptiveDockItem) -> Unit,
+    visual: MainBottomNavigationVisual,
+    horizontalPadding: Dp,
+    metrics: MainDockMetrics,
+    onBottomSearch: () -> Unit,
+    onOpenWatchLater: () -> Unit,
+    onOpenVideo: (com.aritxonly.bdfun.core.model.video.VideoItem) -> Unit,
+) {
+    val density = LocalDensity.current
+    val onEdgePaddingChange = LocalBottomButtonEdgePaddingCallback.current
+    var boxWidthPx by remember { mutableIntStateOf(0) }
+    var rowWidthPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(horizontalPadding, boxWidthPx, rowWidthPx) {
+        if (boxWidthPx > 0 && rowWidthPx > 0) {
+            val sideGap = with(density) { ((boxWidthPx - rowWidthPx).coerceAtLeast(0) / 2f).toDp() }
+            onEdgePaddingChange(horizontalPadding + sideGap)
+        }
+    }
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onSizeChanged { boxWidthPx = it.width },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .wrapContentWidth()
+                .widthIn(max = metrics.maximumGroupWidth)
+                .onSizeChanged { rowWidthPx = it.width },
+            horizontalArrangement = Arrangement.spacedBy(metrics.detachedSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MainBottomWatchLaterButton(onClick = onOpenWatchLater)
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalTeakDockLabelsVisible provides false,
+            ) {
+                com.aritxonly.teakui.AdaptiveDock(
+                    items = tabItems, selectedKey = selectedKey,
+                    onSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarItem) },
+                    onDragSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarDrag) },
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = metrics.maximumDockWidth)
+                        .homePortraitHold(tabItems.size, metrics.slotHeight + metrics.detachedSpacing, !visual.tabBarCovered),
+                    selectedColor = metrics.selectedColor,
+                    action = { MainDockStack(settings, visual, onBottomSearch, onOpenVideo) },
                 )
             }
         }

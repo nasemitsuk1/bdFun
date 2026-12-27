@@ -104,21 +104,7 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
                 bottom = TeakChromeDefaults.ContentBottomPadding,
             )
             if (page == 0) {
-                val summary = entries.takeIf { it.isNotEmpty() }?.let {
-                    "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { e -> e.totalBytes })}"
-                }
-                Box(Modifier.fillMaxSize()) {
-                    LazyColumn(
-                        state = cacheList,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = listPadding,
-                    ) {
-                        if (summary != null) item(key = "cache-summary") { CacheSummaryLine(summary) }
-                        cachedVideoItems(entries, queue, batch, particle, scope, context, onOpen)
-                    }
-                    if (entries.isEmpty()) CacheEmptyState()
-                    TeakParticleBurstLayer(particle)
-                }
+                CachedVideoPage(entries, cacheList, listPadding, queue, batch, particle, scope, onOpen)
             } else {
                 val visible = local.visible
                 val summary = visible.takeIf { it.isNotEmpty() }?.let {
@@ -134,6 +120,35 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CachedVideoPage(
+    entries: List<com.aritxonly.bdfun.core.model.cache.CachedVideo>,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    listPadding: PaddingValues,
+    queue: DownloadQueueStateHolder,
+    batch: CacheBatchState,
+    particle: com.aritxonly.teakui.motion.TeakParticleBurstState,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onOpen: (VideoItem) -> Unit,
+) {
+    val context = LocalContext.current
+    val summary = entries.takeIf { it.isNotEmpty() }?.let {
+        "共 ${it.size} 个 · ${formatCacheSize(it.sumOf { e -> e.totalBytes })}"
+    }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = listPadding,
+        ) {
+            if (summary != null) item(key = "cache-summary") { CacheSummaryLine(summary) }
+            cachedVideoItems(entries, queue, batch, particle, scope, context, onOpen)
+        }
+        if (entries.isEmpty()) CacheEmptyState()
+        TeakParticleBurstLayer(particle)
     }
 }
 

@@ -81,24 +81,12 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
             }
 
             Box(Modifier.fillMaxSize().then(underlay)) {
-                val hasBottomSearch = !wideNavigation &&
-                    !TeakUiStyle.current.layout.edgeNavigation &&
-                    TeakUiStyle.current.layout.hasBottomSearch
-                val scrollTopHorizontalPadding = if (hasBottomSearch) {
-                    val edge = bottomButtonEdgePadding.value ?: 16.dp
-                    (edge + (bottomDockHeight - 40.dp) / 2).coerceAtLeast(12.dp)
-                } else {
-                    12.dp
-                }
-                ScrollTopButton(
-                    settings,
-                    bottomObstruction = if (ui.showSearch || shell.bottom.showBottomSearch) 0.dp else
-                    bottomDockHeight + when {
-                        wideNavigation -> MainWideNavigationEdgePadding
-                        settings.bottomBarRaise -> floatingBottomSpacing + TeakChromeDefaults.RaisedBottomBarExtra
-                        else -> floatingBottomSpacing
-                    },
-                    horizontalPadding = scrollTopHorizontalPadding,
+                MainScrollTopOverlay(
+                    settings = settings,
+                    shell = shell,
+                    bottomDockHeight = bottomDockHeight,
+                    floatingBottomSpacing = floatingBottomSpacing,
+                    bottomButtonEdgePadding = bottomButtonEdgePadding.value,
                 )
 
                 MainSearchLayer(settings, shell)
@@ -126,6 +114,36 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
             menuContext.showToast(it)
         }
     }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.MainScrollTopOverlay(
+    settings: SettingsBindings,
+    shell: MainShellState,
+    bottomDockHeight: Dp,
+    floatingBottomSpacing: Dp,
+    bottomButtonEdgePadding: Dp?,
+) {
+    val wideNavigation = shell.backdrops.wideNavigation
+    val hasBottomSearch = !wideNavigation &&
+        !TeakUiStyle.current.layout.edgeNavigation &&
+        TeakUiStyle.current.layout.hasBottomSearch
+    val scrollTopHorizontalPadding = if (hasBottomSearch) {
+        val edge = bottomButtonEdgePadding ?: 16.dp
+        (edge + (bottomDockHeight - 40.dp) / 2).coerceAtLeast(12.dp)
+    } else {
+        12.dp
+    }
+    ScrollTopButton(
+        settings,
+        bottomObstruction = if (shell.ui.showSearch || shell.bottom.showBottomSearch) 0.dp else
+            bottomDockHeight + when {
+                wideNavigation -> MainWideNavigationEdgePadding
+                settings.bottomBarRaise -> floatingBottomSpacing + TeakChromeDefaults.RaisedBottomBarExtra
+                else -> floatingBottomSpacing
+            },
+        horizontalPadding = scrollTopHorizontalPadding,
+    )
 }
 
 @Composable

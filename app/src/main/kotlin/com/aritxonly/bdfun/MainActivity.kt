@@ -54,27 +54,7 @@ class MainActivity : BdFunActivity() {
         AppGraph.ensure(applicationContext)
         incomingLinks = AppGraph.incomingVideoLinks()
         settings = AppGraph.settings
-        // App 内深浅色不一定跟随系统：首帧窗口背景按用户设置先铺好，避免深色模式闪白。
-        runCatching {
-            val dark = when (settings.darkMode) {
-                1 -> false
-                2 -> true
-                else -> resources.configuration.uiMode and
-                        android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
-                        android.content.res.Configuration.UI_MODE_NIGHT_YES
-            }
-            window.setBackgroundDrawable(
-                android.graphics.drawable.ColorDrawable(
-                    if (dark) android.graphics.Color.BLACK else 0xFFF3F3F3.toInt(),
-                ),
-            )
-        }
-        // 信息流固定请求 120Hz（「信息流帧率」设置项已移除）；静止降帧由「智能刷新率」
-        // 在 Android 15+ 上单独处理，60Hz 设备由系统自行降级。
-        window.attributes = window.attributes.apply {
-            preferredRefreshRate =
-                com.aritxonly.bdfun.core.domain.DEFAULT_FEED_REFRESH_RATE.toFloat()
-        }
+        configureWindowChrome()
         // 自动 CDN 测速只在用户打开 CDN 选择框时进行（与 PiliPlus 一致），
         // 冷启动不再静默下载十几个节点的测速样本。
         if (savedInstanceState == null) checkUpdateOnStartup { startupUpdate.value = it }
@@ -119,6 +99,30 @@ class MainActivity : BdFunActivity() {
             }
         }
         installScrollToTopDispatcher()
+    }
+
+    private fun configureWindowChrome() {
+        // App 内深浅色不一定跟随系统：首帧窗口背景按用户设置先铺好，避免深色模式闪白。
+        runCatching {
+            val dark = when (settings.darkMode) {
+                1 -> false
+                2 -> true
+                else -> resources.configuration.uiMode and
+                        android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+                        android.content.res.Configuration.UI_MODE_NIGHT_YES
+            }
+            window.setBackgroundDrawable(
+                android.graphics.drawable.ColorDrawable(
+                    if (dark) android.graphics.Color.BLACK else 0xFFF3F3F3.toInt(),
+                ),
+            )
+        }
+        // 信息流固定请求 120Hz（「信息流帧率」设置项已移除）；静止降帧由「智能刷新率」
+        // 在 Android 15+ 上单独处理，60Hz 设备由系统自行降级。
+        window.attributes = window.attributes.apply {
+            preferredRefreshRate =
+                com.aritxonly.bdfun.core.domain.DEFAULT_FEED_REFRESH_RATE.toFloat()
+        }
     }
 
     /**

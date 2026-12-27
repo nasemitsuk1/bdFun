@@ -153,26 +153,7 @@ internal class AppearanceSettingsStateHolder(
     )
 
     init {
-        // 新增直播/番剧/评论区三个页面：老用户已存过页面集合，不会自动包含它们，迁移一次补上。
-        if (!prefs.getBoolean("scroll_top_pages_v3", false)) {
-            val stored = prefs.getStringSet("scroll_top_pages", null)
-            val merged = (stored ?: allScrollTopPages) + setOf("live", "pgc", "comment")
-            scrollTopPagesState.value = merged
-            prefs.edit()
-                .putStringSet("scroll_top_pages", merged)
-                .putBoolean("scroll_top_pages_v3", true)
-                .apply()
-        }
-        // 视频详情简介页：同样只给已经存过集合的老用户补一次。
-        if (!prefs.getBoolean("scroll_top_pages_v4", false)) {
-            val stored = prefs.getStringSet("scroll_top_pages", null)
-            if (stored != null) {
-                val merged = stored + "video_detail"
-                scrollTopPagesState.value = merged
-                prefs.edit().putStringSet("scroll_top_pages", merged).apply()
-            }
-            prefs.edit().putBoolean("scroll_top_pages_v4", true).apply()
-        }
+        prefs.migrateScrollTopPages { scrollTopPagesState.value = it }
     }
 
     private val blurState = stateCell("blurState", prefs.getBoolean("blur", true))

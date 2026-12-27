@@ -75,7 +75,6 @@ internal fun VideoAuthorRow(
     onFollow: () -> Unit,
     compact: Boolean = false,
 ) {
-    val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
     Row(verticalAlignment = Alignment.CenterVertically) {
         // 整块「头像 + 昵称 + 粉丝信息」都是进入 UP 主空间的热区，不再只有头像能点。
         Row(
@@ -128,31 +127,42 @@ internal fun VideoAuthorRow(
             }
         }
         Spacer(Modifier.width(10.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier
-                .clip(Capsule())
-                .background(if (identity.followed) palette.surface else palette.accent)
-                .clickable(interactionSource = null, indication = null) {
-                    tapFeedback()
-                    onFollow()
-                }
-                .padding(horizontal = 11.dp, vertical = 5.dp),
-        ) {
-            if (!identity.followed) AppGlyph(teakIcons.Add, Color.White, size = 11.dp)
-            Text(
-                text = when { !identity.followed -> "关注"; identity.mutual -> "已互关"; else -> "已关注" },
-                color = if (identity.followed) palette.secondary else Color.White,
-                style = LocalTextStyle.current.merge(
-                    TextStyle(
-                        fontSize = 12.sp,
-                        lineHeight = 14.sp,
-                        fontWeight = FontWeight.Normal,
-                        platformStyle = PlatformTextStyle(includeFontPadding = false),
-                    ),
+        VideoAuthorFollowButton(identity.followed, identity.mutual, palette, onFollow)
+    }
+}
+
+@Composable
+private fun VideoAuthorFollowButton(
+    followed: Boolean,
+    mutual: Boolean,
+    palette: VideoAuthorPalette,
+    onFollow: () -> Unit,
+) {
+    val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier
+            .clip(Capsule())
+            .background(if (followed) palette.surface else palette.accent)
+            .clickable(interactionSource = null, indication = null) {
+                tapFeedback()
+                onFollow()
+            }
+            .padding(horizontal = 11.dp, vertical = 5.dp),
+    ) {
+        if (!followed) AppGlyph(teakIcons.Add, Color.White, size = 11.dp)
+        Text(
+            text = when { !followed -> "关注"; mutual -> "已互关"; else -> "已关注" },
+            color = if (followed) palette.secondary else Color.White,
+            style = LocalTextStyle.current.merge(
+                TextStyle(
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.Normal,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false),
                 ),
-            )
-        }
+            ),
+        )
     }
 }

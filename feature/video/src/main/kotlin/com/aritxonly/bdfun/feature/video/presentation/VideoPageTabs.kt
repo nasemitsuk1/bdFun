@@ -99,31 +99,10 @@ fun androidx.compose.foundation.layout.BoxScope.VideoPageTabs(
                     )
                 }
                 if (commentBadge != null) {
-                    val colors = MiuixTheme.colorScheme
-                    val badgeColor by animateColorAsState(
-                        targetValue = if (pager.currentPage == 1) colors.primary else colors.onBackgroundVariant,
-                        label = "comment_badge_color",
-                    )
-                    Text(
-                        text = commentBadge,
-                        color = badgeColor,
-                        maxLines = 1,
-                        softWrap = false,
-                        style = LocalTextStyle.current.merge(
-                            TextStyle(
-                                fontSize = 9.sp,
-                                lineHeight = 10.sp,
-                                fontWeight = FontWeight.Medium,
-                                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                            ),
-                        ),
-                        // 锚定在「评论」两字的右上肩，无论数字是 2 位还是 1.2w 都紧贴不飘远。
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(
-                                start = tabItemWidth + tabItemWidth / 2 + 18.dp,
-                                top = 6.dp,
-                            ),
+                    VideoCommentCountBadge(
+                        commentBadge = commentBadge,
+                        selected = pager.currentPage == 1,
+                        tabItemWidth = tabItemWidth,
                     )
                 }
             }
@@ -133,6 +112,40 @@ fun androidx.compose.foundation.layout.BoxScope.VideoPageTabs(
         }
     }
     Box(tabsModifier) { tabsRow() }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.VideoCommentCountBadge(
+    commentBadge: String,
+    selected: Boolean,
+    tabItemWidth: androidx.compose.ui.unit.Dp,
+) {
+    val colors = MiuixTheme.colorScheme
+    val badgeColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.onBackgroundVariant,
+        label = "comment_badge_color",
+    )
+    Text(
+        text = commentBadge,
+        color = badgeColor,
+        maxLines = 1,
+        softWrap = false,
+        style = LocalTextStyle.current.merge(
+            TextStyle(
+                fontSize = 9.sp,
+                lineHeight = 10.sp,
+                fontWeight = FontWeight.Medium,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+            ),
+        ),
+        // 锚定在「评论」两字的右上肩，无论数字是 2 位还是 1.2w 都紧贴不飘远。
+        modifier = Modifier
+            .align(Alignment.TopStart)
+            .padding(
+                start = tabItemWidth + tabItemWidth / 2 + 18.dp,
+                top = 6.dp,
+            ),
+    )
 }
 
 @Composable

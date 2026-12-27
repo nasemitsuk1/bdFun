@@ -56,11 +56,44 @@ def sync_sdk_location():
                 break
 
 
+def _patch_target_files(patches):
+    paths = []
+    seen = set()
+    for patch in patches:
+        for line in patch.read_text(encoding='utf-8').splitlines():
+            for prefix in ('--- a/', '+++ b/'):
+                if line.startswith(prefix):
+                    rel = line[len(prefix):].strip()
+                    if rel and rel != '/dev/null' and rel not in seen:
+                        seen.add(rel)
+                        paths.append(rel)
+    return paths
+
+
+def _is_applied_with_later_patches(patch, later_patches):
+    """在临时副本中先逆向撤销已生效的后续补丁，再检查当前补丁是否已位于其下生效。"""
+    rel_paths = _patch_target_files([patch, *later_patches])
+    with tempfile.TemporaryDirectory() as directory:
+        sandbox = Path(directory)
+        subprocess.run(['git', 'init', '--quiet', str(sandbox)], check=True)
+        for rel in rel_paths:
+            src = TARGET / rel
+            if src.is_file():
+                dst = sandbox / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src, dst)
+        reverse_cmd = ['git', '-C', str(sandbox), 'apply', '--ignore-space-change', '--reverse']
+        for later in reversed(later_patches):
+            subprocess.run(reverse_cmd + [str(later)], capture_output=True, text=True)
+        return subprocess.run(reverse_cmd + ['--check', str(patch)], capture_output=True, text=True).returncode == 0
+
+
 def apply_local_patch():
     if not PATCH_DIR.is_dir():
         return
-    command = ['git', '-C', str(TARGET), 'apply']
-    for patch in sorted(PATCH_DIR.glob('*.patch')):
+    patches = sorted(PATCH_DIR.glob('*.patch'))
+    command = ['git', '-C', str(TARGET), 'apply', '--ignore-space-change']
+    for idx, patch in enumerate(patches):
         check = subprocess.run(command + ['--check', str(patch)], capture_output=True, text=True)
         if check.returncode == 0:
             subprocess.run(command + [str(patch)], check=True)
@@ -68,8 +101,9 @@ def apply_local_patch():
         already_applied = subprocess.run(
             command + ['--reverse', '--check', str(patch)], capture_output=True, text=True,
         )
-        if already_applied.returncode != 0:
-            raise SystemExit(f'无法应用本地 AdaptiveTeakUI 补丁 {patch.name}：{check.stderr.strip()}')
+        if already_applied.returncode == 0 or _is_applied_with_later_patches(patch, patches[idx + 1:]):
+            continue
+        raise SystemExit(f'无法应用本地 AdaptiveTeakUI 补丁 {patch.name}：{check.stderr.strip()}')
 
 
 def main():
