@@ -15,6 +15,8 @@ import androidx.compose.ui.platform.LocalView
 import com.aritxonly.bdfun.TeakOneTake
 import com.aritxonly.bdfun.data.VideoItem
 import kotlin.math.roundToInt
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -84,18 +86,27 @@ class OneTakeAnchor internal constructor() {
     }
 }
 
+/** Weak keys avoid retaining cards after their composition is disposed. All access is on the UI thread. */
+internal object OneTakeAnchors {
+    private val anchors = WeakHashMap<OneTakeAnchor, Unit>()
+    fun add(anchor: OneTakeAnchor) { anchors[anchor] = Unit }
+    fun remove(anchor: OneTakeAnchor) { anchors.remove(anchor) }
+    fun find(rect: Rect, windowToken: android.os.IBinder?): WeakReference<OneTakeAnchor>? = anchors.keys
+        .firstOrNull { windowToken != null && it.hostView?.windowToken == windowToken && it.screenRect() == rect }?.let { WeakReference(it) }
+}
+
 @Composable
 fun rememberOneTakeAnchor(): OneTakeAnchor {
     val view = LocalView.current
     val pageBackground = MiuixTheme.colorScheme.background.toArgb()
     val anchor = remember { OneTakeAnchor() }
     DisposableEffect(anchor) {
-        onDispose { anchor.coordinates = null; anchor.hostView = null }
+        onDispose { OneTakeAnchors.remove(anchor); anchor.coordinates = null; anchor.hostView = null }
     }
     anchor.backgroundColor = pageBackground
     anchor.hostView = view
     anchor.modifier = remember(anchor, view) {
-        Modifier.onPlaced { coords -> anchor.coordinates = coords }
+        Modifier.onPlaced { coords -> anchor.coordinates = coords; OneTakeAnchors.add(anchor) }
     }
     return anchor
 }

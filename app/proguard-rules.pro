@@ -10,3 +10,6 @@
 -dontwarn androidx.media3.**
 # FCM 自建推送组件与服务保留规则（防止 R8 fullMode 误裁剪）
 -keep class com.aritxonly.bdfun.push.** { *; }
+
+# ColorOS supplies this compile-only SDK on supported devices.
+-dontwarn com.oplus.animation.**

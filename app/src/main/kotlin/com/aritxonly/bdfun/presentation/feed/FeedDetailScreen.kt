@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.bdfun.ui.OneTakeBackHandler
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.feed.application.FeedDetailUiState
@@ -17,7 +17,7 @@ internal fun FeedDetailScreen(
     commentRoot: Long = 0L, commentTarget: Long = 0L, commentScrollRequest: Int = 0,
 ) {
     val detail = snapshot.detail
-    OneTakeBackHandler(onBack = onBack)
+    BackHandler(onBack = onBack)
     CommentScreen(
             request = CommentScreenRequest(
                 aid = detail.id.toLongOrNull() ?: 0L,

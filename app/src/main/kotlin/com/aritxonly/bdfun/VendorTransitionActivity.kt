@@ -6,23 +6,12 @@ import android.os.Bundle
 import androidx.compose.ui.graphics.toArgb
 import com.aritxonly.bdfun.core.domain.AppearanceSettings
 
-/** 维护卡片转场和返回手势。 */
-abstract class OneTakeActivity : BdFunActivity(), com.aritxonly.bdfun.ui.OneTakeBackTarget {
-    override fun previewBack(progress: Float) {
-        if (AppGraph.settings.animationsEnabled && AppGraph.settings.predictiveBackEnabled) {
-            transition203?.preview(progress)
-        }
-    }
-
-    override fun stopPreview() { transition203?.restorePreview() }
-
-
-    private var transition203: XiaomiTransition? = null
+/** 为厂商 Activity 转场维护窗口背景和退出状态。 */
+abstract class VendorTransitionActivity : BdFunActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppGraph.ensure(applicationContext)
-        if (savedInstanceState == null) transition203 = XiaomiTransition.consume(this)
         syncOneTakeWindowBackground()
     }
 
@@ -54,7 +43,7 @@ abstract class OneTakeActivity : BdFunActivity(), com.aritxonly.bdfun.ui.OneTake
     }
 
     internal fun syncOneTakeWindowBackground() {
-        // 转场边缘会露出窗口底色。
+        // 厂商合成器可能在 Compose 页面之外露出窗口底色。
         val color = oneTakeWindowBackgroundColor()
         if ((window.decorView.background as? ColorDrawable)?.color != color) {
             window.setBackgroundDrawable(ColorDrawable(color))
@@ -63,19 +52,18 @@ abstract class OneTakeActivity : BdFunActivity(), com.aritxonly.bdfun.ui.OneTake
 
     override fun finish() {
         syncOneTakeWindowBackground()
-        if (transition203?.close { finishNow() } != true) super.finish()
+        OplusOneTake.prepareFinish(this)
+        super.finish()
     }
 
     override fun onDestroy() {
-        transition203?.dispose()
-        transition203 = null
+        OplusOneTake.targetDestroyed(this)
         super.onDestroy()
     }
 
-    internal fun finishWithoutOneTake() { finishNow() }
+    internal fun finishWithoutVendorTransition() { finishNow() }
 
     private fun finishNow() {
         super.finish()
-        if (transition203 != null) overridePendingTransition(0, 0)
     }
 }

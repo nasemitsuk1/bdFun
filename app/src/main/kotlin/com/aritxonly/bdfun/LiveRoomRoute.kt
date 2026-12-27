@@ -1,7 +1,7 @@
 package com.aritxonly.bdfun
 
 import androidx.activity.ComponentActivity
-import com.aritxonly.bdfun.ui.OneTakeBackHandler
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -107,7 +107,7 @@ private fun LiveRoomWindowEffects(activity: ComponentActivity, playing: Boolean,
         onDispose { activity.window.clearFlags(flag) }
     }
     val landscape = !portrait && androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    OneTakeBackHandler(preview = !landscape) {
+    BackHandler {
         if (landscape) {
             activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         } else activity.finish()

@@ -1,13 +1,8 @@
 package com.aritxonly.bdfun
 
 import androidx.compose.animation.core.spring
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
 import kotlin.math.*
 
 // XiaomiOneTake / ScaleUpDownView.applyFrame 与 Spring.value，单位为秒。
@@ -39,21 +34,7 @@ internal object Scale203 {
     }
 }
 
-internal fun Modifier.scale203Underlay(progress: () -> Float, cornerRadius: Dp): Modifier {
-    val layer = drawWithContent {
-        if (progress() > 0f) drawRect(Color(0xFF585862))
-        drawContent()
-    }.graphicsLayer {
-        val p = progress().coerceIn(0f, 1f)
-        scaleX = 1f - p * 0.1f
-        scaleY = scaleX
-        clip = p > 0f
-        if (p > 0f) shape = com.aritxonly.bdfun.ui.ContinuousCornerShape(cornerRadius * smoothFraction(4f * p))
-        renderEffect = Scale203.blur(p)
-    }
-    return layer.drawWithContent {
-        drawContent()
-        val p = progress().coerceIn(0f, 1f)
-        if (p > 0f) drawRect(Color.Black.copy(alpha = p * 0.5f))
-    }
+internal fun smoothFraction(fraction: Float): Float {
+    val t = fraction.coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
 }

@@ -13,7 +13,7 @@ import com.aritxonly.bdfun.ui.showToast
 import com.aritxonly.bdfun.input.setContent
 import androidx.activity.enableEdgeToEdge
 
-class LiveRoomActivity : OneTakeActivity() {
+class LiveRoomActivity : VendorTransitionActivity() {
     override val managesOrientationOnConfigurationChange = true
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
