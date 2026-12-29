@@ -6,11 +6,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.distinctUntilChanged
 import com.aritxonly.bdfun.core.domain.hotDanmakuReservationLeadMs
 import com.aritxonly.bdfun.core.domain.DanmakuRuleMatcher
@@ -66,16 +70,7 @@ fun DanmakuLayer(items: List<BiliDanmakuItem>, positionMs: () -> Long, playing: 
             else -> mergeDanmaku(items, feed.items(cid))
         }
     }
-    val filtered = remember(merged, options.filters, matcher, moderation.recalled, page.cid) {
-        val recalled = moderation.recalled
-        val kept = ArrayList<BiliDanmakuItem>(merged.size)
-        for (item in merged) {
-            if (matcher.blocks(item)) continue
-            if (recalled.isNotEmpty() && (page.cid to item.id) in recalled) continue
-            kept += item
-        }
-        filterDanmaku(kept, options.filters)
-    }
+    val filtered = rememberFilteredDanmaku(merged, cid, ownedCid, options.filters, matcher, moderation.recalled)
     LaunchedEffect(hit, filtered) { hit.filteredSnapshot.value = filtered }
     DisposableEffect(hit) { onDispose { hit.filteredSnapshot.value = emptyList() } }
     val likeAction = rememberScrollingDanmakuLike(hit, page.cid)
@@ -97,6 +92,31 @@ fun DanmakuLayer(items: List<BiliDanmakuItem>, positionMs: () -> Long, playing: 
     val cutoutTopPx = if (fullscreen) WindowInsets.displayCutout.getTop(LocalDensity.current) else 0
     BindDanmakuEngineEffects(renderView, window, masks, config, playing, positionMs, options.drawing.lowRefresh,
         maxOf(hotPresentation.reservedTopPx, cutoutTopPx).toFloat(), selfItems, cid)
+}
+
+/** 同一集追加分段时保留当前窗口。换集、撤回或规则变化时隔离旧结果，不跨集回填。 */
+@Composable
+private fun rememberFilteredDanmaku(
+    merged: List<BiliDanmakuItem>, cid: Long, ownedCid: Long,
+    filters: com.aritxonly.bdfun.core.domain.DanmakuFilterOptions,
+    matcher: DanmakuRuleMatcher, recalled: Set<Pair<Long, Long>>,
+): List<BiliDanmakuItem> {
+    if (merged.isEmpty()) return emptyList()
+    val result = remember(cid, ownedCid, filters, matcher, recalled) {
+        mutableStateOf<List<BiliDanmakuItem>>(emptyList())
+    }
+    LaunchedEffect(result, merged) {
+        // 仅处理不可变输入，避免在后台读取页面或播放器状态。取消后 withContext 不会提交旧任务。
+        result.value = withContext(Dispatchers.Default) {
+            val kept = ArrayList<BiliDanmakuItem>(merged.size)
+            merged.forEachIndexed { index, item ->
+                if (index % 128 == 0) ensureActive()
+                if ((recalled.isEmpty() || (cid to item.id) !in recalled) && !matcher.blocks(item)) kept += item
+            }
+            filterDanmaku(kept, filters)
+        }
+    }
+    return result.value
 }
 
 /** 合并分段弹幕与详情首屏弹幕：按 id 去重，无 id 的本地条目按内容去重后统一按时间排序。 */

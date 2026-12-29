@@ -53,7 +53,7 @@ internal fun PopularPage(
     // 省略号 / 长按统一走 Activity 根部的形变菜单，和首页同一套动画；菜单内容与首页一致，只是没有发布日期。
     val morphMenu = rememberVideoCardMorphMenuHandler(rememberPopularVideoMorphItems(state))
     val colors = MiuixTheme.colorScheme
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusBarTop = com.aritxonly.bdfun.ui.rememberStatusBarTop()
     val wide = LocalConfiguration.current.screenWidthDp >= 600
     val gridState = state.gridState
     val videos = state.videos

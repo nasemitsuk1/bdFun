@@ -41,7 +41,9 @@ internal fun ExpandableCommentText(
     var foldedLayout by remember(content.text) { mutableStateOf<TextLayoutResult?>(null) }
     val expandable = foldedLayout != null
     var collapsedHeight by remember(content.text) { mutableIntStateOf(0) }
-    val progress = if (expandable) textFoldProgress(expanded) else 0f
+    var fullHeight by remember(content.text) { mutableIntStateOf(0) }
+    val distance = (fullHeight - collapsedHeight).coerceAtLeast(0) / LocalDensity.current.density
+    val progress = if (expandable) textFoldProgress(expanded && fullHeight > 0, distance) else 0f
     // 静止时只排版一份正文。展开期间按全文高度插值，箭头跟随容器底边。
     val folded = !expanded && progress == 0f
     val moving = !folded && (!expanded || progress < 1f)
@@ -69,6 +71,7 @@ internal fun ExpandableCommentText(
                     foldedLayout = result.takeIf { it.lineCount == 6 && it.didOverflowHeight }
                     collapsedHeight = result.size.height
                 } else if (result.lineCount > 6) {
+                    fullHeight = result.size.height
                     collapsedHeight = result.getLineBottom(5).roundToInt()
                 } else {
                     expanded = false

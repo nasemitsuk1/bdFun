@@ -28,6 +28,14 @@ internal fun CommentRowAuthor(item: CommentItem) {
             text = item.uname,
             color = if (item.isVip) colors.primary else colors.onBackgroundVariant,
             fontSize = 12.sp,
+            lineHeight = 14.sp,
+            style = androidx.compose.ui.text.TextStyle(
+                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                    alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Top,
+                    trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.FirstLineTop,
+                ),
+            ),
             fontWeight = FontWeight.Normal,
             modifier = Modifier.clickable(
                 interactionSource = null,

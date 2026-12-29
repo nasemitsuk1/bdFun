@@ -4,6 +4,7 @@ import android.app.Activity
 import com.aritxonly.bdfun.core.application.PlaybackController
 import com.aritxonly.bdfun.core.application.PlaybackPhase
 import com.aritxonly.bdfun.core.domain.playbackIntentIsPlaying
+import com.aritxonly.bdfun.core.application.canResumeAfterInterruption
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
@@ -17,6 +18,13 @@ fun BindPlayerLifecycle(
 ) {
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val activity = (lifecycleOwner as? Activity) ?: (LocalContext.current as? Activity)
+    // 登记时在播放，不代表返回时仍未播完。自动恢复不能调用会从头重播的 play()。
+    val resumeIfUnfinished = androidx.compose.runtime.remember(playback) {
+        {
+            val current = playback.refresh()
+            if (current.canResumeAfterInterruption()) playback.play()
+        }
+    }
     DisposableEffect(playback) {
         val pauseHook: (Boolean) -> Unit = { allowResume ->
             // 相关推荐/个人主页跳转前会同步 pauseAll；记住原本正在播，
@@ -26,7 +34,7 @@ fun BindPlayerLifecycle(
             val wasPlaying = playbackIntentIsPlaying(tick.ended, tick.playWhenReady) &&
                 tick.phase != PlaybackPhase.Idle
             if (!allowResume) page.setPendingResume(null)
-            else if (wasPlaying) page.setPendingResume { playback.play() }
+            else if (wasPlaying) page.setPendingResume(resumeIfUnfinished)
             playback.pause()
         }
         page.registerPause(activity, pauseHook)
@@ -44,7 +52,7 @@ fun BindPlayerLifecycle(
                     // 在 ON_PAUSE 先登记“原本在播”，回来才不会被误判成用户暂停。
                     val tick = playback.refresh()
                     if (playbackIntentIsPlaying(tick.ended, tick.playWhenReady)) {
-                        page.setPendingResume { playback.play() }
+                        page.setPendingResume(resumeIfUnfinished)
                     }
                 }
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
@@ -59,7 +67,7 @@ fun BindPlayerLifecycle(
                     // 播完不算在播，否则切后台再回来会自动从头重播。
                     val tick = playback.refresh()
                     if (playbackIntentIsPlaying(tick.ended, tick.playWhenReady)) {
-                        page.setPendingResume { playback.play() }
+                        page.setPendingResume(resumeIfUnfinished)
                     }
                     // 画中画 / 正在关闭视频页且开了「退出视频页后继续播放」时不能暂停；
                     // 只有「App 退到后台且后台播放关闭」才真正暂停。

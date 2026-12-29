@@ -32,7 +32,7 @@ class SpaceStateHolderTest {
         val gate = CompletableDeferred<Unit>()
         val started = CompletableDeferred<Unit>()
         val repo = object : SpaceRepository by source {
-            override suspend fun videos(mid: Long, page: Int, byPlay: Boolean): Outcome<List<VideoItem>> {
+            override suspend fun videos(mid: Long, page: Int, byPlay: Boolean, afterAid: Long): Outcome<List<VideoItem>> {
                 if (byPlay) { started.complete(Unit); gate.await() }
                 return Outcome.Success(listOf(video(if (byPlay) 1 else 2)))
             }
@@ -48,7 +48,7 @@ class SpaceStateHolderTest {
     @Test fun playAllFetchesRemainingPagesInSelectedOrder() = runBlocking {
         val requests = mutableListOf<Pair<Int, Boolean>>()
         val repo = object : SpaceRepository by Fake() {
-            override suspend fun videos(mid: Long, page: Int, byPlay: Boolean): Outcome<List<VideoItem>> {
+            override suspend fun videos(mid: Long, page: Int, byPlay: Boolean, afterAid: Long): Outcome<List<VideoItem>> {
                 requests += page to byPlay
                 return Outcome.Success(when (page) { 1 -> listOf(video(1)); 2 -> listOf(video(2)); else -> emptyList() })
             }
@@ -63,7 +63,7 @@ class SpaceStateHolderTest {
         val entered = CompletableDeferred<Unit>()
         val gate = CompletableDeferred<Unit>()
         val repo = object : SpaceRepository by Fake() {
-            override suspend fun videos(mid: Long, page: Int, byPlay: Boolean): Outcome<List<VideoItem>> {
+            override suspend fun videos(mid: Long, page: Int, byPlay: Boolean, afterAid: Long): Outcome<List<VideoItem>> {
                 if (page == 2) { entered.complete(Unit); gate.await() }
                 return Outcome.Success(listOf(video(if (byPlay) 2 else 1)))
             }
@@ -259,7 +259,7 @@ class SpaceStateHolderTest {
         override suspend fun seasons(mid: Long): Outcome<List<SpaceSeason>> { visit("seasons"); return Outcome.Success(emptyList()) }
         override suspend fun dynamics(mid: Long, offset: String): Outcome<FeedPage> { visit("dynamics"); return dynamicResult }
         override suspend fun relation(mid: Long): Outcome<Int?> { visit("relation"); return Outcome.Success(relation) }
-        override suspend fun videos(mid: Long, page: Int, byPlay: Boolean): Outcome<List<VideoItem>> {
+        override suspend fun videos(mid: Long, page: Int, byPlay: Boolean, afterAid: Long): Outcome<List<VideoItem>> {
             visit("videos:$page:${if (byPlay) "click" else "pubdate"}"); videosGate?.await()
             return Outcome.Success(videos)
         }

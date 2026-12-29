@@ -111,14 +111,13 @@ class VideoDetailViewActions(
 
     fun switchQuality(id: Int) {
         val d = detail ?: return
-        if (!selectionController.selectQuality(id, host.progressMs)) return
-        if (id == 0) return
-        scope.launch {
-            detailController.switchStream(
-                VideoStreamRequest(d, id, currentCid, d.duration,
-                    settings.codecPreference, settings.cdnService),
-                reloadDanmaku = false,
-            )
+        val cid = currentCid
+        val request = VideoStreamRequest(d, id, cid, d.duration, settings.codecPreference, settings.cdnService)
+        scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            val available = detailController.requestQuality(request) ?: return@launch
+            if (currentCid != cid || detail?.bvid != d.bvid) return@launch
+            if (available) selectionController.selectQuality(id, host.progressMs)
+            else host.showToast("该画质暂不可用，已保留当前画质")
         }
     }
 

@@ -29,7 +29,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun FeedAuthorRow(name: String, face: String, selected: Boolean, updated: Boolean,
     live: Boolean = false, onClick: () -> Unit) {
     val colors = MiuixTheme.colorScheme
-    Row(Modifier.fillMaxWidth().clip(ContinuousCornerShape(14.dp))
+    Row(Modifier.fillMaxWidth().clip(com.aritxonly.teakui.teakContainerShape())
         .background(if (selected) colors.surfaceContainer else Color.Transparent)
         .clickable(onClick = onClick).padding(8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {

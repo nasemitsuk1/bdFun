@@ -45,6 +45,7 @@ internal fun VideoActivityBody(
     val loadedVideo = scene.video
     val commentRequest = scene.commentRequest
     BindVideoDetailScrollTop(pageFullscreen, pager)
+    val portraitFeed = LocalPortraitMode.current?.active == true
     var comments by ui.comments
     // 默认清晰度按「打开这个视频时」的网络二选一：网络类型只随 bvid 变化读一次，
     // 避免组合期反复访问系统网络接口；设置值本身仍参与观察，改完后新打开的视频即时生效。
@@ -84,8 +85,12 @@ internal fun VideoActivityBody(
             ),
             events = com.aritxonly.bdfun.ui.VideoScreenEvents(
                 onOpenComments = {
-                    if (paneLayout.isSplit) scope.launch { pager.animateScrollToPage(1, animationSpec = PageClickSpec) }
-                    else comments = it
+                    // 横屏全屏由播放器打开侧栏，独立竖屏流仍使用原来的评论浮层。
+                    if (portraitFeed && !paneLayout.isSplit) comments = it
+                    else {
+                        comments = null
+                        scope.launch { pager.animateScrollToPage(1, animationSpec = PageClickSpec) }
+                    }
                 },
                 onBack = navigation.onBack,
                 onPlayRelated = { navigation.onOpenRelated(it, true) },
@@ -96,19 +101,25 @@ internal fun VideoActivityBody(
             ),
             pager = pager,
         )
-    }, comments = { c, onBack ->
-        val target = com.aritxonly.bdfun.core.domain.videoCommentTarget(c)
-        key(c.bvid, c.aid, target.oid, target.type) {
-            CommentScreen(
-                request = CommentScreenRequest(aid = c.aid, upMid = if (c.isPgc) 0L else c.ownerMid,
-                    title = c.title, bvid = c.bvid,
-                    commentOid = target.oid, commentType = target.type),
-                onBack = onBack,
-                showCommentCount = false,
-                layout = CommentScreenLayout(flatList = true, scrollTop = true),
-            )
-        }
-    })
+    }, comments = { c, onBack -> VideoActivityComments(c, onBack) })
+}
+
+@Composable
+private fun VideoActivityComments(
+    c: com.aritxonly.bdfun.core.model.video.VideoDetail,
+    onBack: () -> Unit,
+) {
+    val target = com.aritxonly.bdfun.core.domain.videoCommentTarget(c)
+    key(c.bvid, c.aid, target.oid, target.type) {
+        CommentScreen(
+            request = CommentScreenRequest(aid = c.aid, upMid = if (c.isPgc) 0L else c.ownerMid,
+                title = c.title, bvid = c.bvid,
+                commentOid = target.oid, commentType = target.type),
+            onBack = onBack,
+            showCommentCount = false,
+            layout = CommentScreenLayout(flatList = true, scrollTop = true),
+        )
+    }
 }
 
 /** 视频详情「简介」Tab 的回到顶部：必须挂在页面壳内部注册，否则拿不到 LocalPageChromeState。 */

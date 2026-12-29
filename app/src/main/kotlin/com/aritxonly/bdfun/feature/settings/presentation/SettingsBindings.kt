@@ -28,7 +28,7 @@ open class SettingsBindings internal constructor(
     override var smartRefresh: Boolean by projection.property("smartRefreshState", { controller.smartRefresh }, { controller.smartRefresh = it })
     override var tabClickRefresh: Boolean by projection.property("tabClickRefreshState", { controller.tabClickRefresh }, { controller.tabClickRefresh = it })
     override var bottomBarRaise: Boolean by projection.property("bottomBarRaiseState", { controller.bottomBarRaise }, { controller.bottomBarRaise = it })
-    override var legacyLauncherIcon: Boolean by projection.property("legacyLauncherIconState", { controller.legacyLauncherIcon }, { controller.legacyLauncherIcon = it })
+    override var launcherIconMode: String by projection.property("launcherIconModeState", { controller.launcherIconMode }, { controller.launcherIconMode = it })
     override var animationsEnabled: Boolean by projection.property("animationsEnabledState", { controller.animationsEnabled }, { controller.animationsEnabled = it })
     override var predictiveBackEnabled: Boolean by projection.property("predictiveBackEnabledState", { controller.predictiveBackEnabled }, { controller.predictiveBackEnabled = it })
     override var danmakuEnabled: Boolean by projection.property("danmakuState", { controller.danmakuEnabled }, { controller.danmakuEnabled = it })
@@ -45,6 +45,9 @@ open class SettingsBindings internal constructor(
         "homeChannelOrderState",
         { controller.homeChannelOrder },
         { controller.homeChannelOrder = it },
+    )
+    override var dynamicDefaultTab: Int by projection.property(
+        "dynamicDefaultTabState", { controller.dynamicDefaultTab }, { controller.dynamicDefaultTab = it },
     )
     override var dynamicFeedTabs: Set<String> by projection.property(
         "dynamicFeedTabsState",
@@ -82,6 +85,7 @@ open class SettingsBindings internal constructor(
     override var danmakuScale: Float by projection.property("danmakuScaleState", { controller.danmakuScale }, { controller.danmakuScale = it })
     override var danmakuSpeed: Float by projection.property("danmakuSpeedState", { controller.danmakuSpeed }, { controller.danmakuSpeed = it })
     override var autoRotate: Boolean by projection.property("autoRotateState", { controller.autoRotate }, { controller.autoRotate = it })
+    override var defaultVideoComments: Boolean by projection.property("defaultVideoCommentsState", { controller.defaultVideoComments }, { controller.defaultVideoComments = it })
     override var showPortraitEntry: Boolean by projection.property("portraitEntryState", { controller.showPortraitEntry }, { controller.showPortraitEntry = it })
     override var videoImmersiveStatusBar: Boolean by projection.property("immersiveStatusState", { controller.videoImmersiveStatusBar }, { controller.videoImmersiveStatusBar = it })
     override var commentFontScale: Float by projection.property("commentFontScaleState", { controller.commentFontScale }, { controller.commentFontScale = it })

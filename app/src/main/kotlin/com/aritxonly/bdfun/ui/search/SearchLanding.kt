@@ -43,7 +43,7 @@ internal fun SearchLanding(
     // 内容从顶栏下方开始，但整块可以滚到顶栏下面（顶部留白放 contentPadding 里），
     // 这样滚动时是顶栏的渐进模糊，而不是被一条白边裁断。
     val statusTop = if (style.includeStatusBar) {
-        WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        com.aritxonly.bdfun.ui.rememberStatusBarTop()
     } else {
         0.dp
     }

@@ -25,18 +25,31 @@ class BiliLiveMessageDecoder : LiveMessageDecoder {
         }
     }
 
+    private fun emoteUrl(item: JSONObject?): String {
+        val raw = item?.optString("url").orEmpty().trim()
+        return when {
+            raw.startsWith("//") -> "https:$raw"
+            raw.startsWith("http://") -> "https://" + raw.removePrefix("http://")
+            raw.startsWith("https://") -> raw
+            else -> ""
+        }
+    }
+
     private fun parseDanmaku(json: JSONObject, id: Long): LiveChatMessage? {
         val info = json.optJSONArray("info") ?: return null
         // info[1] 是弹幕正文（字符串），info[2] 是用户数组，info[0] 是样式数组
-        val text = info.optString(1)
-        if (text.isBlank()) return null
         val user = info.optJSONArray(2)
         val uname = user?.optString(1).orEmpty()
         val meta = info.optJSONArray(0)
         val color = meta?.optInt(3, 0) ?: 0
 
         // 整条消息就是一张大表情
-        val directEmote = meta?.optJSONObject(13)?.optString("url").orEmpty()
+        val direct = meta?.optJSONObject(13)
+        val directEmote = emoteUrl(direct)
+        val text = info.optString(1).ifBlank {
+            if (directEmote.isBlank()) return null
+            direct?.optString("emoji").orEmpty().ifBlank { "[表情]" }
+        }
 
         // 文内表情：extra.emots 里是「token → 图片信息」
         val emotes = mutableMapOf<String, String>()
@@ -47,11 +60,13 @@ class BiliLiveMessageDecoder : LiveMessageDecoder {
             if (emots != null) {
                 emots.keys().forEach { key ->
                     val item = emots.optJSONObject(key) ?: return@forEach
-                    val url = item.optString("url")
+                    val url = emoteUrl(item)
+                    val token = listOf(item.optString("emoji"), "[$key]", key)
+                        .firstOrNull { it.isNotBlank() && it in text } ?: return@forEach
                     if (url.isNotBlank()) {
-                        emotes[key] = url
+                        emotes[token] = url
                         val h = item.optInt("height", 0)
-                        if (h > 0) emoteHeights[key] = (h / 2).coerceIn(14, 40)
+                        if (h > 0) emoteHeights[token] = (h / 2).coerceIn(14, 40)
                     }
                 }
             }

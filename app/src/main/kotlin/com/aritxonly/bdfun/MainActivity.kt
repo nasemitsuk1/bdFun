@@ -16,7 +16,7 @@ import com.aritxonly.bdfun.presentation.update.StartupUpdateDialog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-class MainActivity : BdFunActivity() {
+open class MainActivity : BdFunActivity() {
     private lateinit var settings: SettingsStore
     private val startupUpdate = MutableStateFlow<UpdateRelease?>(null)
 
@@ -38,6 +38,10 @@ class MainActivity : BdFunActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!isTaskRoot && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            finish()
+            return
+        }
         com.aritxonly.bdfun.data.LogCollector.init(applicationContext)
         enableEdgeToEdge()
         // 首页再按返回不再 finish：finish 会结束 MainActivity 并连带清掉后台播放/下载和
@@ -54,6 +58,14 @@ class MainActivity : BdFunActivity() {
         AppGraph.ensure(applicationContext)
         incomingLinks = AppGraph.incomingVideoLinks()
         settings = AppGraph.settings
+        if (!settings.onboardingAcked) {
+            showOnboarding(settings, onAccept = { showHome(null) }, onExit = { finishAffinity() })
+            return
+        }
+        showHome(savedInstanceState)
+    }
+
+    private fun showHome(savedInstanceState: Bundle?) {
         configureWindowChrome()
         // 自动 CDN 测速只在用户打开 CDN 选择框时进行（与 PiliPlus 一致），
         // 冷启动不再静默下载十几个节点的测速样本。
@@ -146,11 +158,12 @@ class MainActivity : BdFunActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIntent(intent)
+        if (::settings.isInitialized && settings.onboardingAcked) handleIntent(intent)
     }
 
     override fun onResume() {
         super.onResume()
+        if (!::settings.isInitialized || !settings.onboardingAcked) return
         AppGraph.refreshRemoteSettings()
         // 只在这次进程的第一次前台读取剪贴板：旋转重建、从视频页返回都不再重复弹跳转。
         if (!clipboardChecked) {

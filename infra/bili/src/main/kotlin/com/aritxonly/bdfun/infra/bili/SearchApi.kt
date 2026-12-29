@@ -106,31 +106,22 @@ internal suspend fun BiliApiContext.hotKeywords(): List<SearchHotWord> = withCon
     }.getOrDefault(emptyList<SearchHotWord>())
 }
 
-/**
- * 搜索发现（对齐 PiliPlus 的 `SSearchController.queryRecommendList`）。
- *
- * 走 app.bilibili.com 的 `/x/v2/search/recommend`，参数与 PiliPlus 固定一致；
- * 注意它和 [hotKeywords] 是两份不同的数据：热搜是排行榜词，搜索发现是推荐词。
- */
+/** 首选新版搜索广场的推荐分区，历史仍使用本地数据。旧服务缺少分区时再请求推荐词。 */
 internal suspend fun BiliApiContext.searchDiscovery(): List<String> = withContext(Dispatchers.IO) {
-    cancellableCatching {
-        val data = dataRequest(
-            "/x/v2/search/recommend",
-            mapOf(
-                "build" to "8430300",
-                "channel" to "master",
-                "version" to "8.43.0",
-                "c_locale" to "zh_CN",
-                "mobi_app" to "android",
-                "platform" to "android",
-                "s_locale" to "zh_CN",
-                "from" to "2",
-            ),
-            base = APP,
-            userAgent = APP_UA,
-        )
-        mapSearchRecommend(data)
+    val params = mapOf(
+        "build" to "9170300", "version" to "9.17.0", "channel" to "master",
+        "c_locale" to "zh_CN", "s_locale" to "zh_CN", "mobi_app" to "android",
+        "platform" to "android", "from" to "0", "show" to "1",
+    )
+    val words = cancellableCatching {
+        val root = rawRequest("/x/v2/search/square", params + ("limit" to "10"), base = APP, userAgent = APP_UA)
+        com.aritxonly.bdfun.infra.bili.mapper.mapDiscoverySquare(root)
     }.getOrDefault(emptyList())
+    words.ifEmpty {
+        cancellableCatching {
+            mapSearchRecommend(dataRequest("/x/v2/search/recommend", params, base = APP, userAgent = APP_UA))
+        }.getOrDefault(emptyList())
+    }
 }
 
 internal suspend fun BiliApiContext.search(

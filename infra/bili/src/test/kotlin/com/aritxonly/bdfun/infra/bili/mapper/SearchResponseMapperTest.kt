@@ -6,6 +6,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SearchResponseMapperTest {
+    @Test fun searchMembershipKeepsUnknownDistinctFromInactive() {
+        val data = JSONObject("""{"result":[
+            {"mid":1,"vip":{"status":1}},
+            {"mid":2,"vip":{"vipStatus":0}},
+            {"mid":3}
+        ]}""")
+        assertEquals(listOf(true, false, null), mapSearchUsers(data) { it }.map { it.vip })
+    }
+
     @Test fun popularUsersReadOnlyUserGroupsAndNestedVideos() {
         val data = JSONObject("""{"result":[{"result_type":"video","data":[{"mid":8}]},{"result_type":"bili_user","data":[{"mid":42,"uname":"创作者","fans":123,"videos":765,"official_verify":{"type":0,"desc":"认证创作者"},"res":[{"bvid":"BV123","title":"作品","pubdate":1700000000,"pic":"//example.com/a.jpg","duration":"1:20"}]}]}]}""")
         val user = mapPopularSearchUsers(data) { it }.single()

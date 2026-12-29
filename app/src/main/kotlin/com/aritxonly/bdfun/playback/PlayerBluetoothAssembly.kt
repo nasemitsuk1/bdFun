@@ -5,6 +5,6 @@ import androidx.compose.runtime.Composable
 @Composable
 internal fun rememberPlayerBluetoothLatency(): Int {
     val settings = LocalVideoPageState.current.settings
-    val connected = rememberBluetoothAudioConnected()
-    return if (settings.bluetoothLatencyEnabled && connected) settings.bluetoothLatencyMs else 0
+    if (!settings.bluetoothLatencyEnabled) return 0
+    return if (rememberBluetoothAudioConnected()) settings.bluetoothLatencyMs else 0
 }

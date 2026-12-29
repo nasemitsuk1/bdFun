@@ -3,8 +3,10 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import androidx.compose.ui.platform.LocalContext
 import com.aritxonly.bdfun.navigateToSpace
 
@@ -33,6 +35,11 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow
     VideoDetailPlayerViewport(presentation, inlineLayout, viewport, pageUi,
         publishBottom = { VideoPageBus.playerBottomPx = it },
         portraitVideo = portraitVideo) {
+        // 首次组合还没有播放源，沿用播放器窗口的黑底，避免先创建没有内容的 Surface。
+        if (!LocalVideoTransitionReady.current && playInfo == null && VideoPageBus.settings.autoPlay) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
+            return@VideoDetailPlayerViewport
+        }
         // 画面直接铺满不断收缩的播放器窗口：BiliPai 的 continuousPlayerViewportHeight。
         // 窗口变矮时 PlayerView 会按高度贴合，视频底边始终贴住窗口底边（Tab 行）。
         val playerAssembly = assembleVideoPlayer(
@@ -43,7 +50,8 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerWindow
         )
         val localItems = content.read.localItems
         val localIndex = localItems.indexOfFirst { it.bvid == content.selection.bvid }
-        val localNext = if (localIndex >= 0) localItems.getOrNull(localIndex + 1) else null
+        val queue by VideoPageBus.dependencies.queue.state.collectAsState()
+        val localNext = if (!queue.preferVideoCollection && localIndex >= 0) localItems.getOrNull(localIndex + 1) else null
         VideoPlayer(
             media = playerAssembly.media,
             presentation = playerAssembly.presentation.copy(related = content.read.related,

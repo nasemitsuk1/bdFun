@@ -26,10 +26,14 @@ import com.aritxonly.bdfun.core.model.library.*
 
 /** 迁移期兼容门面；业务实现位于各网络分片。 */
 open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -> Unit, cdnResolver: (String) -> CdnService) : FeedSource {
+    val membership: com.aritxonly.bdfun.core.domain.MembershipRepository by lazy { BiliMembershipRepository(this) }
     internal val api = BiliApiContext(context, debug, log, cdnResolver)
     val webSocketClient get() = api.webSocketClient
     val cookieJar get() = api.cookieJar
     /** 列表预取过的横竖屏尺寸缓存；未命中返回 null。 */
+    suspend fun subscriptions(mid: Long, page: Int) = api.subscriptions(mid, page)
+    suspend fun firstSeasonVideo(id: Long) = api.firstSeasonVideo(id)
+    suspend fun recentLikes(mid: Long, page: Int) = api.recentLikes(mid, page)
     fun cachedVideoDimension(bvid: String): VideoDimension? = api.cachedVideoDimension(bvid)
     suspend fun videoDimension(bvid: String): VideoDimension? = api.fetchVideoDimension(bvid)
     fun prefetchVideoDimensions(items: List<VideoItem>) = api.prefetchVideoDimensions(items)
@@ -52,6 +56,7 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
         api.liveRecommend(page, parentAreaId, areaId)
     suspend fun liveAreaList(parentId: Long = 0L) = api.liveAreaList(parentId)
     suspend fun liveFollowers() = api.liveFollowers()
+    suspend fun followingPage(page: Int) = api.followingPage(page, 1)
     suspend fun pgcFollowing(page: Int = 1, type: Int = 1) = api.pgcFollowing(page, type)
     suspend fun pgcIndex(page: Int = 1, pageSize: Int = 20, seasonType: Int = 1) =
         api.pgcIndex(page, pageSize, seasonType)
@@ -62,7 +67,7 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     suspend fun qrGenerate() = api.qrGenerate()
     suspend fun qrPoll(key: String) = api.qrPoll(key)
     fun logout() = api.logout()
-    suspend fun recommend(freshIndex: Int = 1, web: Boolean = true) = api.recommend(freshIndex, web)
+    suspend fun recommend(freshIndex: Int = 1, web: Boolean = true, pageSize: Int = 20) = api.recommend(freshIndex, web, pageSize)
     suspend fun dislikeRecommendation(video: VideoItem, reason: RecommendationReason) = api.dislikeRecommendation(video, reason)
     suspend fun cancelDislikeRecommendation(video: VideoItem, reason: RecommendationReason) =
         api.cancelDislikeRecommendation(video, reason)
@@ -157,7 +162,7 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     suspend fun spaceBannerDecoration(mid: Long) = api.spaceBannerDecoration(mid)
     suspend fun spaceSeasonsSeries(mid: Long) = api.spaceSeasonsSeries(mid)
     suspend fun spaceCollectionArchives( mid: Long, collection: SpaceSeason, ) = api.spaceCollectionArchives(mid, collection)
-    suspend fun spaceVideos(mid: Long, page: Int, byPlay: Boolean = false) = api.spaceVideos(mid, page, byPlay)
+    suspend fun spaceVideos(mid: Long, page: Int, byPlay: Boolean = false, afterAid: Long = 0L) = api.spaceVideos(mid, page, byPlay, afterAid)
     suspend fun spaceArticles(mid: Long, page: Int) = api.spaceArticles(mid, page)
     suspend fun spaceBangumi(mid: Long, page: Int) = api.spaceBangumi(mid, page)
     suspend fun spaceShop(mid: Long) = api.spaceShop(mid)

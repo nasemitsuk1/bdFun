@@ -47,7 +47,7 @@ fun BindPlayerSystemBars(
     // 锁定及系统锁屏恢复后重新同步状态栏，不重新申请屏幕方向。
     androidx.compose.runtime.LaunchedEffect(activity, focus, fullscreen, story, locked, immersiveStatusBar) {
         val window = activity?.window ?: return@LaunchedEffect
-        if (!focus) return@LaunchedEffect
+        if (!focus || activity.isFinishing || activity.isDestroyed) return@LaunchedEffect
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         if ((fullscreen && !story) || (immersiveStatusBar && (!story || locked))) {
             bars.hide(WindowInsetsCompat.Type.statusBars())
@@ -91,6 +91,8 @@ fun BindPlayerSystemBars(
             }
         }
         onDispose {
+            // 正在结束的窗口不再写系统栏，避免覆盖接手页面的状态。
+            if (activity?.isFinishing == true || activity?.isDestroyed == true) return@onDispose
             controller?.show(WindowInsetsCompat.Type.systemBars())
             // 退出全屏后详情页要是被钉在某个方向，就只能退出视频重进才恢复旋转，
             // 所以在放开 systemBars 之后，只把仍被我们钉住的朝向还给系统。
@@ -109,8 +111,10 @@ fun BindPlayerSystemBars(
 }
 
 @Composable
-internal fun BindPlayerWindowBrightness(videoKey: String, cid: Long, pip: Boolean) {
+internal fun BindPlayerWindowBrightness(videoKey: String, cid: Long, pip: Boolean, fullscreen: Boolean) {
     val window = androidx.activity.compose.LocalActivity.current?.window ?: return
+    // 全屏退回半屏仍在同一个 Activity，系统不会自动解除窗口覆盖。
+    if (fullscreen) DisposableEffect(window) { onDispose { window.releaseVideoBrightness() } }
     DisposableEffect(window, videoKey, cid, pip) {
         window.releaseVideoBrightness()
         onDispose { window.releaseVideoBrightness() }

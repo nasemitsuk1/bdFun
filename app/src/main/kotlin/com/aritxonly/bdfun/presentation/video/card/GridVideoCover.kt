@@ -38,7 +38,7 @@ internal fun GridVideoCover(
 
         GridCoverMetrics(video, reserveMeta)
 
-        VideoCoverBadges(video, topPadding = if (selectionEnabled) 32.dp else 6.dp)
+        VideoCoverBadges(video, topPadding = if (selectionEnabled) 32.dp else VideoBadgeInset)
 
         // 历史记录：封面底部一条已看进度
         if (progress > 0f) {

@@ -69,7 +69,7 @@ internal fun HomeTopBar(content: HomeTopBarContent, search: HomeTopBarSearch, ac
     val recipe = TeakGlassRecipes.floatingNavigation(advancedMaterial.fineTuning)
     val backdrop = LocalTeakBackdrop.current
     val searchInteraction = remember { MutableInteractionSource() }
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusBarTop = com.aritxonly.bdfun.ui.rememberStatusBarTop()
 
     val classic = com.aritxonly.teakui.theme.TeakUiStyle.isClassic
     val material = remember(wide, searchWidth, recipe, backdrop, searchInteraction, classic) {
@@ -85,7 +85,7 @@ internal fun HomeTopBar(content: HomeTopBarContent, search: HomeTopBarSearch, ac
     // 分段条高度固定，收起只做淡出+轻微上移：高度收缩 + clipToBounds 会在顶栏底部留下一条硬切线。
     val totalHeight = HomeTopBarHeight + if (tabsBelowSearch) HomeTopBarTabsHeight else 0.dp
     TeakTopBarSurface(modifier = modifier.fillMaxWidth().height(totalHeight + statusBarTop)) {
-        Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(top = com.aritxonly.bdfun.ui.rememberStatusBarTop())) {
             val inline = visibleTabs
             val inlineTabs = inline != null && !tabsBelowSearch
             if (search.active) {

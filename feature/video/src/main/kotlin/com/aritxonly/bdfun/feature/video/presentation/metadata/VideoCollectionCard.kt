@@ -30,7 +30,7 @@ import top.yukonga.miuix.kmp.icon.extended.Add
 import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-data class VideoCollectionSubscription(val subscribed: Boolean, val enabled: Boolean, val onToggle: () -> Unit)
+data class VideoCollectionSubscription(val subscribed: Boolean, val enabled: Boolean, val onToggle: () -> Unit, val pgc: Boolean = false)
 
 @Composable
 internal fun VideoCollectionCard(
@@ -89,6 +89,7 @@ private fun CollectionSubscriptionButton(subscription: VideoCollectionSubscripti
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         AppGlyph(if (subscription.subscribed) MiuixIcons.Regular.Ok else MiuixIcons.Regular.Add, foreground, size = 13.dp)
-        Text(if (subscription.subscribed) "已订阅" else "订阅", color = foreground, fontSize = 12.sp, maxLines = 1)
+        val label = if (subscription.pgc) "追番" else "订阅"
+        Text(if (subscription.subscribed) "已$label" else label, color = foreground, fontSize = 12.sp, maxLines = 1)
     }
 }

@@ -21,13 +21,19 @@ private class AndroidVideoDetailActionHost(
     override fun openHome() {
         // 主界面可能被多层视频页盖住（相关推荐连开），用 CLEAR_TOP 一次清到主壳。
         AppGraph.mainTabRequests.requestHome()
+        val activity = context as? android.app.Activity
+        val root = activity?.getSystemService(android.app.ActivityManager::class.java)?.appTasks
+            ?.mapNotNull { it.taskInfo }?.firstOrNull { it.taskId == activity.taskId }?.baseActivity
+        val target = if (root?.className == com.aritxonly.bdfun.TermsActivity::class.java.name &&
+            com.aritxonly.bdfun.di.launcherComponentEnabled(context.packageManager, root, false))
+            com.aritxonly.bdfun.TermsActivity::class.java else MainActivity::class.java
         context.startActivity(
-            Intent(context, MainActivity::class.java).addFlags(
+            Intent(context, target).addFlags(
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
             ),
         )
         // 从外部直接拉起的视频页下面可能没有主界面；补一次 finish，避免返回又回到视频。
-        (context as? android.app.Activity)?.finish()
+        activity?.finish()
     }
 }
 

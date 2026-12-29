@@ -24,7 +24,7 @@ internal fun HomePullRefreshBox(
 ) {
     val scope = rememberCoroutineScope()
     NativeRefreshToTopEffect(refreshRequest, { refreshing }, scrollToTop, onRefresh)
-    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusTop = com.aritxonly.bdfun.ui.rememberStatusBarTop()
     AppPullToRefresh(
         isRefreshing = refreshing, onRefresh = { scope.launch { onRefresh() } },
         modifier = modifier, contentPadding = PaddingValues(top = statusTop + topPadding),

@@ -146,7 +146,7 @@ internal class AppContainer(
         { oid, type, root, page -> api.repliesByOid(oid, type, root, page) },
     )
     val feedRepository: FeedRepository = BiliFeedRepository(
-        { page -> api.recommend(page, settings.recommendWeb) },
+        { page -> api.recommend(page, settings.recommendWeb, recommendationPageSize(context, page, settings.homeCardStyle)) },
         { offset -> api.dynamicPage("all", offset) },
     )
     private data class HomeSlot(val job: Job, val view: HomeFeedState)
@@ -255,7 +255,6 @@ internal class AppContainer(
             result is com.aritxonly.bdfun.core.common.Outcome.Success && result.value
         }
     }
-
     fun privateChatStateHolder(session: MessageSession): com.aritxonly.bdfun.feature.message.application.PrivateChatStateHolder {
         val identity = sessionController.identity
         val key = Triple(identity.mid, session.talkerId, session.sessionType)
@@ -310,9 +309,9 @@ internal class AppContainer(
         }, sentHistory?.records ?: kotlinx.coroutines.flow.MutableStateFlow(emptyList()), mineLayout, { profile ->
             val identity = sessionController.identity
             com.aritxonly.bdfun.feature.mine.application.MinePreviewStateHolder(
-                com.aritxonly.bdfun.infra.bili.BiliLibraryRepository(api),
+                com.aritxonly.bdfun.infra.bili.BiliLibraryRepository(api), { api.recentLikes(requireNotNull(profile).mid, 1) },
                 { !closed && sessionController.identity == identity && identity.mid == profile?.mid })
-        }, playbackQueue)
+        }, playbackQueue, api::subscriptions, api::firstSeasonVideo, api::followingPage, api::recentLikes)
     }
     val libraryDependencies by lazy {
         com.aritxonly.bdfun.ui.LibraryDependencies(::libraryStateHolder, { scope, historyScope ->
@@ -331,6 +330,7 @@ internal class AppContainer(
         val identity = sessionController.identity
         com.aritxonly.bdfun.feature.space.application.SpaceStateHolder(
             mid, com.aritxonly.bdfun.infra.bili.BiliSpaceRepository(api),
+            com.aritxonly.bdfun.infra.bili.BiliLibraryRepository(api),
             { !closed && sessionController.identity == identity })
     }, { it.close() })
     fun onboardingStateHolder(scope: CoroutineScope, step: Int) =

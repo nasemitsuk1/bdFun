@@ -16,7 +16,11 @@ import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.VideoItem
 
 @Composable
-internal fun androidx.compose.foundation.layout.BoxScope.GridCoverMetrics(video: VideoItem, reserveMeta: Boolean, scale: Float = 1f) {
+internal fun androidx.compose.foundation.layout.BoxScope.GridCoverMetrics(
+    video: VideoItem,
+    reserveMeta: Boolean,
+    scale: Float = 1f,
+) {
             val gridStyle = LocalGridCardStyle.current
             val metricScale = scale * gridStyle.metricsScale
             Row(

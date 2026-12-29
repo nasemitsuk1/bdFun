@@ -24,8 +24,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.videoDetailRelated(
     ) { index, relatedItem ->
         val isLast = index == related.lastIndex
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
+            modifier = Modifier.descriptionWave(index + 4).fillMaxWidth()
                 .padding(
                     top = 0.dp,
                     bottom = if (isLast) 6.dp else 0.dp,

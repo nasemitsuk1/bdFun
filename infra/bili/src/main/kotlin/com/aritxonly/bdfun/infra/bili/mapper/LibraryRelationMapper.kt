@@ -24,7 +24,8 @@ internal fun mapRelationPage(data: JSONObject, relations: JSONObject?, isLoggedI
             relations == null -> null
             else -> relations.optJSONObject(id.toString())?.optInt("attribute", 0) ?: 0
         }
-        RelationUser(id, item.s("uname"), avatar(item.s("face"), 160), item.s("sign"), attribute)
+        RelationUser(id, item.s("uname"), avatar(item.s("face"), 160), item.s("sign"), attribute,
+            vip = com.aritxonly.bdfun.infra.bili.activeMembership(item))
     }
     val total = data.optInt("total", 0)
     return RelationPage(items, total, relationNextPage(page, raw.size, total))

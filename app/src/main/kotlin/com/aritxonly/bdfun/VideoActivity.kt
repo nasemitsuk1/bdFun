@@ -3,19 +3,16 @@ package com.aritxonly.bdfun
 import com.aritxonly.bdfun.ui.releaseVideoBrightness
 import com.aritxonly.bdfun.navigation.readRouteIntent
 import com.aritxonly.bdfun.navigation.finishForMissingRoute
-import com.aritxonly.bdfun.navigateToVideo
 import com.aritxonly.bdfun.playback.applyVideoExitPlayback
 import com.aritxonly.bdfun.playback.tryEnterBackgroundPip
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.provider.Settings
-import androidx.activity.ComponentActivity
 import com.aritxonly.bdfun.input.setContent
 import androidx.lifecycle.lifecycleScope
 import com.aritxonly.bdfun.ui.LocalVideoPageState
 import androidx.activity.viewModels
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.PausableMonotonicFrameClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -23,18 +20,37 @@ import androidx.compose.runtime.setValue
 open class VideoActivity : VendorTransitionActivity() {
     override val managesOrientationOnConfigurationChange = true
     internal val browsing by viewModels<com.aritxonly.bdfun.ui.VideoBrowsingViewModel>()
+    internal val videoBlur = com.aritxonly.bdfun.ui.VideoBlurSampler()
     private val pageState by lazy { AppGraph.videoPageState(lifecycleScope) }
     private val VideoPageBus get() = pageState
     private val PlayerUiState get() = pageState.playerUi
     private val VideoOrientationLock get() = pageState.orientation
 
 
-    // ---- 自己监听传感器决定横竖屏 ----
     private var splitSystemBars = false
     private val windowState = com.aritxonly.bdfun.ui.VideoActivityWindowStateHolder()
     private var pipMode by windowState.pipMode
+    private var closingPip = false
+    private var enteringPip = false
+
+    // 系统确认请求与配置回调之间也可能打开另一视频，提前登记以覆盖这段窗口。
+    internal fun requestVideoPip(): Boolean {
+        if (isFinishing || isDestroyed || closingPip) return false
+        if (enteringPip || isInPictureInPictureMode) return true
+        enteringPip = true
+        val accepted = runCatching {
+            val ratio = android.util.Rational(16, 9)
+            enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(ratio).build())
+        }.getOrDefault(false)
+        if (!accepted) enteringPip = false
+        if (accepted && enteringPip && !closingPip) registerPip()
+        return accepted
+    }
+
+    private fun registerPip() = AppGraph.pictureInPicturePages.enter(this) { closePictureInPicturePage(removeTask = false) }
 
     private fun syncVideoSystemBars(split: Boolean = splitSystemBars) {
+        if (returningToAnchor || isFinishing) return
         splitSystemBars = split
         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
             .isAppearanceLightStatusBars = split && !usesDarkPageTheme()
@@ -44,22 +60,12 @@ open class VideoActivity : VendorTransitionActivity() {
     private var pendingLandscape: Boolean? = null
     private var pendingSince = 0L
 
-    /**
-     * 系统方向锁的缓存值。
-     *
-     * 传感器回调一秒十几次，每次都 `Settings.System.getInt` 是一次跨进程查询，
-     * 这个开销**不能忽略**；所以改成 ContentObserver：值变化时才重新读，
-     * 回调里只做一次布尔读取。
-     */
+    /** 系统方向锁缓存值：用 ContentObserver 订阅变化，避免传感器高频回调触发跨进程查询。 */
     private var rotationLockedCached = false
     private var rotationLockObserver: android.database.ContentObserver? = null
 
     private fun readSystemRotationLocked(): Boolean = runCatching {
-        Settings.System.getInt(
-            contentResolver,
-            Settings.System.ACCELEROMETER_ROTATION,
-            1,
-        ) == 0
+        Settings.System.getInt(contentResolver, Settings.System.ACCELEROMETER_ROTATION, 1) == 0
     }.getOrDefault(false)
 
     private fun startRotationLockObserver() {
@@ -198,7 +204,6 @@ open class VideoActivity : VendorTransitionActivity() {
 
         }
     }
-
     override fun onPause() {
         window.releaseVideoBrightness()
         // 在窗口仍可见的 onPause 启动，避免等 onStop 后触发后台启动限制。
@@ -211,23 +216,22 @@ open class VideoActivity : VendorTransitionActivity() {
         super.onPause()
         stopOrientationTracking()
     }
-
     /** 退出视频：若设置选择「画中画」，先进入系统画中画；否则正常关闭并交给唱片。 */
     private fun exitVideoPage() = applyVideoExitPlayback { VideoPageBus.pauseFor(this) }
-
     /** 后台播放开启「默认画中画」时，用户离开 App 自动进画中画；退出视频页不触发。 */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         tryEnterBackgroundPip()
     }
-
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
         window.releaseVideoBrightness()
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        enteringPip = false
+        if (closingPip || isFinishing || isDestroyed) return
         pipMode = isInPictureInPictureMode
         val pages = AppGraph.pictureInPicturePages
         if (isInPictureInPictureMode) {
-            pages.enter(this) { closePictureInPicturePage(removeTask = false) }
+            registerPip()
             return
         }
         pages.exit(this)
@@ -237,40 +241,44 @@ open class VideoActivity : VendorTransitionActivity() {
             closePictureInPicturePage(removeTask = true)
         }
     }
-
     /**
      * 关闭画中画页面：先取消离开时登记的唱片交接并暂停，再结束页面。
      * 不取消交接的话，页面销毁时播放器会被交给唱片，声音继续（关闭小窗后仍在播 / 与新视频叠在一起）。
      * 被新视频页替换时只 finish：新页面可能与它同任务，不能连任务一起移除。
      */
     private fun closePictureInPicturePage(removeTask: Boolean) {
-        if (isFinishing || isDestroyed) return
-        com.aritxonly.bdfun.ui.BackgroundPlayback.cancelHandOff()
-        VideoPageBus.pauseFor(this)
-        if (removeTask) finishAndRemoveTask() else finish()
+        if (closingPip || isFinishing || isDestroyed) return
+        closingPip = true
+        AppGraph.pictureInPicturePages.exit(this)
+        val background = com.aritxonly.bdfun.ui.BackgroundPlayback
+        if (background.ownsForeground(this)) background.cancelHandOff()
+        try {
+            VideoPageBus.pauseFor(this)
+        } finally {
+            if (removeTask) finishAndRemoveTask() else finishWithoutVendorTransition()
+        }
     }
-
     override fun onStop() {
         // 后台播放可保留播放器组合，窗口不可见时仍需归还亮度。
         window.releaseVideoBrightness()
         // 不可见不等于退出视频页；Home、锁屏与隐藏画中画由后台播放设置控制。
-        if (com.aritxonly.bdfun.core.domain.shouldPauseForVideoPageExit(
+        if (!closingPip && com.aritxonly.bdfun.core.domain.shouldPauseForVideoPageExit(
                 !AppGraph.settings.continueAfterVideoExit,
                 isFinishing, isChangingConfigurations)) {
-            com.aritxonly.bdfun.ui.BackgroundPlayback.cancelHandOff()
+            val background = com.aritxonly.bdfun.ui.BackgroundPlayback
+            if (background.ownsForeground(this)) background.cancelHandOff()
             VideoPageBus.pauseFor(this)
         }
         super.onStop()
     }
-
     override fun onDestroy() {
+        motionClock?.resume()
         if (isFinishing) discardTransitionParents()
         AppGraph.pictureInPicturePages.exit(this)
         // 会话内切片保留视频缓存，退出页面时关闭当前缓存句柄。
         pageState.readCache.close(if (isFinishing) VideoPageBus.currentBvid else null)
         super.onDestroy()
     }
-
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
@@ -280,11 +288,9 @@ open class VideoActivity : VendorTransitionActivity() {
             }
         }
     }
-
     override fun onFoldPostureChanged() {
         if (!PlayerUiState.fullscreen && !autoLandscapePending()) applyIdleOrientation()
     }
-
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         // 刚为「转屏进全屏」请求的横屏：Compose 侧会在这一帧把 fullscreen 置上，
@@ -299,7 +305,10 @@ open class VideoActivity : VendorTransitionActivity() {
             )
         }
     }
-
+    private var motionClock: PausableMonotonicFrameClock? = null
+    internal fun holdDetailUpdates() {
+        motionClock?.pause()
+    }
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -312,7 +321,7 @@ open class VideoActivity : VendorTransitionActivity() {
             com.aritxonly.bdfun.ui.BackgroundPlayback.positionMs.coerceAtLeast(0L)
         } else 0L
         // 任何方式新开视频页，都先停掉后台播放器，避免两路声音。
-        com.aritxonly.bdfun.ui.BackgroundPlayback.stopDetached()
+        com.aritxonly.bdfun.ui.BackgroundPlayback.stopDetached(::afterOneTake)
         // 同理：旧视频页若还在画中画小窗里，新视频页打开时把它关掉。
         AppGraph.pictureInPicturePages.closeOthers(this)
         applyVideoEdgeToEdge()
@@ -339,6 +348,12 @@ open class VideoActivity : VendorTransitionActivity() {
             finishForMissingRoute("视频标识")
             return
         }
+        // 只在已有卡片快照的普通入口合并重组，评论定位、直接竖屏与缺少快照的入口按原时序加载。
+        val transitionReady = androidx.compose.runtime.mutableStateOf(
+            !oneTakeRunning || route?.snapshot == null || this is PortraitFeedActivity ||
+                route.commentRoot > 0L || route.commentTarget > 0L || settings.defaultVideoComments
+        )
+        motionClock = installOneTakeTransitionClock(transitionReady)
         setContent {
             com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {
             val morphMenu = androidx.compose.runtime.remember {
@@ -347,6 +362,7 @@ open class VideoActivity : VendorTransitionActivity() {
             // 相关推荐复用搜索结果的视频行，也走同一套省略号/长按形变菜单。
             // 处理器必须在 LocalTeakMorphMenu 提供之后创建，否则读不到宿主、省略号不会出现。
             androidx.compose.runtime.CompositionLocalProvider(LocalVideoPageState provides pageState,
+                com.aritxonly.bdfun.ui.LocalVideoTransitionReady provides transitionReady.value,
                 com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings provides settings,
                 com.aritxonly.teakui.navigation.LocalTeakMorphMenu provides morphMenu,
                 com.aritxonly.bdfun.ui.LocalRichTextDependencies provides AppGraph.richTextDependencies) {
@@ -364,7 +380,6 @@ open class VideoActivity : VendorTransitionActivity() {
                     applyStatusBarStyle = { applyVideoEdgeToEdge() },
                     resyncSystemBars = { syncVideoSystemBars() },
                     syncSystemBars = { syncVideoSystemBars(it) },
-                    openVideo = { navigateToVideo(this@VideoActivity, it) },
                     openedFromVideoPage = { intent?.getBooleanExtra("fromVideoPage", false) == true },
                     hasWindow = { window != null },
                     isCellular = { AppGraph.networkSource.isCellular() },

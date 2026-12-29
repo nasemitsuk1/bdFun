@@ -121,6 +121,7 @@ private fun Modifier.livePointerInput(settings: SettingsBindings, callbacks: () 
                         tapState[0] = 0
                         pendingTap[0]?.cancel()
                         pendingTap[0] = null
+                        if (leftSide) totalDy = 0f
                         callbacks().onVerticalDragStart(leftSide)
                     } else if (centerSwipe) {
                         tapState[0] = 0

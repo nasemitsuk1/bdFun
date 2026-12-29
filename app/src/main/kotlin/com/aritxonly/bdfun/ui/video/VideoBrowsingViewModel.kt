@@ -19,6 +19,5 @@ internal class VideoBrowsingPageActions(
     val onOpenRelated: (VideoItem, Boolean) -> Boolean,
     val hasPreviousVideo: Boolean,
     val isCellular: () -> Boolean,
-    val onRemoveVisit: (String) -> Unit,
     val playRelatedTransition: (VideoItem, android.graphics.Rect?, Float, Boolean) -> Unit,
 )

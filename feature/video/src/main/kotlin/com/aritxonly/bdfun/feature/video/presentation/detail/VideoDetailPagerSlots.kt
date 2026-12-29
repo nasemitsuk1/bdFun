@@ -10,6 +10,8 @@ class VideoMetadataVisuals(val appearance: VideoMetadataAppearance, val slots: V
 class VideoDetailRenderActions(
     val metadata: VideoMetadataActions, val onPage: (VideoPage) -> Unit, val onRelated: (VideoItem) -> Unit,
     val onToggleSeasonFavorite: () -> Unit = {},
+    val onLocalItem: (VideoItem) -> Unit = onRelated,
+    val onCollectionPage: (VideoPage) -> Unit = onPage,
 )
 class VideoDetailPagerSlots(
     val metadata: @Composable () -> VideoMetadataVisuals,

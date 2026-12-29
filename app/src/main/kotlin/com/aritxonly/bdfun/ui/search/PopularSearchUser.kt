@@ -59,7 +59,7 @@ private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(user.name, color = colors.onBackground, fontSize = 14.sp, lineHeight = 17.sp,
+                    Text(user.name, color = membershipNameColor(user.mid, colors.onBackground, user.vip), fontSize = 14.sp, lineHeight = 17.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (user.level in 1..6) {
                         Spacer(Modifier.width(4.dp))
@@ -95,6 +95,7 @@ private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit
                             androidx.compose.runtime.CompositionLocalProvider(
                                 LocalGridCardStyle provides GridCardStyle(
                                     // 在原来的 10%/15% 基础上再放大 10%；卡片外框比例由固定行高保持。
+                                    titleLineHeightSp = 18f + 1.5f / density.fontScale,
                                     textScale = 1.21f,
                                     metricsScale = 1.265f,
                                     showDanmaku = false,

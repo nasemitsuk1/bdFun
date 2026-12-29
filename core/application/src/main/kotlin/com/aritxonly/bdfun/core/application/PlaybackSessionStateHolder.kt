@@ -56,6 +56,10 @@ class PlaybackSessionStateHolder(private val scope: CoroutineScope) {
         if (this.owner === owner) mutableState.update { it.copy(fullscreen = fullscreen) }
     }
     fun requestHandOff() { mutableState.update { it.copy(handOffRequested = true) } }
+    fun shouldHandOff(player: PlaybackController) = controller === player && state.value.handOffRequested
+    fun cancelHandOff(player: PlaybackController) {
+        if (shouldHandOff(player)) cancelHandOff()
+    }
     fun cancelHandOff() { mutableState.update { it.copy(handOffRequested = false) } }
     fun adopt(controller: PlaybackController) {
         bind(controller)

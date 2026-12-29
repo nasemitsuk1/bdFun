@@ -36,7 +36,7 @@ fun FeedTopBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
+                .padding(top = rememberStatusBarTop())
                 .padding(vertical = 8.dp),
         ) {
             TeakSegmentedBar(

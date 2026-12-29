@@ -38,6 +38,23 @@ class VideoDetailStateHolder(
     val state = mutableState.asStateFlow()
     private var revision = 0L
     private var streamRevision = 0L
+    private var qualityRevision = 0L
+
+    /** 已有 DASH 轨直接切换。补取缺失档位时保留原流，拒绝迟到的响应和服务端降档。 */
+    suspend fun requestQuality(request: VideoStreamRequest): Boolean? {
+        val ticket = ++qualityRevision
+        val stream = streamRevision
+        if (request.quality == 0 || state.value.playInfo?.qualities?.any {
+                it.id == request.quality && it.videoUrl.isNotBlank()
+            } == true) return true
+        val result = playback.playInfo(request)
+        if (ticket != qualityRevision || stream != streamRevision) return null
+        val info = (result as? Outcome.Success)?.value ?: return false
+        if (info.qualities.none { it.id == request.quality && it.videoUrl.isNotBlank() }) return false
+        publish { it.copy(playInfo = info, playError = null) }
+        return true
+    }
+
     private var danmakuRevision = 0L
     /** 本地列表独立保存，避免覆盖接口返回的原合集。 */
     fun setLocalCollection(items: List<VideoItem>, title: String) {

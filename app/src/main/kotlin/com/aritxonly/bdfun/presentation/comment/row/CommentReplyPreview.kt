@@ -22,7 +22,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import com.aritxonly.bdfun.design.foldDurationMs
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,15 +38,16 @@ import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import com.aritxonly.teakui.interaction.blockTouches
 import com.aritxonly.teakui.theme.LocalTeakContentColors
 
-private const val CommentReplyFoldDurationMs = 290
-
 @Composable
 internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
     if (item.replyCount <= 0) return
     val animate = LocalSettingsBindings.current.animationsEnabled
+    val height = remember(item.rpid) { mutableIntStateOf(0) }
+    val travel = if (height.intValue > 0) height.intValue / LocalDensity.current.density else item.previewReplies.size * 26f
+    val duration = foldDurationMs(travel, !actions.repliesCollapsed)
     val transition = updateTransition(!actions.repliesCollapsed, label = "comment-reply-preview")
     val progress = transition.animateFloat(
-        transitionSpec = { if (animate) tween(CommentReplyFoldDurationMs, easing = TextFoldEasing) else snap() },
+        transitionSpec = { if (animate) tween(duration, easing = TextFoldEasing) else snap() },
         label = "comment-reply-fold-progress",
     ) { if (it) 1f else 0f }
     // 全屏面板没有内容页的分组底色：浅色主题的 groupedBackground 是近白色，会在黑面板上糊成一块白斑。
@@ -57,7 +61,7 @@ internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(com.aritxonly.teakui.teakContainerShape())
             // 非面板入口沿用分组底色，和详情合集保持一致，避免透明叠色随父背景变化。
             .background(replyBackground)
             .padding(horizontal = 10.dp, vertical = 10.dp),
@@ -67,10 +71,12 @@ internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
             transition.AnimatedVisibility(
                 visible = { it },
                 modifier = Modifier.blockTouches(actions.repliesCollapsed),
-                enter = if (animate) expandVertically(tween(CommentReplyFoldDurationMs, easing = TextFoldEasing), expandFrom = Alignment.Top) else EnterTransition.None,
-                exit = if (animate) shrinkVertically(tween(CommentReplyFoldDurationMs, easing = TextFoldEasing), shrinkTowards = Alignment.Top) else ExitTransition.None,
+                enter = if (animate) expandVertically(tween(duration, easing = TextFoldEasing), expandFrom = Alignment.Top) else EnterTransition.None,
+                exit = if (animate) shrinkVertically(tween(duration, easing = TextFoldEasing), shrinkTowards = Alignment.Top) else ExitTransition.None,
             ) {
-                CommentPreviewRows(item, actions, animate, bottomGap = if (allVisible) 0.dp else 8.dp)
+                Box(Modifier.onSizeChanged { height.intValue = it.height }) {
+                    CommentPreviewRows(item, actions, animate, duration, bottomGap = if (allVisible) 0.dp else 8.dp)
+                }
             }
         }
         CommentPreviewLinks(item.replyCount, allVisible, actions) { progress.value }
@@ -82,10 +88,11 @@ private fun CommentPreviewRows(
     item: CommentItem,
     actions: CommentPreviewActions,
     animate: Boolean,
+    duration: Int,
     bottomGap: Dp,
 ) {
-    val bounds = remember(animate) {
-        BoundsTransform { _, _ -> if (animate) tween(CommentReplyFoldDurationMs, easing = TextFoldEasing) else snap() }
+    val bounds = remember(animate, duration) {
+        BoundsTransform { _, _ -> if (animate) tween(duration, easing = TextFoldEasing) else snap() }
     }
     LookaheadScope {
         val scope = this

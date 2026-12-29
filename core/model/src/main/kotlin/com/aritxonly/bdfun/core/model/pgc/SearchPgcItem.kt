@@ -18,4 +18,15 @@ data class SearchPgcItem(
     val score: String = "",
     val pubdate: Long = 0L,
     val desc: String = "",
+    val presentation: SearchPgcPresentation = SearchPgcPresentation(),
+) {
+    val votes get() = presentation.votes
+    val badge get() = presentation.badge
+    val followed get() = presentation.followed
+}
+
+data class SearchPgcPresentation(
+    val votes: Long = 0,
+    val badge: String = "",
+    val followed: Boolean? = null,
 )

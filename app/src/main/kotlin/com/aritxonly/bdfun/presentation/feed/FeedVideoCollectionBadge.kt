@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** 视频卡右上角的小胶囊：充电专属（黄）与合集（主题色）。 */
+/** 视频卡右上角的小胶囊：充电专属（橙）与合集（主题色）。 */
 @Composable
 internal fun BoxScope.FeedVideoBadges(isCollection: Boolean, isCharge: Boolean) {
     if (!isCollection && !isCharge) return
@@ -26,16 +26,10 @@ internal fun BoxScope.FeedVideoBadges(isCollection: Boolean, isCharge: Boolean) 
     Row(
         modifier = Modifier
             .align(Alignment.TopEnd)
-            .padding(top = 8.dp, end = 8.dp),
+            .padding(top = VideoBadgeInset, end = VideoBadgeInset),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (isCharge) {
-            FeedBadge(
-                text = "充电",
-                background = FeedChargeBadgeYellow,
-                content = Color(0xFF3D2E00),
-            )
-        }
+        if (isCharge) ChargeBadge()
         if (isCollection) {
             FeedBadge(
                 text = "合集",
@@ -47,7 +41,7 @@ internal fun BoxScope.FeedVideoBadges(isCollection: Boolean, isCharge: Boolean) 
 }
 
 @Composable
-private fun FeedBadge(text: String, background: Color, content: Color) {
+internal fun FeedBadge(text: String, background: Color, content: Color) {
     Box(
         modifier = Modifier
             .clip(Capsule())
@@ -64,6 +58,3 @@ private fun FeedBadge(text: String, background: Color, content: Color) {
         )
     }
 }
-
-/** 充电专属的黄色底：和合集一样带一点透明，压在封面上不突兀。 */
-private val FeedChargeBadgeYellow = Color(0xFFFFC107).copy(alpha = 0.92f)

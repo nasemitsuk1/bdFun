@@ -3,8 +3,12 @@ package com.aritxonly.bdfun.ui
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.LayerOutsets
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -66,10 +70,18 @@ fun BoxScope.ScrollTopButton(
                 end = if (start) 0.dp else horizontalPadding,
                 bottom = bottomPadding,
             ),
-        enter = fadeIn(tween(180)),
-        exit = fadeOut(tween(140)),
+        enter = EnterTransition.None,
+        exit = ExitTransition.None,
     ) {
-        Box(Modifier.size(40.dp)) {
+        // 淡入淡出的离屏层要覆盖圆钮外的投影，避免按按钮的方形边界截断。
+        val opacity = transition.animateFloat(
+            transitionSpec = { tween(if (targetState == EnterExitState.Visible) 180 else 140) },
+            label = "scrollTopOpacity",
+        ) { if (it == EnterExitState.Visible) 1f else 0f }
+        Box(Modifier.size(40.dp).graphicsLayer {
+            outsets = LayerOutsets(24.dp)
+            alpha = opacity.value
+        }) {
             if (com.aritxonly.teakui.theme.TeakUiStyle.isClassic) {
                 // 经典样式顶栏按钮都只留图标；回到顶部是全站唯一的玻璃圆钮，这里补上底。
                 Box(

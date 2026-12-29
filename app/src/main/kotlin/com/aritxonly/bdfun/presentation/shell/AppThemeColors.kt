@@ -85,7 +85,10 @@ internal fun BdFunTheme(
     colors: AppThemeColors = rememberAppThemeColors(settings, dark),
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalTeakUseProvidedPalette provides colors.useGeneratedPalette) {
+    CompositionLocalProvider(
+        LocalTeakUseProvidedPalette provides colors.useGeneratedPalette,
+        com.aritxonly.bdfun.ui.LocalMembership provides AppGraph.membership,
+    ) {
         TeakUITheme(
             mode = settings.designThemeMode,
             cornerRadius = BdFunContainerRadius,

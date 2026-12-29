@@ -72,7 +72,6 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
     videos: List<com.aritxonly.bdfun.data.VideoItem>,
     keyPrefix: String,
     onOpenVideo: (com.aritxonly.bdfun.data.VideoItem) -> Unit,
-    onLongPressVideo: ((com.aritxonly.bdfun.data.VideoItem) -> Unit)? = null,
     /** 长按/省略号统一传入窗口坐标，菜单锚定在卡片上。 */
     onVideoMenu: ((com.aritxonly.bdfun.data.VideoItem, androidx.compose.ui.geometry.Rect) -> Unit)? = null,
     selectedIds: Set<String>? = null,
@@ -121,7 +120,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
             }
         } else null
         val itemContext = LocalContext.current
-        val cardRadiusPx = with(LocalDensity.current) { 10.dp.toPx() }
+        val cardRadiusPx = with(LocalDensity.current) { com.aritxonly.teakui.teakContainerRadius(10.dp).toPx() }
         val open = {
             onBeforeOpen?.invoke(video)
             if (enableOneTake) {
@@ -156,7 +155,6 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
                 history = history?.historyProgress(),
                 viewedAt = history?.viewedAt ?: 0L,
             ),
-            onLongClick = onLongPressVideo?.let { longPress -> { longPress(video) } },
             onLongPressRect = if (morph != null && pointMenuState != null) {
                 { rect -> morph(video, pointMenuState, androidx.compose.ui.geometry.Offset(rect.left, rect.top)) }
             } else onVideoMenu?.let { menu -> { rect -> menu(video, rect) } },
@@ -297,80 +295,6 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.searchPgcResult
     }
 }
 
-@androidx.compose.runtime.Composable
-private fun SearchPgcRow(item: SearchPgcItem) {
-    val context = LocalContext.current
-    val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
-    val colors = MiuixTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(anchor.modifier)
-            .reuseMediaCardLayer()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.surfaceContainer)
-            .padding(8.dp)
-            .clickable { anchor.openSeason(context, item.seasonId) { openPgc(context, item.seasonId) } },
-        verticalAlignment = Alignment.Top,
-    ) {
-        AsyncImage(
-            model = rememberImageRequest(item.cover),
-            contentDescription = item.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .width(100.dp)
-                .aspectRatio(3f / 4f)
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.surfaceContainerHigh),
-        )
-        Spacer(Modifier.width(12.dp))
-        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-            Text(
-                text = item.title,
-                color = colors.onBackground,
-                fontSize = 14.sp,
-                lineHeight = 19.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(6.dp))
-            val meta = remember(item.typeName, item.score, item.areas) {
-                listOfNotNull(
-                    item.typeName.takeIf { it.isNotBlank() },
-                    item.score.takeIf { it.isNotBlank() }?.let { "评分 $it" },
-                    item.areas.takeIf { it.isNotBlank() },
-                ).joinToString(" · ")
-            }
-            if (meta.isNotBlank()) {
-                Text(
-                    text = meta,
-                    color = colors.onBackgroundVariant,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
-            }
-            val extra = remember(item.styles, item.indexShow) {
-                listOfNotNull(
-                    item.styles.takeIf { it.isNotBlank() },
-                    item.indexShow.takeIf { it.isNotBlank() },
-                ).joinToString(" · ")
-            }
-            if (extra.isNotBlank()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = extra,
-                    color = colors.onBackgroundVariant,
-                    fontSize = 12.sp,
-                    maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
 /** 稳定 key：同一 bvid 的多次出现用出现序号区分，删除中间项时后面的 key 不变。 */
 private fun stableVideoKeys(videos: List<VideoItem>, keyPrefix: String): List<String> {
     val seen = HashMap<String, Int>()
@@ -379,9 +303,4 @@ private fun stableVideoKeys(videos: List<VideoItem>, keyPrefix: String): List<St
         seen[video.bvid] = occurrence + 1
         "$keyPrefix${video.bvid}#$occurrence"
     }
-}
-
-/** 番剧/影视卡片只带 season_id 进详情页，避免为找首集多拉一整季。 */
-private fun openPgc(context: android.content.Context, seasonId: Long) {
-    com.aritxonly.bdfun.presentation.pgc.openBangumi(context, seasonId)
 }

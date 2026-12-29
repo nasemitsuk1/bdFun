@@ -22,6 +22,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.aritxonly.teakui.icons.TeakIcons
+import com.aritxonly.teakui.icons.lucide.Gem
+import com.aritxonly.teakui.icons.AppGlyph
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,7 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
 import com.aritxonly.bdfun.AppAccent
 import com.aritxonly.bdfun.core.model.live.LiveChatKind
 import com.aritxonly.bdfun.core.model.live.LiveChatMessage
@@ -152,9 +155,13 @@ internal fun LiveChatRow(message: LiveChatMessage) {
 @Composable
 private fun LiveLevelBadge(level: Int) {
     if (level <= 0) return
-    Text("◆ $level", Modifier.padding(end = 4.dp).background(Color(0xC349649B), Capsule())
-        .padding(horizontal = 5.dp, vertical = 1.dp), color = Color.White, fontSize = 10.sp,
-        lineHeight = 13.sp, fontWeight = FontWeight.SemiBold)
+    val tint = Color(0xFF94BCFF)
+    Row(Modifier.clip(Capsule()).background(tint.copy(alpha = 0.16f))
+        .padding(horizontal = 5.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+        AppGlyph(TeakIcons.Gem, tint, size = 10.dp)
+        Spacer(Modifier.width(2.dp))
+        Text(level.toString(), color = tint, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable
@@ -171,7 +178,7 @@ private fun ChatDanmaku(message: LiveChatMessage) {
             }
             appendInlineContent(key, label)
         }
-        if (message.wealthLevel > 0) badge("wealth", "◆ ${message.wealthLevel}", 10, 16) {
+        if (message.wealthLevel > 0) badge("wealth", message.wealthLevel.toString(), 9, 27) {
             LiveLevelBadge(message.wealthLevel)
         }
         message.medalName?.takeIf { it.isNotBlank() }?.let { name ->
@@ -184,7 +191,9 @@ private fun ChatDanmaku(message: LiveChatMessage) {
         fun emote(url: String, token: String, height: Int) {
             val key = "face${inline.size}"
             inline[key] = InlineTextContent(Placeholder(height.sp, height.sp, PlaceholderVerticalAlign.TextCenter)) {
-                AsyncImage(url, token, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                SubcomposeAsyncImage(model = url, contentDescription = token, modifier = Modifier.fillMaxSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    error = { Text(token.trim('[', ']'), fontSize = 10.sp, maxLines = 1, color = Color.White) })
             }
             appendInlineContent(key, token.ifBlank { "表情" })
         }

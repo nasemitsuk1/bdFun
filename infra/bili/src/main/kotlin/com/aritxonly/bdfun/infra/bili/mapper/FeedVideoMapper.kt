@@ -9,7 +9,7 @@ import com.aritxonly.bdfun.infra.bili.biliImage as image
 import com.aritxonly.bdfun.infra.bili.dto.*
 import org.json.JSONObject
 
-internal fun readFeedVideo(item: JSONObject): VideoFeedDto? {
+internal fun readFeedVideo(item: JSONObject, playOnly: Boolean = false): VideoFeedDto? {
     val bvid = item.s("bvid")
     if (bvid.isBlank()) return null
     val owner = item.optJSONObject("owner")
@@ -17,7 +17,8 @@ internal fun readFeedVideo(item: JSONObject): VideoFeedDto? {
     return VideoFeedDto(
         bvid, item.l("id").takeIf { it > 0 } ?: item.l("aid"), item.s("title"), item.s("pic"),
         VideoOwnerDto(owner?.s("name").orEmpty(), owner?.s("face").orEmpty(), owner?.l("mid") ?: 0),
-        readVideoStats(item.optJSONObject("stat")),
+        if (playOnly) VideoStatsDto(item.optJSONObject("stat")?.l("view") ?: 0L, 0, 0, 0, 0, 0, 0)
+        else readVideoStats(item.optJSONObject("stat")),
         VideoTimingDto(item.l("pubdate"), item.optInt("duration", 0), item.l("cid"),
             readVideoDimension(item.optJSONObject("dimension"))),
         item.s("tname"), item.s("track_id"), reason.takeUnless { it.isFollowLabel() }.orEmpty(),

@@ -125,7 +125,7 @@ private class VideoPlayerGestureBindings(
     private val onDrag: (Boolean, Float) -> Unit = { leftSide, totalDy ->
         val next = (dragBase - totalDy / 1200f).coerceIn(0f, 1f)
         if (leftSide) {
-            applyBrightness(activity, next)
+            applyBrightness(activity, next, totalDy)
             brightnessTip = next
         } else {
             setVolumeRatio(audio, next)

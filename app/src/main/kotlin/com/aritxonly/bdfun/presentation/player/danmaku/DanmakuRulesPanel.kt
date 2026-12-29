@@ -28,13 +28,12 @@ internal fun DanmakuCloudRulesEntry(onInteract: () -> Unit, maxBodyHeight: andro
     DmActionRow(title = "云端屏蔽规则", onClick = { onInteract(); open = true })
     MiuixBottomSheet(show = open, title = "云端屏蔽规则", onDismissRequest = { open = false }, maxBodyHeight = maxBodyHeight) { padding ->
         val state by controller.state.collectAsState()
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-            DanmakuRulesPanel(
-                state.rules, onBack = { open = false },
-                add = controller::addRule, remove = controller::deleteRule,
-                sync = { controller.syncConfig(DanmakuCloudConfig.from(page.settings)) },
-            )
-        }
+        DanmakuRulesPanel(
+            state.rules, onBack = { open = false },
+            add = controller::addRule, remove = controller::deleteRule,
+            sync = { controller.syncConfig(DanmakuCloudConfig.from(page.settings)) },
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+        )
     }
 }
 
@@ -43,49 +42,59 @@ private fun DanmakuRulesPanel(
     rules: List<DanmakuCloudRule>, onBack: () -> Unit,
     add: suspend (DanmakuRuleKind, String) -> Boolean, remove: suspend (Long) -> Boolean,
     sync: suspend () -> Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val colors = MiuixTheme.colorScheme
+    val buttonColors = danmakuModalButtonColors()
     var kind by remember { mutableStateOf(DanmakuRuleKind.Keyword) }
     var value by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        TeakSlotButton(onClick = onBack) { Text("返回") }
-        DanmakuRuleKind.entries.forEach { option ->
-            TeakSlotButton(onClick = { kind = option }) { Text(if (option == kind) "✓ ${option.label()}" else option.label()) }
-        }
-    }
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicTextField(value, { value = it }, modifier = Modifier.weight(1f).padding(8.dp), singleLine = true,
-            textStyle = TextStyle(color = colors.onBackground), cursorBrush = SolidColor(colors.primary),
-            decorationBox = { field ->
-                Box {
-                    if (value.isBlank()) Text(if (kind == DanmakuRuleKind.Sender) "发送者哈希" else "输入${kind.label()}",
-                        color = colors.onSurfaceVariantSummary)
-                    field()
+    LazyColumn(modifier) {
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TeakSlotButton(onClick = onBack, colors = buttonColors, modifier = Modifier.weight(1f), insideMargin = PaddingValues(4.dp)) { Text("返回", maxLines = 1) }
+                DanmakuRuleKind.entries.forEach { option ->
+                    TeakSlotButton(onClick = { kind = option }, colors = buttonColors, modifier = Modifier.weight(1f), insideMargin = PaddingValues(4.dp)) {
+                        Text(if (option == kind) "✓ ${option.label()}" else option.label(), maxLines = 1)
+                    }
                 }
-            })
-        TeakSlotButton(enabled = value.isNotBlank() && !busy, onClick = {
-            busy = true
-            scope.launch {
-                try { if (add(kind, value)) value = "" else context.showToast("添加屏蔽规则失败") }
-                finally { busy = false }
             }
-        }) { Text("添加") }
-    }
-    TeakSlotButton(enabled = !busy, onClick = {
-        busy = true
-        scope.launch {
-            try { context.showToast(if (sync()) "弹幕设置已同步" else "同步失败，请确认已登录") }
-            finally { busy = false }
         }
-    }) { Text("上传当前弹幕设置") }
-    LazyColumn {
+        item {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                BasicTextField(value, { value = it }, modifier = Modifier.weight(1f).padding(8.dp), singleLine = true,
+                    textStyle = TextStyle(color = colors.onBackground), cursorBrush = SolidColor(colors.primary),
+                    decorationBox = { field ->
+                        Box {
+                            if (value.isBlank()) Text(if (kind == DanmakuRuleKind.Sender) "发送者哈希" else "输入${kind.label()}",
+                                color = colors.onSurfaceVariantSummary)
+                            field()
+                        }
+                    })
+                TeakSlotButton(enabled = value.isNotBlank() && !busy, colors = buttonColors, onClick = {
+                    busy = true
+                    scope.launch {
+                        try { if (add(kind, value)) value = "" else context.showToast("添加屏蔽规则失败") }
+                        finally { busy = false }
+                    }
+                }) { Text("添加") }
+            }
+        }
+        item {
+            TeakSlotButton(enabled = !busy, colors = buttonColors, onClick = {
+                busy = true
+                scope.launch {
+                    try { context.showToast(if (sync()) "弹幕设置已同步" else "同步失败，请确认已登录") }
+                    finally { busy = false }
+                }
+            }) { Text("上传当前弹幕设置") }
+        }
         items(rules, key = { it.id }) { rule ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${rule.kind.label()} · ${rule.value}", color = colors.onBackground, modifier = Modifier.weight(1f))
-                TeakSlotButton(onClick = { scope.launch { if (!remove(rule.id)) context.showToast("移除屏蔽规则失败") } }) { Text("移除") }
+                TeakSlotButton(colors = buttonColors, onClick = { scope.launch { if (!remove(rule.id)) context.showToast("移除屏蔽规则失败") } }) { Text("移除") }
             }
         }
     }

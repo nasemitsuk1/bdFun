@@ -62,7 +62,7 @@ private fun LiveRoomRender.PanelChip(panel: LivePanel) {
             verticalAlignment = Alignment.CenterVertically) {
             Text(panel.title, color = Color.White, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
             if (panel == LivePanel.More) Icon(teakBackIcon(), null,
-                Modifier.size(14.dp).then(Modifier.graphicsLayer { rotationZ = 180f }), Color.White)
+                Modifier.size(11.dp).then(Modifier.graphicsLayer { rotationZ = 180f }), Color.White)
         }
     }
 }

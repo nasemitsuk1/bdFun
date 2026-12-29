@@ -19,7 +19,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -98,7 +97,6 @@ private fun BoxScope.InlineChromeMasks() {
 @Composable
 private fun BoxScope.InlineChromeTopActions(state: InlineChromeState, actions: InlineChromeActions) {
     val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
-    val openStack = LocalOpenVideoStack.current
     Row(
         modifier = Modifier
             .align(Alignment.TopStart)
@@ -108,10 +106,10 @@ private fun BoxScope.InlineChromeTopActions(state: InlineChromeState, actions: I
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        InlineTopIcon(size = 34.dp, onClick = actions.onBack, onLongClick = openStack) {
+        InlineTopIcon(size = 34.dp, onClick = actions.onBack) {
             InlineBackGlyph()
         }
-        InlineTopIcon(size = 34.dp, onClick = actions.onHome, onLongClick = openStack) {
+        InlineTopIcon(size = 34.dp, onClick = actions.onHome) {
             InlineHomeGlyph(tint = Color.White)
         }
     }
@@ -141,7 +139,7 @@ private fun BoxScope.InlineChromeTopActions(state: InlineChromeState, actions: I
 private fun BoxScope.InlineChromeTransport(state: InlineChromeState, actions: InlineChromeActions, appearance: InlinePlayerAppearance) {
     if (state.chapters.isNotEmpty()) {
         ChapterTitleAction(state.chapters.chapterAt(state.positionMs)?.title ?: "章节", actions.onOpenChapters,
-            Modifier.align(Alignment.BottomStart).padding(start = 39.dp, bottom = 39.dp))
+            Modifier.align(Alignment.BottomStart).padding(start = 39.dp, bottom = 39.dp), ripple = false)
     }
     Row(
         modifier = Modifier
@@ -175,7 +173,7 @@ private fun BoxScope.InlineChromeTransport(state: InlineChromeState, actions: In
             maxLines = 1,
         )
         Spacer(Modifier.width(7.dp))
-        if (state.portraitVideo) LocalPortraitMode.current?.takeIf { it.showEntry }?.let { mode ->
+        LocalPortraitMode.current?.takeIf { it.showEntry }?.let { mode ->
             PortraitModeButton(toDetail = false) {
                 actions.onFullscreen(mode)
             }
@@ -190,7 +188,6 @@ private fun BoxScope.InlineChromeTransport(state: InlineChromeState, actions: In
 internal fun InlineTopIcon(
     onClick: () -> Unit,
     size: androidx.compose.ui.unit.Dp = 34.dp,
-    onLongClick: (() -> Unit)? = null,
     description: String? = null,
     content: @Composable () -> Unit,
 ) {
@@ -200,7 +197,7 @@ internal fun InlineTopIcon(
             .size(size)
             .clip(RoundedCornerShape(50))
             .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
-            .combinedClickable(interactionSource = null, indication = null, onClick = onClick, onLongClick = onLongClick),
+            .clickable(interactionSource = null, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         content()

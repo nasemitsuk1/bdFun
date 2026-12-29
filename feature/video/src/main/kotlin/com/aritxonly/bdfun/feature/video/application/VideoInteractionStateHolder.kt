@@ -89,10 +89,10 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
 
     suspend fun loadSeasonFavorite() {
         val detail = mutableState.value.detail ?: return
-        if (detail.isPgc || detail.ugcSeasonId <= 0) return
+        if ((if (detail.isPgc) detail.seasonId else detail.ugcSeasonId) <= 0) return
         val version = revision
         val readVersion = ++seasonFavoriteRevision
-        val result = repository.seasonFavorite(detail.bvid)
+        val result = if (detail.isPgc) repository.pgcFollowed(detail.seasonId) else repository.seasonFavorite(detail.bvid)
         if (version == revision && readVersion == seasonFavoriteRevision && result is Outcome.Success) mutableState.update { it.copy(favorites = it.favorites.copy(season = it.season.copy(selected = result.value))) }
     }
 
@@ -100,12 +100,14 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
         val current = mutableState.value
         val detail = current.detail ?: return "合集不可用"
         val selected = current.seasonFav ?: return "订阅状态尚未加载"
-        if (detail.isPgc || detail.ugcSeasonId <= 0 || current.seasonFavBusy) return "合集不可用"
+        val id = if (detail.isPgc) detail.seasonId else detail.ugcSeasonId
+        if (id <= 0 || current.seasonFavBusy) return "合集不可用"
         val version = revision
         val actionVersion = ++seasonFavoriteRevision
         mutableState.update { it.copy(favorites = it.favorites.copy(season = it.season.copy(busy = true))) }
         try {
-            return when (val result = repository.setSeasonFavorite(detail.ugcSeasonId, !selected)) {
+            val result = if (detail.isPgc) repository.setPgcFollowed(id, !selected) else repository.setSeasonFavorite(id, !selected)
+            return when (result) {
                 is Outcome.Success -> { if (version == revision && actionVersion == seasonFavoriteRevision) mutableState.update { it.copy(favorites = it.favorites.copy(season = it.season.copy(selected = !selected))) }; null }
                 is Outcome.Failure -> result.error.messageOr("订阅操作失败")
             }

@@ -37,7 +37,7 @@ internal fun CollectionPulse(color: Color, playing: Boolean = LocalCollectionPla
                 5 -> .34f
                 else -> .21f
             }
-            val wave = if (playing) sin((phase.value - i / 7f) * 6.283185f) else 0f
+            val wave = sin((phase.value - i / 7f) * 6.283185f)
             val half = (size.height * (height + wave * if (i == 3) .07f else .12f) - stroke) / 2
             val x = center.x + (i - 3) * size.width * .154f
             drawLine(color, Offset(x, center.y - half), Offset(x, center.y + half), stroke, StrokeCap.Round)

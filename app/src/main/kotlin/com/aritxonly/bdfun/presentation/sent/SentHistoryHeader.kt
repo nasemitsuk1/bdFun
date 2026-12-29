@@ -18,10 +18,9 @@ import com.aritxonly.teakui.TeakPageTitle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun SentHistoryHeader() {
+internal fun SentHistoryHeader(title: String = "我的评论与弹幕", showNotice: Boolean = true) {
     val colors = MiuixTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-        val title = "我的评论与弹幕"
         TeakPageTitle(title) {
             val pageChrome = com.aritxonly.teakui.chrome.LocalTeakPageScrollState.current
             Spacer(Modifier.height(52.dp))
@@ -41,6 +40,7 @@ internal fun SentHistoryHeader() {
                 fontWeight = FontWeight.Normal,
             )
         }
+        if (!showNotice) return@Column
         Spacer(Modifier.height(6.dp))
         Text(
             text = "仅记录在本 App 内发出的评论与弹幕",

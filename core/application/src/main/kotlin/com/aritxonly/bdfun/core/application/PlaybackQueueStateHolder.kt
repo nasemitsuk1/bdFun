@@ -14,7 +14,12 @@ data class PlaybackQueueState(
     val collectionTitle: String = "",
     val autoContinue: Boolean = true,
     val loadingMore: Boolean = false,
-)
+    /** 仅在当前队列内生效，打开新来源时恢复默认优先级。 */
+    val preferVideoCollection: Boolean = false,
+) {
+    val canContinueSource get() = !preferVideoCollection && autoContinue && index in items.indices
+    val hasSourceNext get() = canContinueSource && index < items.lastIndex
+}
 
 /** 收藏/历史/稍后再看的队列由进程容器持有，顺序与旧连播规则一致。 */
 class PlaybackQueueStateHolder {
@@ -47,10 +52,21 @@ class PlaybackQueueStateHolder {
         val index = current.items.indexOfFirst { it.bvid == bvid }
         if (index >= 0) mutableState.value = current.copy(index = index)
     }
-    fun hasNext(): Boolean = state.value.let { it.autoContinue && it.index >= 0 && it.index + 1 < it.items.size }
+    @Synchronized fun chooseVideoCollection() {
+        val current = state.value
+        if (current.index in current.items.indices) mutableState.value = current.copy(preferVideoCollection = true)
+    }
+
+    @Synchronized fun chooseSource(bvid: String) {
+        val current = state.value
+        val index = current.items.indexOfFirst { it.bvid == bvid }
+        if (index >= 0) mutableState.value = current.copy(index = index, preferVideoCollection = false)
+    }
+
+    fun hasNext(): Boolean = state.value.hasSourceNext
     @Synchronized fun next(): VideoItem? {
         val before = state.value
-        if (!before.autoContinue || before.index < 0 || before.index + 1 >= before.items.size) return null
+        if (!before.hasSourceNext) return null
         val next = before.copy(index = before.index + 1)
         mutableState.value = next
         return next.items[next.index]

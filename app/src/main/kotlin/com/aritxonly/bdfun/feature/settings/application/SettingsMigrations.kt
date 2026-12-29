@@ -2,6 +2,7 @@ package com.aritxonly.bdfun.feature.settings.application
 
 import com.aritxonly.bdfun.core.model.settings.BASE_CDN_ID
 import com.aritxonly.bdfun.core.domain.SettingsPreferences
+import com.aritxonly.bdfun.core.domain.LauncherIconModes
 
 internal fun migrateSettings0(prefs: SettingsPreferences) {
         // main 已将独立入口合并到 HyperOS 4，兼容清理旧开关键。
@@ -86,3 +87,18 @@ internal fun migrateSettings2(prefs: SettingsPreferences) {
             prefs.edit().putInt("sponsor_skip_mode", if (legacy) 1 else 0).apply()
         }
     }
+
+/** 桌面图标从「是否使用原版图标」升级为独立模式；新值写入后以新值为准。 */
+internal fun migrateSettings3(prefs: SettingsPreferences) {
+    if (!prefs.contains("launcher_icon_mode")) {
+        val mode = if (prefs.getBoolean("legacy_launcher_icon", false)) {
+            LauncherIconModes.LEGACY
+        } else {
+            LauncherIconModes.PINK
+        }
+        prefs.edit().putString("launcher_icon_mode", mode).apply()
+    }
+    if (prefs.getString("launcher_icon_mode", null) == "system") {
+        prefs.edit().putString("launcher_icon_mode", LauncherIconModes.PINK).apply()
+    }
+}

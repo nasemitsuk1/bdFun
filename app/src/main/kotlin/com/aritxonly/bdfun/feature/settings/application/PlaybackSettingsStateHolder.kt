@@ -26,6 +26,13 @@ internal class PlaybackSettingsStateHolder(
     private val qualitySettings = PlaybackQualitySettings(prefs) { key, initial -> stateCell(key, initial) }
     private val lowPowerState = stateCell("lowPowerState", prefs.getBoolean("low_power", false))
     private val autoRotateState = stateCell("autoRotateState", prefs.getBoolean("auto_rotate", true))
+    private val defaultVideoCommentsState = stateCell("defaultVideoCommentsState", prefs.getBoolean("default_video_comments", false))
+    override var defaultVideoComments: Boolean
+        get() = defaultVideoCommentsState.value
+        set(value) {
+            defaultVideoCommentsState.value = value
+            prefs.edit().putBoolean("default_video_comments", value).apply()
+        }
     private val portraitEntryState = stateCell("portraitEntryState", prefs.getBoolean("show_portrait_entry", true))
     override var showPortraitEntry: Boolean
         get() = portraitEntryState.value
@@ -36,12 +43,10 @@ internal class PlaybackSettingsStateHolder(
     private val immersiveStatusState = stateCell("immersiveStatusState", prefs.getBoolean("immersive_status", false))
     private val decoderState = stateCell("decoderState", prefs.getInt("decoder_mode", 0))
     private val codecPreferenceState = stateCell("codecPreferenceState", prefs.getString("codec_preference", "auto") ?: "auto")
-
     // 默认用「原地址」：自动测速要下载多个节点的 1MB 样本，不能作为默认行为。
     private val cdnServiceState = stateCell("cdnServiceState",
         prefs.getString("cdn_service", BASE_CDN_ID) ?: BASE_CDN_ID,
     )
-
     private val backgroundPipState = stateCell("backgroundPipState", prefs.getBoolean("background_pip", false))
     /** 退出 APP 后继续出声（默认关）。和视频页「更多」里的后台播放是同一个开关。 */
     private val backgroundPlayState = stateCell("backgroundPlayState", prefs.getBoolean("background_play", false))
@@ -52,13 +57,10 @@ internal class PlaybackSettingsStateHolder(
     private val exitVideoControlState = stateCell("exitVideoControlState", prefs.getInt("exit_video_control", 1))
     private val discBreathEnabledState = stateCell("discBreathEnabledState", prefs.getBoolean("disc_breath_enabled", false))
     private val discBreathCoverColorState = stateCell("discBreathCoverColorState", prefs.getBoolean("disc_breath_cover_color", false))
-
     /** 进入视频是否自动播放（默认开）。 */
     private val autoPlayState = stateCell("autoPlayState", prefs.getBoolean("auto_play", true))
-
     private val autoFullscreenState = stateCell("autoFullscreenState", prefs.getBoolean("auto_fullscreen", false))
     private val autoExitFullscreenState = stateCell("autoExitFullscreenState", prefs.getBoolean("auto_exit_fullscreen", false))
-
     /** 播放结束后是否自动连播（默认开，需记住用户关闭状态）。 */
     private val autoPlayNextState = stateCell("autoPlayNextState", prefs.getBoolean("auto_play_next", true))
 
@@ -395,5 +397,4 @@ internal class PlaybackSettingsStateHolder(
      * 搜索历史用 JSON 数组保存，保证顺序。
      * 旧版本用 StringSet 存，首次读取时兼容迁移一次。
      */
-
 }

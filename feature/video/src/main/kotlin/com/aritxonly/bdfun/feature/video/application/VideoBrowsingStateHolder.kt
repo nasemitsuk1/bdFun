@@ -12,22 +12,22 @@ data class VideoReturnAnchor(
 )
 
 data class VideoVisit(
-    val video: VideoItem, val visitedAtMs: Long, val forceAutoPlay: Boolean,
+    val video: VideoItem, val forceAutoPlay: Boolean,
     val returnAnchor: VideoReturnAnchor? = null,
 ) {
     val key get() = video.bvid.ifBlank { "av${video.aid}" }
 }
 
 data class VideoBrowsingState(
-    val visits: List<VideoVisit> = emptyList(),
+    val switched: Boolean = false,
     val backStack: List<VideoVisit> = emptyList(),
     val restoredAnchor: VideoReturnAnchor? = null,
 ) {
     val current get() = backStack.lastOrNull()
 }
 
-/** 访问记录留到本次浏览结束。返回只移除导航层级，卡片仍可再次选中。 */
-class VideoBrowsingStateHolder(private val now: () -> Long = System::currentTimeMillis) {
+/** 只保留实际返回路径。手动打开压栈，联播或竖屏滑动只替换当前层。 */
+class VideoBrowsingStateHolder {
     private val mutableState = MutableStateFlow(VideoBrowsingState())
     val state = mutableState.asStateFlow()
 
@@ -40,13 +40,12 @@ class VideoBrowsingStateHolder(private val now: () -> Long = System::currentTime
         return true
     }
 
-    fun replacePortrait(video: VideoItem) {
+    fun replaceCurrent(video: VideoItem) {
         val current = mutableState.value
         val next = snapshotAfterOpen(video, forceAutoPlay = true) ?: return
         val visit = next.current ?: return
         mutableState.value = next.copy(
             backStack = current.backStack.dropLast(1) + visit.copy(returnAnchor = current.current?.returnAnchor),
-            visits = next.visits.takeLast(100),
         )
     }
 
@@ -55,26 +54,16 @@ class VideoBrowsingStateHolder(private val now: () -> Long = System::currentTime
     ): VideoBrowsingState? {
         val current = mutableState.value
         if (video.bvid.isBlank() && video.aid <= 0L) return null
-        val visit = VideoVisit(video, now(), forceAutoPlay, returnAnchor)
+        val visit = VideoVisit(video, forceAutoPlay, returnAnchor)
         if (visit.key == current.current?.key) return null
         return VideoBrowsingState(
-            visits = current.visits.filterNot { it.key == visit.key } + visit,
-            backStack = current.backStack.filterNot { it.key == visit.key } + visit,
+            switched = current.current != null,
+            backStack = current.backStack + visit,
         )
     }
 
     fun restore(snapshot: VideoBrowsingState) {
         mutableState.value = snapshot
-    }
-
-    fun remove(key: String): Boolean {
-        val current = mutableState.value
-        if (current.current?.key == key || current.visits.none { it.key == key }) return false
-        mutableState.value = VideoBrowsingState(
-            visits = current.visits.filterNot { it.key == key },
-            backStack = current.backStack.filterNot { it.key == key },
-        )
-        return true
     }
 
     fun clear() {

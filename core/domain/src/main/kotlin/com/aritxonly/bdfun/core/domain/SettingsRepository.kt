@@ -4,7 +4,8 @@ interface AppearanceSettings {
     var refractionEnabled: Boolean
     var tabClickRefresh: Boolean
     var bottomBarRaise: Boolean
-    var legacyLauncherIcon: Boolean
+    /** 桌面图标颜色：pink/blue/orange/green/dynamic/legacy，默认 AC 粉。 */
+    var launcherIconMode: String
     var animationsEnabled: Boolean
     /** 预测性返回：手指返回手势过程中是否预览上一页；关闭时松手才提交。 */
     var predictiveBackEnabled: Boolean
@@ -16,6 +17,7 @@ interface AppearanceSettings {
     /** 首页频道 Tab 的显示顺序；只影响顺序，是否显示仍由 [homeChannels] 决定。 */
     var homeChannelOrder: List<String>
     /** 动态页顶部 Tab 的显示开关；「全部」始终开启。 */
+    var dynamicDefaultTab: Int
     var dynamicFeedTabs: Set<String>
     /** 动态页顶部 Tab 的顺序。 */
     var dynamicFeedTabOrder: List<String>
@@ -66,6 +68,7 @@ interface PlaybackSettings {
     var cellularQualityPreference: Int
     var lowPower: Boolean
     var autoRotate: Boolean
+    var defaultVideoComments: Boolean
     var showPortraitEntry: Boolean
     var videoImmersiveStatusBar: Boolean
     var backgroundPlay: Boolean

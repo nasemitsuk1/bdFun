@@ -8,57 +8,61 @@ import org.junit.Test
 
 class VideoBrowsingStateHolderTest {
     @Test
-    fun selectingEarlierVisitMovesItsExistingEntryToTheTop() {
-        var time = 0L
-        val browsing = VideoBrowsingStateHolder { ++time }
-        browsing.start(video("A"))
-        browsing.open(video("B"))
-        browsing.open(video("C"))
-
-        browsing.open(browsing.state.value.visits[1].video)
-
-        assertEquals(listOf("A", "C", "B"), browsing.state.value.visits.map { it.key })
-        assertEquals(4L, browsing.state.value.current?.visitedAtMs)
+    fun queueAdvanceReplacesCurrentVisitAndPreservesParent() {
+        val browsing = VideoBrowsingStateHolder()
+        browsing.start(video("parent"))
+        browsing.open(video("first"))
+        browsing.replaceCurrent(video("second"))
+        assertEquals(listOf("parent", "second"), browsing.state.value.backStack.map { it.key })
+        assertTrue(browsing.state.value.current!!.forceAutoPlay)
         assertTrue(browsing.goBack())
-        assertEquals("C", browsing.state.value.current?.key)
-        assertTrue(browsing.goBack())
-        assertEquals("A", browsing.state.value.current?.key)
+        assertEquals("parent", browsing.state.value.current?.key)
         assertFalse(browsing.goBack())
-        assertEquals(3, browsing.state.value.visits.size)
+    }
+
+    @Test
+    fun reopeningAnEarlierVideoPreservesEveryManualStep() {
+        val browsing = VideoBrowsingStateHolder()
+        browsing.start(video("A"))
+        assertFalse(browsing.state.value.switched)
+        for (key in listOf("B", "C", "B")) assertTrue(browsing.open(video(key)))
+        for (key in listOf("C", "B", "A")) {
+            assertTrue(browsing.goBack())
+            assertEquals(key, browsing.state.value.current?.key)
+        }
+        assertTrue(browsing.state.value.switched)
+        assertFalse(browsing.goBack())
     }
 
     @Test
     fun poppedVideoCanBeOpenedAgainAndSelectingCurrentVideoDoesNotDuplicateIt() {
-        val browsing = VideoBrowsingStateHolder { 0L }
+        val browsing = VideoBrowsingStateHolder()
         browsing.start(video("A"))
         browsing.open(video("B"))
         browsing.goBack()
         browsing.open(video("B"))
         browsing.open(video("B"))
         assertEquals(listOf("A", "B"), browsing.state.value.backStack.map { it.key })
-        assertEquals(listOf("A", "B"), browsing.state.value.visits.map { it.key })
         browsing.clear()
         browsing.start(video("B"))
-        assertEquals(listOf("B"), browsing.state.value.visits.map { it.key })
+        assertEquals(listOf("B"), browsing.state.value.backStack.map { it.key })
         assertFalse(browsing.goBack())
     }
 
     @Test
-    fun removingAnOlderVisitAlsoRemovesItFromBackNavigation() {
-        val browsing = VideoBrowsingStateHolder { 0L }
+    fun replacingOnlyVisitDoesNotAddBackStepsOrReplayInitialIntent() {
+        val browsing = VideoBrowsingStateHolder()
         browsing.start(video("A"))
-        browsing.open(video("B"))
-        browsing.open(video("C"))
-        assertFalse(browsing.remove("C"))
-        assertTrue(browsing.remove("B"))
-        assertEquals(listOf("A", "C"), browsing.state.value.visits.map { it.key })
-        assertTrue(browsing.goBack())
-        assertEquals("A", browsing.state.value.current?.key)
+        browsing.replaceCurrent(video("B"))
+        assertTrue(browsing.state.value.switched)
+        assertFalse(browsing.goBack())
+        browsing.clear()
+        assertFalse(browsing.state.value.switched)
     }
 
     @Test
     fun returnAnchorOnlyBelongsToTheActualPreviousVideo() {
-        val browsing = VideoBrowsingStateHolder { 0L }
+        val browsing = VideoBrowsingStateHolder()
         browsing.start(video("A"))
         val anchor = VideoReturnAnchor("A", 20, 30, 180, 110, 0, 400, 800, 3, 12)
         browsing.restore(requireNotNull(browsing.snapshotAfterOpen(video("B"), returnAnchor = anchor)))
@@ -66,7 +70,7 @@ class VideoBrowsingStateHolderTest {
         val nextAnchor = anchor.copy(sourceKey = "B")
         browsing.restore(requireNotNull(browsing.snapshotAfterOpen(video("C"), returnAnchor = nextAnchor)))
         assertEquals(nextAnchor, browsing.snapshotAfterBack()?.restoredAnchor)
-        assertTrue(browsing.remove("B"))
+        browsing.restore(browsing.state.value.copy(backStack = browsing.state.value.backStack.filterNot { it.key == "B" }))
         val returned = requireNotNull(browsing.snapshotAfterBack())
         assertEquals("A", returned.current?.key)
         assertEquals(null, returned.restoredAnchor)
@@ -74,7 +78,7 @@ class VideoBrowsingStateHolderTest {
 
     @Test
     fun recommendationReturnKeepsAnchorOnlyForAnimatedEntry() {
-        val browsing = VideoBrowsingStateHolder { 0L }
+        val browsing = VideoBrowsingStateHolder()
         browsing.start(video("A"))
         val anchor = VideoReturnAnchor("A", 20, 30, 180, 110, 0, 400, 800, 0, 0)
         browsing.restore(requireNotNull(browsing.snapshotAfterOpen(video("B"), true, anchor)))
@@ -89,7 +93,7 @@ class VideoBrowsingStateHolderTest {
         val browsing = VideoBrowsingStateHolder()
         browsing.start(video("A"))
         browsing.open(video("B"))
-        repeat(120) { browsing.replacePortrait(video("story$it")) }
+        repeat(120) { browsing.replaceCurrent(video("story$it")) }
         assertEquals(2, browsing.state.value.backStack.size)
         assertTrue(browsing.state.value.current!!.forceAutoPlay)
         assertEquals("A", browsing.snapshotAfterBack()?.current?.video?.bvid)

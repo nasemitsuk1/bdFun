@@ -48,9 +48,9 @@ fun BindPlayerContinuation(
     }
 
     // 播完往哪走由「循环播放」决定，策略在 core:domain 里单独测过。
-    val queued = queueState.autoContinue && queueState.index >= 0 && queueState.index + 1 < queueState.items.size
+    val queued = queueState.hasSourceNext
     val continuation = playbackContinuation(fsLoopMode, fsAutoPlayNext, fsHasNext, fsHasNextPart,
-        queued, fsHasCollection, queueState.autoContinue && queueState.index >= 0 && queueState.loadingMore)
+        queued, fsHasCollection, queueState.canContinueSource && queueState.loadingMore)
     var dispatched by remember(playback, ended) { mutableStateOf(false) }
     LaunchedEffect(ended, continuation) {
         if (!ended || dispatched || !playback.state.value.ended) return@LaunchedEffect

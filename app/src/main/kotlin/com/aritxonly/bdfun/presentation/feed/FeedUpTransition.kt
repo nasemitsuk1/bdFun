@@ -185,16 +185,15 @@ private fun rememberFeedUpControl(
     var entryMid by remember(state) { mutableStateOf(state.filterMid) }
     var entrySequence by remember(state) { mutableIntStateOf(0) }
     var underlayItems by remember { mutableStateOf(state.items) }
-    var underlayIndex by remember { mutableIntStateOf(0) }
-    var underlayOffset by remember { mutableIntStateOf(0) }
+    val underlayList = remember(state) { LazyStaggeredGridState() }
     LaunchedEffect(state.items, upFocus) {
         if (!upFocus) underlayItems = state.items
     }
     // 从「全部动态」进入某个 UP：提交筛选后由 pager 直接组合出目标页。
     val enterUp: (Long) -> Unit = { mid ->
         scope.launch {
-            underlayIndex = state.listState.firstVisibleItemIndex
-            underlayOffset = state.listState.firstVisibleItemScrollOffset
+            underlayItems = state.items
+            underlayList.requestScrollToItem(state.listState.firstVisibleItemIndex, state.listState.firstVisibleItemScrollOffset)
             state.listState.requestScrollToItem(0)
             entryMid = mid
             entrySequence++
@@ -240,12 +239,6 @@ private fun rememberFeedUpControl(
         if (upFocus && pull.pressed) return@LaunchedEffect
         pull.animateTo(if (upFocus) 1f else 0f)
     }
-    // 退让层自己的列表状态：UP 页同时在场时不能和它共用一个 LazyStaggeredGridState。
-    val underlayList = remember { LazyStaggeredGridState() }
-    // 进页那一帧把退让层滚到原列表的位置，否则它从顶部开始、和「上移」对不上。
-    LaunchedEffect(upFocus) {
-        if (upFocus) underlayList.scrollToItem(underlayIndex, underlayOffset)
-    }
     return FeedUpControl(entryMid, entrySequence, readProgress, pull, underlayItems, underlayList, enterUp, exitUp)
 }
 
@@ -279,7 +272,7 @@ internal fun FeedUpLayers(
             Modifier.fillMaxSize()
                 // 进场动画期间底下的列表只是残影，不要接点击（它会露出点卡片/点头像）。
                 .blockTouches(up.upFocus)
-                .teakSearchUnderlay(up.progress, alpha = { 1f - up.progress() }),
+                .teakSearchUnderlay(up.progress, alpha = { (1f - up.progress()).coerceIn(0f, 1f) }),
         ) {
             val content: @Composable () -> Unit = {
                 FeedContent(state, statusTop, actions, underlayMedia, up.cardRing, up.enterUp, up.exitUp,

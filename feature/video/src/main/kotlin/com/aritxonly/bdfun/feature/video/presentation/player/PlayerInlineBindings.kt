@@ -43,6 +43,13 @@ internal fun PlayerInlineControls(
         if (fullscreen || pictureInPicture) chaptersOpen = false
     }
     val chapters = presentation.fullscreenInfo.chapters
+    // 首次显示前不创建隐藏的按钮和进度条。打开过后保留手势协程与面板的退场状态。
+    var mounted by remember { mutableStateOf(false) }
+    if (!mounted) {
+        if (fullscreen || fsAudioOnly || pictureInPicture) return
+        if (!controlsVisible && chapters.isEmpty()) return
+        if (controlsVisible) androidx.compose.runtime.SideEffect { mounted = true }
+    }
     val visuals = ports.fullscreenVisuals()
     if (!fullscreen && !fsAudioOnly && !pictureInPicture && !controlsVisible &&
         visuals.chapterProgressAlwaysVisible && chapters.isNotEmpty()) {
@@ -56,7 +63,7 @@ internal fun PlayerInlineControls(
         maxBodyHeight = visuals.chapterSheetMaxHeight, onDismiss = { chaptersOpen = false },
         onSelect = { fsActions.onSeek(it); chaptersOpen = false })
     // 半屏播放器：参考官方横屏的紧凑条，不再使用竖屏那套完整控件
-    if (!fullscreen && !fsAudioOnly && !pictureInPicture) {
+    if ((controlsVisible || mounted) && !fullscreen && !fsAudioOnly && !pictureInPicture) {
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         Box(
             modifier = Modifier

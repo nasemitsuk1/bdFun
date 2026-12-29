@@ -33,8 +33,8 @@ internal fun FeedImageGrid(
     if (images.isEmpty()) return
     val colors = MiuixTheme.colorScheme
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val singleRadiusPx = with(density) { 12.dp.toPx() }
-    val gridRadiusPx = with(density) { 10.dp.toPx() }
+    val singleRadiusPx = with(density) { com.aritxonly.teakui.teakContainerRadius().toPx() }
+    val gridRadiusPx = with(density) { com.aritxonly.teakui.teakContainerRadius().toPx() }
     // 点击时从坐标对象取实时边界，无需监听所有祖先的位置变化。
     val coords = remember(images) { mutableMapOf<String, androidx.compose.ui.layout.LayoutCoordinates>() }
     if (images.size == 1) {
@@ -57,7 +57,7 @@ internal fun FeedImageGrid(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(aspect)
-                .clip(ContinuousCornerShape(12.dp))
+                .clip(com.aritxonly.teakui.teakContainerShape())
                 .background(colors.surfaceContainerHigh)
                 .onPlaced { coords[url] = it }
                 .clickable(interactionSource = null, indication = null) {
@@ -88,7 +88,7 @@ internal fun FeedImageGrid(
                     modifier = Modifier
                         .weight(1f)
                         .aspectRatio(1f)
-                        .clip(ContinuousCornerShape(10.dp))
+                        .clip(com.aritxonly.teakui.teakContainerShape())
                         .background(colors.surfaceContainerHigh)
                         .onPlaced { coords[url] = it }
                         .clickable(interactionSource = null, indication = null) {

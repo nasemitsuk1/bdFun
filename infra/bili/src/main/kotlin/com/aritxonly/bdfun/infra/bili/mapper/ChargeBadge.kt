@@ -20,6 +20,7 @@ internal fun JSONObject.hasChargeBadge(): Boolean {
     if (optBoolean("is_charging") || optBoolean("is_upower_exclusive")) return true
     if (optBoolean("is_charging_arc")) return true
     if (optJSONObject("badge")?.optString("text").orEmpty().contains("充电")) return true
+    if (optJSONArray("badges").objects().any { it.optString("text").contains("充电") }) return true
     val rights = optJSONObject("rights")
     if (rights != null && (rights.optInt("is_charge", 0) == 1 || rights.optInt("is_charging", 0) == 1)) return true
     return false

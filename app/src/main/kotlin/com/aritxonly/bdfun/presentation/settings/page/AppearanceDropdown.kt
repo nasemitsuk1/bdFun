@@ -9,7 +9,15 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teakui.TeakMenuItem
-import com.aritxonly.teakui.settings.TeakSettingsActionRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
 
 internal val appearanceDropdownKeys = setOf("dark_mode", "color_style", "design_style", "interface_style")
@@ -25,9 +33,25 @@ internal fun AppearanceDropdown(
     val scope = rememberCoroutineScope()
     val applySelection by rememberUpdatedState(onSelected)
     Box(Modifier.fillMaxWidth().onGloballyPositioned { anchor = it.boundsInWindow() }) {
-        TeakSettingsActionRow(title, closedValue ?: options.getOrNull(selected).orEmpty()) {
-            if (pending == null) expanded = true
-        }
+        // 与 Hyper 的下拉设置使用同一尾部图标，保留菜单退场后才切换主题的时序。
+        BasicComponent(
+            title = title,
+            role = Role.DropdownList,
+            onClick = { if (pending == null) expanded = true },
+            endActions = {
+                val color = MiuixTheme.colorScheme.onSurfaceVariantActions
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = closedValue ?: options.getOrNull(selected).orEmpty(),
+                        modifier = Modifier.padding(end = 8.dp).weight(1f, fill = false),
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = color,
+                        textAlign = TextAlign.End,
+                    )
+                    DropdownArrowEndAction(actionColor = color)
+                }
+            },
+        )
     }
     TeakGlassMenu(
         visible = expanded, onDismiss = { expanded = false },

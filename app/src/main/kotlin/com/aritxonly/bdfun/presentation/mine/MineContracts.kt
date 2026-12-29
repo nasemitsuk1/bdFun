@@ -18,6 +18,10 @@ internal class MineDependencies(val createData: (UserProfile?) -> MineStateHolde
     val createPreview: (UserProfile?) -> MinePreviewStateHolder,
     /** 预览卡里的视频也要先进播放队列，否则播完没有下一集可连。 */
     val playbackQueue: com.aritxonly.bdfun.core.application.PlaybackQueueStateHolder,
+    val subscriptions: suspend (Long, Int) -> Pair<List<com.aritxonly.bdfun.core.model.library.FavoriteFolder>, Boolean>,
+    val firstSeasonVideo: suspend (Long) -> com.aritxonly.bdfun.core.model.video.VideoItem?,
+    val following: suspend (Int) -> Pair<List<com.aritxonly.bdfun.core.model.pgc.BangumiCard>, Boolean>,
+    val recentLikes: suspend (Long, Int) -> List<com.aritxonly.bdfun.core.model.video.VideoItem>,
 )
 internal class MineNavigation(
     val onLogin: () -> Unit, val onOpenSettings: () -> Unit, val onOpenLibrary: () -> Unit,
@@ -39,7 +43,7 @@ internal class MineNavigation(
             duration = 0,
             pubdate = 0,
             extras = VideoItemExtras(
-                startPositionMs = record.videoTimeMs,
+                startPosition = com.aritxonly.bdfun.core.model.video.VideoStartPosition(ms = record.videoTimeMs),
             ),
         ))
     }

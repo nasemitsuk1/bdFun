@@ -17,7 +17,12 @@ class BackgroundPlaybackService : PlaybackForegroundService() {
         val base = playback.video ?: return super.contentLaunchIntent()
         val pos = playback.positionMs.coerceAtLeast(0L)
         val target = base.copy(
-            extras = base.extras.copy(startPositionMs = pos, startPositionIsExplicit = pos > 0L),
+            extras = base.extras.copy(
+                startPosition = com.aritxonly.bdfun.core.model.video.VideoStartPosition(
+                    ms = pos,
+                    isExplicit = pos > 0L,
+                ),
+            ),
         )
         return createRouteIntent(
             this,

@@ -15,9 +15,10 @@ import kotlinx.coroutines.flow.asStateFlow
 internal const val MineVideoPreviewLimit = 5
 internal const val MineFolderPreviewLimit = 4
 
-internal enum class MinePreviewKind { History, Favorites, WatchLater }
+internal enum class MinePreviewKind { History, Favorites, WatchLater, Likes }
 internal data class MinePreviewSection(
     val loading: Boolean = false, val loaded: Boolean = false, val error: AppError? = null,
+    val likes: List<VideoItem> = emptyList(),
     val entries: List<HistoryItem> = emptyList(), val folders: List<FavoriteFolder> = emptyList(),
 )
 internal data class MinePreviewUiState(val sections: Map<MinePreviewKind, MinePreviewSection> = emptyMap()) {
@@ -26,7 +27,9 @@ internal data class MinePreviewUiState(val sections: Map<MinePreviewKind, MinePr
 
 /** 每轮配置拥有独立代数；取消或账号失效后不能把旧列表发布给新页面。 */
 internal class MinePreviewStateHolder(
-    private val repository: LibraryRepository, private val currentOwner: () -> Boolean,
+    private val repository: LibraryRepository,
+    private val recentLikes: (suspend () -> List<VideoItem>)? = null,
+    private val currentOwner: () -> Boolean,
 ) {
     private val mutable = MutableStateFlow(MinePreviewUiState())
     val state = mutable.asStateFlow()
@@ -37,6 +40,7 @@ internal class MinePreviewStateHolder(
         val token = ++generation
         if (!active(token)) { mutable.value = MinePreviewUiState(); return@coroutineScope }
         val enabled = buildSet {
+            if (layout.recentLikes && recentLikes != null) add(MinePreviewKind.Likes)
             if (layout.history) add(MinePreviewKind.History)
             if (layout.favorites) add(MinePreviewKind.Favorites)
             if (layout.watchLater) add(MinePreviewKind.WatchLater)
@@ -44,9 +48,7 @@ internal class MinePreviewStateHolder(
         // 前台刷新保留已展示的内容，只移除被用户关闭的区块；新代数不继承旧请求的忙碌锁。
         mutable.value = MinePreviewUiState(mutable.value.sections.filterKeys { it in enabled }
             .mapValues { (_, section) -> section.copy(loading = false) })
-        if (layout.history) launch { loadSection(MinePreviewKind.History, token) }
-        if (layout.favorites) launch { loadSection(MinePreviewKind.Favorites, token) }
-        if (layout.watchLater) launch { loadSection(MinePreviewKind.WatchLater, token) }
+        enabled.forEach { kind -> launch { loadSection(kind, token) } }
     }
     suspend fun retry(kind: MinePreviewKind) = loadSection(kind, generation)
     private fun active(token: Int) = !closed && currentOwner() && token == generation
@@ -69,6 +71,18 @@ internal class MinePreviewStateHolder(
         }
     }
     private suspend fun fetch(kind: MinePreviewKind, token: Int): Outcome<MinePreviewSection> = when (kind) {
+        MinePreviewKind.Likes -> try {
+            val videos = requireNotNull(recentLikes).invoke()
+            val entries = videos.take(MineVideoPreviewLimit).map {
+                HistoryItem(it.bvid, it.title, it.cover, it.ownerName, it.pubdate, 0, it.duration,
+                    source = com.aritxonly.bdfun.core.model.library.HistoryItemSource(aid = it.aid))
+            }
+            Outcome.Success(MinePreviewSection(entries = entries, likes = videos))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Outcome.Failure(AppError.Network(failure.message ?: "加载最近点赞失败"))
+        }
         MinePreviewKind.Favorites -> favoritePreviews(token)
         MinePreviewKind.History -> when (val result = repository.history(0, 0, "")) {
             is Outcome.Success -> Outcome.Success(MinePreviewSection(entries = enrichPreviews(result.value.items, token)))
@@ -128,6 +142,8 @@ internal fun HistoryItem.mineVideo(resume: Boolean): VideoItem = VideoItem(
         isCharge = isCharge,
         recommendationEpisodeId = epId,
         cid = if (resume) cid else 0L,
-        startPositionMs = if (resume && progress > 0) progress.toLong() * 1000 else 0L,
+        startPosition = com.aritxonly.bdfun.core.model.video.VideoStartPosition(
+            ms = if (resume && progress > 0) progress.toLong() * 1000 else 0L,
+        ),
     ),
 )

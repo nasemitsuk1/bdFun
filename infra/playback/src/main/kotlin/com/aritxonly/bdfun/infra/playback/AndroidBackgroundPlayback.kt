@@ -69,14 +69,6 @@ open class AndroidBackgroundPlayback(
     private var detachedPlayer: PlaybackController? = null
     private var detachedScope: CoroutineScope? = null
 
-    /**
-     * 播放器释放单独放到后台线程：Media3 的 release() 会等待内部播放线程收尾，
-     * 在部分机型/网络状态下会阻塞好几秒。放在主线程就会出现“上滑后整页顿住”。
-     */
-    private val teardownExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-        Thread(r, "bdFun-player-teardown").apply { isDaemon = true }
-    }
-
     override fun attach(token: Any, playback: PlaybackController, actions: ForegroundPlaybackAttachment.Actions) {
         this.token = token
         this.actions = actions
@@ -124,7 +116,12 @@ open class AndroidBackgroundPlayback(
         session.cancelHandOff(); sync()
     }
 
-    fun shouldHandOff(): Boolean = session.state.value.handOffRequested
+    fun shouldHandOff(player: PlaybackController) = session.shouldHandOff(player)
+    fun cancelHandOff(player: PlaybackController) {
+        if (!session.shouldHandOff(player)) return
+        session.cancelHandOff(player)
+        sync()
+    }
 
     /** 把仍在使用中的 ExoPlayer 交给后台。必须在 exo.release() 之前调用。 */
     fun adopt(exo: PlaybackController, context: Context) {
@@ -248,7 +245,7 @@ open class AndroidBackgroundPlayback(
     }
 
     /** 打开新视频或单击唱片前调用：释放后台播放器，避免两路声音。 */
-    fun stopDetached() {
+    fun stopDetached(scheduleRelease: ((() -> Unit) -> Unit)? = null) {
         if (!detached) return
         val t0 = SystemClock.elapsedRealtime()
         val exo = detachedPlayer
@@ -262,30 +259,16 @@ open class AndroidBackgroundPlayback(
             "BGP",
             "stopDetached: state cleared in ${SystemClock.elapsedRealtime() - t0}ms",
         )
-        // 暂停放在主线程且只调用 pause()：它是往播放线程投消息，不会阻塞，
-        // 能保证声音立刻停；服务已经随状态清理停掉，旧播放器的释放单独放后台。
-        runCatching { exo?.pause() }
-        ports.trace(
-            "BGP",
-            "stopDetached: pause returned in ${SystemClock.elapsedRealtime() - t0}ms",
-        )
-        teardownExecutor.execute {
-            val t1 = SystemClock.elapsedRealtime()
-            scope?.cancel()
-            runCatching { exo?.pause() }
-            ports.trace(
-                "BGP",
-                "teardown: stop done in ${SystemClock.elapsedRealtime() - t1}ms",
-            )
-            runCatching { exo?.release() }
-            ports.trace(
-                "BGP",
-                "teardown: release done in ${SystemClock.elapsedRealtime() - t1}ms",
-            )
-            ports.trace(
-                "BGP",
-                "teardown: all done in ${SystemClock.elapsedRealtime() - t1}ms",
-            )
+        // Media3 的 release 必须回播放器线程。先让内部播放线程拆解解码器，
+        // 新页面有转场时再错开最后的同步等待。旧队列任务不能继续准备媒体。
+        scope?.cancel()
+        if (exo == null) return
+        if (scheduleRelease == null) {
+            try { exo.pause() } finally {
+                android.os.Handler(android.os.Looper.getMainLooper()).post { exo.release() }
+            }
+        } else {
+            try { exo.stopForRelease() } finally { scheduleRelease(exo::release) }
         }
     }
 
@@ -336,7 +319,7 @@ open class AndroidBackgroundPlayback(
         pubdate = pubdate,
         extras = VideoItemExtras(
             cid = cid,
-            startPositionMs = positionMs,
+            startPosition = com.aritxonly.bdfun.core.model.video.VideoStartPosition(ms = positionMs),
         ),
     )
 }

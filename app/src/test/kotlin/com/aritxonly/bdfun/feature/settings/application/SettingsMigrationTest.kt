@@ -121,4 +121,16 @@ class SettingsMigrationTest {
             assertEquals(2, SettingsStateHolder.create(fresh, TestHistoryCodec, scope).sponsorSkipMode)
         } finally { scope.cancel() }
     }
+    @Test fun legacyLauncherSwitchMigratesOnceAndNewModeWins() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val legacy = MemorySettingsPreferences(linkedMapOf("legacy_launcher_icon" to true))
+            val first = SettingsStateHolder.create(legacy, TestHistoryCodec, scope)
+            assertEquals("legacy", first.launcherIconMode)
+            first.launcherIconMode = "blue"
+            assertEquals("blue", SettingsStateHolder.create(legacy, TestHistoryCodec, scope).launcherIconMode)
+            val fresh = MemorySettingsPreferences()
+            assertEquals("pink", SettingsStateHolder.create(fresh, TestHistoryCodec, scope).launcherIconMode)
+        } finally { scope.cancel() }
+    }
 }

@@ -46,6 +46,48 @@ class VideoDetailStateHolderTest {
         }
     }
 
+    private fun sampleDetail() = VideoDetail(
+            bvid = "one",
+            aid = 42,
+            title = "标题",
+            cover = "",
+            desc = "简介",
+            owner = VideoDetailOwner(
+                ownerName = "UP",
+                ownerFace = "",
+                ownerMid = 7,
+                ownerSign = "",
+            ),
+            counts = VideoDetailCounts(
+                play = 0,
+                danmaku = 0,
+                like = 0,
+                coin = 0,
+                favorite = 0,
+                share = 0,
+                reply = 0,
+            ),
+            info = VideoDetailInfo(
+                pubdate = 0,
+                duration = 10,
+                cid = 12,
+                tname = "分区",
+                pages = emptyList(),
+            ),
+        )
+
+    @Test fun manualTrackUsesAvailableStreamAndFailedChangeKeepsIt() = runBlocking {
+        val detail = sampleDetail()
+        val holder = holder(Fake())
+        val quality = Quality(64, "720P", 1280, 720, "30", "avc", "test")
+        val original = PlayInfo(listOf(quality), null, null, 1000, listOf(64))
+        holder.restore(detail, original, emptyList(), emptyList())
+        assertEquals(true, holder.requestQuality(VideoStreamRequest(detail, 64)))
+        assertEquals(false, holder.requestQuality(VideoStreamRequest(detail, 80)))
+        assertSame(original, holder.state.value.playInfo)
+        assertEquals(true, holder.requestQuality(VideoStreamRequest(detail, 0)))
+    }
+
     @Test fun cachedRecommendationsAreAvailableBeforeNetwork() {
         val items = mutableListOf(video)
         val holder = holder(Fake(), items)
@@ -76,35 +118,7 @@ class VideoDetailStateHolderTest {
 
     @Test fun restoringDetailKeepsRecommendationsAndSupportsEpisodeReplacement() {
         val holder = holder(Fake(), listOf(video))
-        val detail = VideoDetail(
-            bvid = "one",
-            aid = 42,
-            title = "标题",
-            cover = "",
-            desc = "简介",
-            owner = VideoDetailOwner(
-                ownerName = "UP",
-                ownerFace = "",
-                ownerMid = 7,
-                ownerSign = "",
-            ),
-            counts = VideoDetailCounts(
-                play = 0,
-                danmaku = 0,
-                like = 0,
-                coin = 0,
-                favorite = 0,
-                share = 0,
-                reply = 0,
-            ),
-            info = VideoDetailInfo(
-                pubdate = 0,
-                duration = 10,
-                cid = 12,
-                tname = "分区",
-                pages = emptyList(),
-            ),
-        )
+        val detail = sampleDetail()
         holder.restoreDetail(detail)
         assertEquals(detail, holder.state.value.detail)
         holder.restoreDetail(detail.copy(

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import kotlinx.coroutines.flow.collect
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -17,6 +18,7 @@ import com.aritxonly.bdfun.feature.message.application.MessageFeedKind
 import com.aritxonly.bdfun.infra.storage.RouteJsonCodec
 import com.aritxonly.bdfun.ui.*
 import com.aritxonly.teakui.chrome.centeredListWidth
+import kotlinx.coroutines.flow.collect
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -33,9 +35,21 @@ internal fun MessageCenterHost(onBack: () -> Unit) {
         val navigation = rememberSaveable(saver = messageCenterSaver()) { MessageCenterStateHolder() }
         val entries by navigation.entries.collectAsState()
         val currentBack by rememberUpdatedState(onBack)
+        val inboxReturns = remember { kotlinx.coroutines.flow.MutableSharedFlow<Int>(extraBufferCapacity = 16) }
+        LaunchedEffect(navigation) {
+            var previous = emptyList<MessageCenterEntry>()
+            navigation.entries.collect { current ->
+                val currentIds = current.map { it.id }.toSet()
+                previous.filter { it.id !in currentIds }.forEach { entry ->
+                    val route = (entry.destination as? MessageDestination.Page)?.route as? Route.MessageInbox
+                    if (route != null) inboxReturns.emit(route.pageType)
+                }
+                previous = current
+            }
+        }
         val back = { if (!navigation.back()) currentBack() }
         val master = remember(navigation) {
-            movableContentOf { MessageCenterMaster(navigation, entries, currentBack) }
+            movableContentOf { MessageCenterMaster(navigation, entries, currentBack, inboxReturns) }
         }
         TeakBareTheme(AppGraph.settings) { _, _ ->
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -51,7 +65,7 @@ internal fun MessageCenterHost(onBack: () -> Unit) {
                 Box(Modifier.align(Alignment.CenterEnd)
                     .width(if (split) width - 341.dp else width).fillMaxHeight()
                     .centeredListWidth(maxWidth = 680.dp)) {
-                    MessageCenterPages(entries, navigation, back, split, master)
+                    MessageCenterPages(entries, navigation, back, split, master, inboxReturns)
                 }
             }
         }
@@ -61,12 +75,13 @@ internal fun MessageCenterHost(onBack: () -> Unit) {
 @Composable
 private fun MessageCenterMaster(
     state: MessageCenterStateHolder, entries: List<MessageCenterEntry>, onBack: () -> Unit,
+    inboxReturns: kotlinx.coroutines.flow.SharedFlow<Int>,
 ) {
     val selected = (entries.firstOrNull()?.destination as? MessageDestination.Page)?.route as? Route.PrivateChat
     val binding = MessageNavigation(
         route = { state.open(MessageDestination.Page(it), fromMaster = true) },
         feed = { kind, tab -> state.open(MessageDestination.Feed(kind, tab), fromMaster = true) },
-        back = onBack, selectedSessionId = selected?.let { "${it.sessionType}_${it.talkerId}" },
+        inboxReturns = inboxReturns, back = onBack, selectedSessionId = selected?.let { "${it.sessionType}_${it.talkerId}" },
     )
     CompositionLocalProvider(LocalMessageNavigation provides binding) {
         TeakActivityScaffold(
@@ -90,11 +105,12 @@ private fun MessageCenterPages(
     onBack: () -> Unit,
     split: Boolean,
     master: @Composable () -> Unit,
+    inboxReturns: kotlinx.coroutines.flow.SharedFlow<Int>,
 ) {
     val binding = MessageNavigation(
         route = { state.open(MessageDestination.Page(it)) },
         feed = { kind, tab -> state.open(MessageDestination.Feed(kind, tab)) },
-        back = onBack,
+        back = onBack, inboxReturns = inboxReturns,
     )
     val desired = listOf(MessagePaneRoute()) + entries.map(::MessagePaneRoute)
     val stack = remember { navBackStackOf(*desired.toTypedArray()) }

@@ -68,7 +68,7 @@ internal fun LibraryHistoryCategoryBar(
 
 /**
  * 分类标签行：滚动/裁切区域左右各多出网格的 12dp，直接铺到屏幕边缘；
- * 起点用「两倍内容边距」把这段偏移补回来，所以第一枚标签仍停在原来的位置，
+ * 起点用内容边距把这段偏移补回来，所以第一枚标签仍停在原来的位置，
  * 只是右侧不再被截在内容区里。
  *
  * 以前用 `bleed = 12.dp` 让组件自己偏移，但那个偏移只把容器整体挪走，
@@ -89,10 +89,10 @@ internal fun LibraryChipRow(
             selectedKey = selectedKey,
             onSelect = onSelect,
             bleed = 0.dp,
-            // 容器整体左移了 12dp，起点再补 24dp：净位移 12dp，和原来的首枚标签位置一致。
-            contentStartPadding = inset * 2,
+            // requiredWidth 已经居中向两边扩展，补回左边距即可。
+            contentStartPadding = inset,
             verticalPadding = 6.dp,
-            modifier = Modifier.offset(x = -inset).requiredWidth(fullWidth),
+            modifier = Modifier.requiredWidth(fullWidth),
         )
     }
 }

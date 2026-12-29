@@ -230,7 +230,8 @@ internal fun LiveGridCard(live: LiveCard, modifier: Modifier = Modifier, onClick
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (live.watchedText.isNotBlank()) {
-                    Text(live.watchedText, color = Color.White, fontSize = 10.sp, lineHeight = 11.sp)
+                    com.aritxonly.bdfun.ui.MetricGlyph(play = true, modifier = Modifier.padding(end = 3.dp))
+                    Text(live.watchedText.substringBefore("人").removeSuffix("看过"), color = Color.White, fontSize = 10.sp, lineHeight = 11.sp)
                 }
                 Spacer(Modifier.weight(1f))
                 if (live.areaName.isNotBlank()) {

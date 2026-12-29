@@ -72,7 +72,7 @@ internal fun SettingsAboutAppHeader(appName: String, onCheckUpdate: () -> Unit) 
         label = "about-logo-offset",
     )
     Column(Modifier.fillMaxWidth().heightIn(min = 252.dp)
-        .clickable(role = Role.Button, onClickLabel = "检查更新", onClick = onCheckUpdate)
+        .clickable(interactionSource = null, indication = null, role = Role.Button, onClickLabel = "检查更新", onClick = onCheckUpdate)
         .padding(top = 28.dp, bottom = 44.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Image(

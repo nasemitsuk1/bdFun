@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.presentation.pgc
 
+import com.aritxonly.bdfun.ui.VideoBadgeInset
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -113,7 +114,6 @@ private fun RankSectionBlock(
                 Modifier.fillMaxWidth().height(120.dp),
                 contentAlignment = Alignment.Center,
             ) { TeakLoading(size = 28.dp) }
-
             section.entries.isEmpty() -> RankErrorText(section.error ?: "暂无内容") {
                 holder.retrySection(index)
             }
@@ -223,7 +223,7 @@ private fun RankCard(entry: BangumiRankEntry, width: Dp, onClick: () -> Unit) {
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000)))),
             )
             RankBadge(entry.rank, entry.cover, Modifier.align(Alignment.TopStart).padding(6.dp))
-            if (entry.vip) RankVipBadge(Modifier.align(Alignment.TopEnd).padding(6.dp))
+            if (entry.vip) RankVipBadge(Modifier.align(Alignment.TopEnd).padding(top = VideoBadgeInset, end = VideoBadgeInset))
             if (entry.indexShow.isNotBlank()) {
                 Text(
                     text = entry.indexShow,

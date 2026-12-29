@@ -16,9 +16,10 @@ fun androidx.compose.foundation.lazy.LazyListScope.videoDetailTail(
     onPage: (VideoPage) -> Unit, onRelated: (VideoItem) -> Unit, slots: VideoDetailTailSlots,
     maxSheetHeight: androidx.compose.ui.unit.Dp,
     subscription: VideoCollectionSubscription? = null,
+    onCollectionPage: (VideoPage) -> Unit = onPage,
 ) {
     videoDetailPages(detail, metaReady, currentCid, onPage, slots, maxSheetHeight)
-    videoDetailCollection(detail, metaReady, currentCid, onPage, slots, maxSheetHeight, subscription)
+    videoDetailCollection(detail, metaReady, currentCid, onCollectionPage, slots, maxSheetHeight, subscription)
     if (error != null) {
         item(key = "error") {
             Text(

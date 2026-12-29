@@ -2,7 +2,6 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,9 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -23,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -73,7 +73,7 @@ internal fun SearchUserRow(user: SearchUser, onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = user.name,
-                color = colors.onBackground,
+                color = membershipNameColor(user.mid, colors.onBackground, user.vip),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
                 lineHeight = 17.sp,
@@ -156,7 +156,10 @@ internal fun SearchResultRow(
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        SearchVideoCover(video, coverWidth, coverHeight, coverOptions.onColor, coverOptions.history)
+        SearchVideoCover(
+            video, coverWidth, coverHeight, coverOptions.onColor, coverOptions.history,
+            submissionProgress = video.extras.submissionProgress.takeIf { coverOptions.isSubmission },
+        )
         Spacer(Modifier.width(10.dp))
         val hasMore = onMoreClick != null || morph.state != null
         SearchResultInfo(
@@ -165,6 +168,7 @@ internal fun SearchResultRow(
             metaLabel = metaLabel,
             modifier = Modifier.weight(1f).height(coverHeight),
             viewedAt = coverOptions.viewedAt,
+            isSubmission = coverOptions.isSubmission,
             moreButton = if (hasMore) {
                 {
                     VideoCardMoreButton(
@@ -200,6 +204,7 @@ private fun SearchResultInfo(
     metaLabel: String? = null,
     modifier: Modifier = Modifier,
     viewedAt: Long = 0L,
+    isSubmission: Boolean = false,
     moreButton: (@Composable () -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme
@@ -230,7 +235,7 @@ private fun SearchResultInfo(
             overflow = TextOverflow.Ellipsis,
         )
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (metaLabel.isNullOrBlank() && video.ownerName.isNotBlank()) {
+            if (!isSubmission && metaLabel.isNullOrBlank() && video.ownerName.isNotBlank()) {
                 Text(
                     text = video.ownerName,
                     color = colors.onBackgroundVariant,
@@ -242,27 +247,56 @@ private fun SearchResultInfo(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            if (statsLine.isNotBlank() || moreButton != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = statsLine,
-                        color = colors.onBackgroundVariant,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        style = noFontPad,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (moreButton != null) {
-                        Spacer(Modifier.width(4.dp))
-                        moreButton()
-                    }
-                }
+            if (isSubmission || statsLine.isNotBlank() || moreButton != null) {
+                SearchResultStatsRow(video, isSubmission, dateText, statsLine, noFontPad, moreButton)
             }
+        }
+    }
+}
+
+@Composable
+private fun SearchResultStatsRow(
+    video: VideoItem,
+    isSubmission: Boolean,
+    dateText: String,
+    statsLine: String,
+    textStyle: androidx.compose.ui.text.TextStyle,
+    moreButton: (@Composable () -> Unit)?,
+) {
+    val variantColor = MiuixTheme.colorScheme.onBackgroundVariant
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (isSubmission) {
+            SubmissionStats(video.play, video.danmaku, Modifier.weight(1f))
+            if (dateText.isNotBlank()) {
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = dateText,
+                    color = variantColor,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                    style = textStyle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            Text(
+                text = statsLine,
+                color = variantColor,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                style = textStyle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (moreButton != null) {
+            Spacer(Modifier.width(4.dp))
+            moreButton()
         }
     }
 }
@@ -274,6 +308,7 @@ internal fun SearchVideoCover(
     coverHeight: androidx.compose.ui.unit.Dp,
     onCoverColor: ((Color) -> Unit)? = null,
     historyProgress: com.aritxonly.bdfun.feature.library.application.HistoryProgress? = null,
+    submissionProgress: Float? = null,
 ) {
     val colors = MiuixTheme.colorScheme
     val noFontPad = androidx.compose.ui.text.TextStyle(
@@ -283,7 +318,7 @@ internal fun SearchVideoCover(
         modifier = Modifier
             .width(coverWidth)
             .height(coverHeight)
-            .clip(ContinuousCornerShape(10.dp))
+            .clip(com.aritxonly.teakui.teakContainerShape(10.dp))
             .background(colors.surfaceContainerHigh),
     ) {
         AsyncImage(
@@ -312,80 +347,33 @@ internal fun SearchVideoCover(
                 style = noFontPad,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 5.dp, bottom = 4.dp),
+                    .padding(end = 9.dp, bottom = 5.dp),
             )
-        } else if (video.duration > 0) {
-            Text(
-                text = formatDuration(video.duration),
-                color = Color.White,
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
-                style = noFontPad,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 5.dp, bottom = 5.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color.Black.copy(alpha = 0.65f))
-
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-            )
+        } else {
+            if (submissionProgress != null) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.54f)), contentAlignment = Alignment.Center) {
+                    Text("上次观看", color = Color.White, fontSize = 13.sp)
+                }
+            }
+            if (video.duration > 0) {
+                Text(
+                    text = formatDuration(video.duration),
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    style = noFontPad,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 5.dp, bottom = 5.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color.Black.copy(alpha = 0.65f))
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                )
+            }
         }
         VideoChargeBadge(video.isCharge)
-        historyProgress?.fraction?.let { fraction ->
+        (historyProgress?.fraction ?: submissionProgress)?.let { fraction ->
             HistoryCoverProgress(fraction, Modifier.align(Alignment.BottomStart))
         }
     }
-}
-
-private class SearchRowMorph(
-    val state: com.aritxonly.teakui.navigation.TeakMorphMenuState?,
-    val open: (() -> Unit)?,
-    val longPress: ((Rect) -> Unit)?,
-)
-
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-private fun Modifier.searchRowClicks(
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)?,
-    longPress: ((Rect) -> Unit)?,
-    bounds: CardBoundsHolder,
-    press: FloatArray,
-): Modifier = if (onLongClick == null && longPress == null) {
-    clickable(interactionSource = null, indication = null, onClick = onClick)
-} else {
-    combinedClickable(
-        interactionSource = null,
-        indication = null,
-        onClick = onClick,
-        onLongClick = {
-            if (longPress != null) {
-                val point = bounds.value.topLeft + Offset(press[0], press[1])
-                longPress(Rect(point, point))
-            } else onLongClick?.invoke()
-        },
-    )
-}
-
-/** 解析这一行的形变锚点：显式接线优先，否则复用页面提供的本地菜单。 */
-@Composable
-private fun rememberSearchRowMorph(
-    video: com.aritxonly.bdfun.data.VideoItem,
-    state: com.aritxonly.teakui.navigation.TeakMorphMenuState?,
-    open: (() -> Unit)?,
-    longPress: ((Rect) -> Unit)?,
-): SearchRowMorph {
-    val local = LocalVideoCardMorphMenu.current
-    val moreState = state ?: if (local != null) {
-        remember(video.bvid) { com.aritxonly.teakui.navigation.TeakMorphMenuState() }
-    } else null
-    val pointState = if (local != null && state == null) {
-        remember(video.bvid) { com.aritxonly.teakui.navigation.TeakMorphMenuState() }
-    } else null
-    val resolvedLongPress = longPress ?: if (local != null && pointState != null) {
-        { rect: Rect -> local.show(video, pointState, Offset(rect.left, rect.top)) }
-    } else null
-    val resolvedOpen = open ?: if (local != null && moreState != null) {
-        { local.show(video, moreState, null) }
-    } else null
-    return SearchRowMorph(moreState, resolvedOpen, resolvedLongPress)
 }

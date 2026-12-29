@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -27,8 +27,11 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val ui = remember { HomePresentationStateHolder() }
     val overScrollState = remember { OverScrollState() }
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    val statusBarTop = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     val largeCards = cardStyle == 1
+    val phone = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
+    androidx.compose.runtime.SideEffect { state.limitRefresh(if (!phone) Int.MAX_VALUE else if (largeCards) 5 else 10) }
     HomeInstanceEffect(host)
     HomeFeedEffects(state)
     val focused = interactive && androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused

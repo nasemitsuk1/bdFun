@@ -5,6 +5,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlaybackQueueStateHolderTest {
+    @Test fun explicitSelectionWinsUntilAnotherSelectionOrNewQueue() {
+        val queue = PlaybackQueueStateHolder()
+        val items = listOf(video("a"), video("b"), video("c"))
+        queue.set(items, "a", "稍后再看")
+        assertTrue(queue.hasNext())
+        queue.chooseVideoCollection()
+        queue.select("b")
+        queue.setLoadingMore(queue.generation(), true)
+        assertFalse(queue.state.value.canContinueSource)
+        assertNull(queue.next())
+        assertTrue(queue.replaceItems(queue.generation(), items + video("d")))
+        assertFalse(queue.hasNext())
+        queue.chooseSource("b")
+        assertEquals("c", queue.next()?.bvid)
+        queue.chooseVideoCollection()
+        queue.set(items, "a", "收藏")
+        assertEquals("b", queue.next()?.bvid)
+    }
+
     @Test fun stalePaginationCompletionDoesNotUnlockNewQueue() {
         val queue = PlaybackQueueStateHolder()
         queue.set(listOf(video("a")), "a")

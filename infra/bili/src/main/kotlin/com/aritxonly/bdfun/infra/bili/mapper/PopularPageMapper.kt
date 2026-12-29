@@ -11,9 +11,9 @@ import org.json.JSONObject
  * `data.list[]` 的字段与推荐流同一套（bvid/aid/pic/title/owner/stat/duration/cid），
  * 分页结束标记是 `data.no_more`，不是 has_more。
  */
-internal fun readPopularPage(payload: JSONObject): PopularPage {
+internal fun readPopularPage(payload: JSONObject, playOnly: Boolean = false): PopularPage {
     val videos = payload.optJSONArray("list").objects().mapNotNull { item ->
-        readFeedVideo(item)?.let { mapFeedVideo(it, ::cleanBiliHtml) }
+        readFeedVideo(item, playOnly)?.let { mapFeedVideo(it, ::cleanBiliHtml) }
     }
     return PopularPage(videos = videos, hasMore = !payload.optBoolean("no_more", false) && videos.isNotEmpty())
 }

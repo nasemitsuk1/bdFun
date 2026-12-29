@@ -23,13 +23,19 @@ internal fun PlayerInlineMore(
     playback: PlaybackController, media: VideoMediaInput, presentation: VideoPlayerPresentation,
     actions: VideoPlayerActions, fsActions: FullscreenActions, ui: VideoPlayerUiStateHolder,
     /** CDN 选择器由 app 装配层持有，展示层不直接查全局容器。 */
-    cdnSettings: com.aritxonly.bdfun.feature.settings.application.CdnSettingsStateHolder,
+    rememberCdnSettings: @Composable () -> com.aritxonly.bdfun.feature.settings.application.CdnSettingsStateHolder,
 ) {
     val settings = LocalVideoPageState.current.settings
     val page = LocalVideoPageState.current
     val context = LocalContext.current
     val fullscreen = presentation.fullscreen
     var halfMoreOpen by ui.halfMoreOpen
+    // 首次打开前无需装配主菜单和三个二级面板。打开过后保留组合，供退场动画和二级菜单使用。
+    var mounted by remember { mutableStateOf(false) }
+    if (!mounted) {
+        if (!halfMoreOpen) return
+        androidx.compose.runtime.SideEffect { mounted = true }
+    }
     var speed by ui.speed
     var fsAutoPlayNext by ui.fsAutoPlayNext
     var fsLoopMode by ui.fsLoopMode
@@ -85,7 +91,7 @@ internal fun PlayerInlineMore(
             sheets = PlayerMoreSubSheets(
                 danmakuOpen = danmakuSheetOpen, onDanmakuDismiss = { danmakuSheetOpen = false },
                 cdnOpen = cdnSheetOpen, onCdnDismiss = { cdnSheetOpen = false },
-                cdn = cdnSettings,
+                cdn = rememberCdnSettings(),
                 cacheOpen = cachePickerOpen, onCacheDismiss = { cachePickerOpen = false; cacheAll = false },
                 cacheAll = cacheAll, onToggleAll = { cacheAll = !cacheAll },
             ),

@@ -46,6 +46,24 @@ class PlayerGestureSessionTest {
         assertFalse(log.contains("danmaku"))
     }
 
+    @Test fun brightnessStartsAtRecognitionAndTracksOnlySubsequentMotion() = runBlocking {
+        val log = mutableListOf<String>()
+        val gesture = PlayerGestureSession(Offset.Zero, { 200f }, { 10f }, true, true, false,
+            this, PlayerTapStateHolder(), { callbacks(log) })
+        val job = gesture.startLongPress()
+        gesture.move(Offset(0f, -30f)) {}
+        gesture.move(Offset(0f, -42f)) {}
+        assertEquals(listOf("start:true:false:true", "vertical:0.0", "vertical:-12.0"), log)
+        job.cancel()
+        gesture.finish(70f)
+    }
+
+    @Test fun legacyBrightnessUsesWindowRange() {
+        assertEquals(0f, legacyWindowBrightness(1), 0f)
+        assertEquals(0.07874016f, legacyWindowBrightness(21), 0.00001f)
+        assertEquals(1f, legacyWindowBrightness(255), 0f)
+    }
+
     @Test fun horizontalDragUsesCurrentCallbackAndLiveWidth() = runBlocking {
         val log = mutableListOf<String>()
         var width = 200f

@@ -4,6 +4,11 @@ package com.aritxonly.bdfun.presentation.update
 
 import com.aritxonly.teakui.chrome.TeakContinuousCornerShape
 import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.teakui.material.TeakGlassRecipes
+import com.aritxonly.teakui.material.TeakGlassSurface
+import com.aritxonly.teakui.material.LocalTeakMaterialSpec
+import com.aritxonly.teakui.systemMaterial
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.animation.AnimatedContent
@@ -119,21 +124,30 @@ private fun UpdateBottomActions(state: UpdateUiState, download: String, onCheck:
         colors.surface.copy(alpha = 0f), colors.surface.copy(alpha = .65f), colors.surface.copy(alpha = .96f))))
         .navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (download.isNotBlank()) Text(download, fontSize = 13.sp)
+        if (download.isNotBlank()) Text(download, modifier = Modifier.fillMaxWidth(), fontSize = 13.sp, textAlign = TextAlign.Center)
         if (state.release != null && !state.history) {
             Button(onClick = onDownload, shape = TeakContinuousCornerShape(20.dp), colors = primaryButtons,
                 enabled = state.release.apk != null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(if (state.release.apk != null) "下载更新" else "此版本暂无 APK", color = colors.onPrimary)
             }
         } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = onCheck, enabled = !state.checking, colors = primaryButtons,
-                shape = TeakContinuousCornerShape(20.dp), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                Text(if (state.checking) "正在检查…" else "检查更新", color = colors.onPrimary)
-            }
-            Button(onClick = onHistory, colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceContainer),
-                shape = TeakContinuousCornerShape(20.dp), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                Text(if (state.history) "返回检查" else "更新日志", color = colors.onSurface)
-            }
+            UpdateGlassAction(if (state.checking) "正在检查…" else "检查更新", !state.checking, onCheck, colors.primary)
+            UpdateGlassAction(if (state.history) "返回检查" else "更新日志", true, onHistory, colors.onSurface)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.UpdateGlassAction(label: String, enabled: Boolean, onClick: () -> Unit, color: Color) {
+    val shape = TeakContinuousCornerShape(24.dp)
+    TeakGlassSurface(
+        modifier = Modifier.weight(1f).height(48.dp).systemMaterial(interactive = enabled),
+        shape = shape, backdrop = LocalTeakBackdrop.current,
+        recipe = TeakGlassRecipes.floatingNavigation(LocalTeakMaterialSpec.current.fineTuning),
+    ) {
+        Box(Modifier.fillMaxSize().clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button,
+            onClick = onClick), contentAlignment = Alignment.Center) {
+            Text(label, color = if (enabled) color else color.copy(alpha = .5f))
         }
     }
 }

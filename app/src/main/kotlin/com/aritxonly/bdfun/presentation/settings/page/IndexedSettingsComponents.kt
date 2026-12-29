@@ -58,7 +58,9 @@ private fun IndexedDropdown(entry: Setting, value: SettingValue, runtime: Settin
     val select: (Int) -> Unit = { index ->
         updateIndexedSetting(controller, runtime, entry.prefName, entry.options[index].value)
     }
-    if (entry.prefName in appearanceDropdownKeys) {
+    if (entry.prefName in appearanceDropdownKeys &&
+        com.aritxonly.teakui.LocalTeakThemeMode.current == com.aritxonly.teakui.ThemeMode.Hyper
+    ) {
         AppearanceDropdown(entry.title, options, selected, select, closedValue)
     } else {
         TeakSettingsDropdownRow(title = entry.title, description = description, options = options,
@@ -85,6 +87,9 @@ private fun MineIndexedSwitch(entry: Setting, runtime: SettingsPageRuntime) {
     val checked = when (entry.prefName) {
         "history" -> layout.history
         "favorites" -> layout.favorites
+        "subscriptions" -> layout.subscriptions
+        "following" -> layout.following
+        "recent_likes" -> layout.recentLikes
         else -> layout.watchLater
     }
     TeakSettingsSwitchRow(entry.title, entry.subtitle.orEmpty(), checked) { value ->
@@ -92,11 +97,14 @@ private fun MineIndexedSwitch(entry: Setting, runtime: SettingsPageRuntime) {
             "history" -> runtime.mineLayout.setHistory(value)
             "favorites" -> runtime.mineLayout.setFavorites(value)
             "watch_later" -> runtime.mineLayout.setWatchLater(value)
+            "subscriptions" -> runtime.mineLayout.setSubscriptions(value)
+            "following" -> runtime.mineLayout.setFollowing(value)
+            "recent_likes" -> runtime.mineLayout.setRecentLikes(value)
         }
     }
 }
 
-private fun updateIndexedSetting(controller: IndexedSettingsStateHolder, runtime: SettingsPageRuntime,
+internal fun updateIndexedSetting(controller: IndexedSettingsStateHolder, runtime: SettingsPageRuntime,
     key: String, value: SettingValue) {
     val result = controller.update(key, value)
     if (result is SettingUpdate.Rejected) runtime.navigation.onNotify(result.reason)

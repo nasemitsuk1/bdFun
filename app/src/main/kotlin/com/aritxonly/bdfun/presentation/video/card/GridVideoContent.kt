@@ -76,11 +76,11 @@ internal fun GridVideoContent(
                         color = colors.onBackground,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(
-                            fontSize = 13.5.sp * gridStyle.textScale,
-                            lineHeight = 18.sp,
-                            platformStyle = PlatformTextStyle(includeFontPadding = false),
-                            fontWeight = FontWeight.Normal,
+                        style = if (gridStyle.textScale == 1f && gridStyle.titleLineHeightSp == VideoCardTitleLineHeightSp)
+                            VideoCardTitleStyle
+                        else VideoCardTitleStyle.copy(
+                            fontSize = VideoCardTitleFontSizeSp.sp * gridStyle.textScale,
+                            lineHeight = gridStyle.titleLineHeightSp.sp,
                         ),
                         modifier = Modifier.fillMaxWidth().wrapContentHeight(align = Alignment.Top, unbounded = true),
                     )
@@ -118,7 +118,7 @@ internal fun GridVideoContent(
                             maxLines = 1,
                             style = TextStyle(
                                 fontSize = 13.5.sp,
-                                lineHeight = 18.sp,
+                                lineHeight = gridStyle.titleLineHeightSp.sp,
                                 fontWeight = FontWeight.Normal,
                             ),
                         )
@@ -161,8 +161,8 @@ private fun GridVideoOwnerRow(
                 Text(
                     text = video.ownerName,
                     color = colors.onBackgroundVariant,
-                    fontSize = 11.sp * gridStyle.textScale,
-                    lineHeight = 14.sp,
+                    fontSize = VideoCardOwnerFontSizeSp.sp * gridStyle.textScale,
+                    lineHeight = VideoCardOwnerLineHeightSp.sp,
                     style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

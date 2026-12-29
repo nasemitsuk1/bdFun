@@ -75,8 +75,14 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.det
     // 系统返回手势区域：24dp 内完全放行，避免抢系统侧滑。
     val systemEdge = 24.dp.toPx()
     if (down.position.x < systemEdge || down.position.x > size.width - systemEdge ||
-        (fullscreen() && (down.position.y < systemEdge || down.position.y > size.height - systemEdge))) {
+        (fullscreen() && down.position.y > size.height - systemEdge)) {
         drainPlayerTouches()
+        return
+    }
+    if (fullscreen() && down.position.y < systemEdge) {
+        // 顶边仍让系统接管滑动；只在命中弹幕且未被系统消费的短按时确认。
+        val press = callbacks().captureDanmaku(down.position)
+        if (press == null) drainPlayerTouches() else detectTopEdgeDanmakuTap(down, press)
         return
     }
     val side = when {
@@ -111,6 +117,35 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.det
     }
 }
 
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.detectTopEdgeDanmakuTap(
+    down: androidx.compose.ui.input.pointer.PointerInputChange,
+    press: PlayerDanmakuPress,
+) {
+    var confirmed = false
+    try {
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!isTopEdgeDanmakuTapEligible(
+                    event.changes.count { it.pressed }, change.isConsumed,
+                    (change.position - down.position).getDistance(), viewConfiguration.touchSlop,
+                    change.uptimeMillis - down.uptimeMillis,
+                )) break
+            if (!change.pressed) {
+                press.confirm()
+                confirmed = true
+                break
+            }
+        }
+    } finally {
+        if (!confirmed) press.cancel()
+    }
+}
+
+internal fun isTopEdgeDanmakuTapEligible(
+    pressedCount: Int, consumed: Boolean, distance: Float, touchSlop: Float, elapsedMs: Long,
+): Boolean = pressedCount <= 1 && !consumed && distance <= touchSlop && elapsedMs < 300
+
 private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.drainPlayerTouches() {
     while (true) {
         val event = awaitPointerEvent()
@@ -125,26 +160,6 @@ internal fun buzzDevice(context: Context) {
         val activity = context as? android.app.Activity
         activity?.window?.decorView
             ?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-    }
-}
-
-internal fun currentBrightness(activity: Activity?): Float {
-    val window = activity?.window ?: return 0.5f
-    val explicit = window.attributes.screenBrightness
-    if (explicit >= 0f) return explicit
-    // -1 表示跟随系统。此时必须读系统当前亮度，不能从固定的 50% 起跳。
-    val resolver = activity.contentResolver
-    val raw = runCatching {
-        android.provider.Settings.System.getInt(resolver, android.provider.Settings.System.SCREEN_BRIGHTNESS)
-    }.getOrDefault(128)
-    return (raw / 255f).coerceIn(0.02f, 1f)
-}
-
-internal fun applyBrightness(activity: Activity?, value: Float) {
-    if (activity == null || !activity.hasWindowFocus() || activity.isInPictureInPictureMode || activity.isFinishing) return
-    val window = activity.window
-    window.attributes = window.attributes.apply {
-        screenBrightness = value.coerceIn(0.02f, 1f)
     }
 }
 

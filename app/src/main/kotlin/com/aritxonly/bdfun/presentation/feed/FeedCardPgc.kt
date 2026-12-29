@@ -36,7 +36,7 @@ internal fun FeedCardPgc(item: FeedItem, onOpen: () -> Unit, onOpenVideo: (() ->
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
                 .reuseMediaCardLayer()
-                .clip(ContinuousCornerShape(12.dp))
+                .clip(com.aritxonly.teakui.teakContainerShape())
                 .background(colors.surfaceContainerHigh)
                 .clickable(interactionSource = null, indication = null, onClick = open),
         ) {
@@ -46,23 +46,8 @@ internal fun FeedCardPgc(item: FeedItem, onOpen: () -> Unit, onOpenVideo: (() ->
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 8.dp, end = 8.dp)
-                    .width(42.dp)
-                    .clip(Capsule())
-                    .background(colors.primary.copy(alpha = 0.92f))
-                    .padding(horizontal = 7.dp, vertical = 2.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = item.pgcLabel.ifBlank { "剧集" },
-                    color = colors.onPrimary,
-                    fontSize = 9.sp,
-                    lineHeight = 10.sp,
-                    fontWeight = FontWeight.Normal,
-                )
+            Box(Modifier.align(Alignment.TopEnd).padding(top = VideoBadgeInset, end = VideoBadgeInset)) {
+                FeedBadge(item.pgcLabel.ifBlank { "剧集" }, colors.primary.copy(alpha = 0.92f), colors.onPrimary)
             }
         }
         if (item.pgcTitle.isNotBlank()) {

@@ -13,4 +13,5 @@ data class SearchUser(
     val followed: Boolean? = null,
     val relatedVideos: List<com.aritxonly.bdfun.core.model.video.VideoItem> = emptyList(),
     val officialDesc: String = "",
+    val vip: Boolean? = null,
 )

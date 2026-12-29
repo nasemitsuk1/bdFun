@@ -4,7 +4,6 @@ import com.aritxonly.bdfun.design.PlayGlyph
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -56,7 +55,6 @@ private fun androidx.compose.foundation.layout.BoxScope.CollapsedChromeBar(
     statusTop: Dp, alpha: Float, playIcon: Int,
     onRestorePlay: () -> Unit, onBack: () -> Unit, onHome: () -> Unit, onMore: () -> Unit,
 ) {
-    val openStack = LocalOpenVideoStack.current
     Box(
         modifier = Modifier
             .align(Alignment.TopCenter)
@@ -100,7 +98,7 @@ private fun androidx.compose.foundation.layout.BoxScope.CollapsedChromeBar(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .combinedClickable(interactionSource = null, indication = null, onLongClick = openStack, onClick = onBack),
+                    .clickable(interactionSource = null, indication = null, onClick = onBack),
                 contentAlignment = Alignment.Center,
             ) {
                 InlineBackGlyph()
@@ -109,7 +107,7 @@ private fun androidx.compose.foundation.layout.BoxScope.CollapsedChromeBar(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .combinedClickable(interactionSource = null, indication = null, onLongClick = openStack, onClick = onHome),
+                    .clickable(interactionSource = null, indication = null, onClick = onHome),
                 contentAlignment = Alignment.Center,
             ) {
                 InlineHomeGlyph(tint = Color.White)

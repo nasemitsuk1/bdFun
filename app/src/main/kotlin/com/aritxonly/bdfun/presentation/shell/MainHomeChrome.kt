@@ -57,6 +57,6 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainHomeChrome(
 @Composable
 private fun homeBarMaterialHeightLimit(settings: SettingsBindings): androidx.compose.ui.unit.Dp? {
     if (homeTopBarHeight(settings.interfaceStyle) <= HomeTopBarHeight) return null
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusBarTop = com.aritxonly.bdfun.ui.rememberStatusBarTop()
     return HomeTopBarHeight + statusBarTop
 }

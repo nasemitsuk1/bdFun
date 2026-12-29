@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.presentation.pgc
 
+import com.aritxonly.bdfun.ui.VideoBadgeInset
 import com.aritxonly.bdfun.ui.openSeason
 
 import androidx.compose.foundation.background
@@ -174,11 +175,11 @@ internal fun BangumiCardItem(item: BangumiCard, onClick: () -> Unit) {
 
 /** 与个人主页共用当前主题的强调色。 */
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.BangumiVipBadge() {
+internal fun androidx.compose.foundation.layout.BoxScope.BangumiVipBadge() {
     Box(
         modifier = Modifier
             .align(Alignment.TopEnd)
-            .padding(6.dp)
+            .padding(top = VideoBadgeInset, end = VideoBadgeInset)
             .clip(CircleShape)
             .background(AppAccent)
             .padding(horizontal = 5.dp, vertical = 1.dp),
@@ -195,7 +196,7 @@ private fun androidx.compose.foundation.layout.BoxScope.BangumiTextBadge(text: S
     Box(
         modifier = Modifier
             .align(Alignment.TopEnd)
-            .padding(6.dp)
+            .padding(top = VideoBadgeInset, end = VideoBadgeInset)
             .clip(CircleShape)
             .background(badgeColor)
             .padding(horizontal = 5.dp, vertical = 1.dp),
@@ -223,7 +224,7 @@ private fun bangumiBadgeColor(text: String, memberAccent: Color): Color = when {
  * 动态卡能拿到具体 EP 时一定要把 ep_id 带上，否则详情页只能回退到用户续看/第一集。
  */
 internal fun openBangumi(context: android.content.Context, seasonId: Long, epId: Long = 0L) {
-    if (seasonId <= 0L) return
+    if (seasonId <= 0L && epId <= 0L) return
     runCatching {
         context.startActivity(bangumiIntent(context, seasonId, epId))
     }.onFailure {

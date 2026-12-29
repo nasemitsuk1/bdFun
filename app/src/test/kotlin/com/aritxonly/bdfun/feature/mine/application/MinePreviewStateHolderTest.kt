@@ -178,6 +178,18 @@ class MinePreviewStateHolderTest {
         assertFalse(fake.calls.contains("videos:2:1"))
         assertFalse(fake.calls.any { it.startsWith("videos:5:") })
     }
+    @Test fun recentLikesOnlyLoadWhenEnabled() = runBlocking {
+        var requests = 0
+        val holder = MinePreviewStateHolder(Fake(), { requests++; emptyList() }) { true }
+        holder.load(MineLayout(recentLikes = false))
+        assertEquals(0, requests)
+        holder.load(MineLayout())
+        assertEquals(1, requests)
+        assertTrue(holder.state.value[MinePreviewKind.Likes].loaded)
+        holder.load(MineLayout(recentLikes = false))
+        assertFalse(holder.state.value[MinePreviewKind.Likes].loaded)
+    }
+
     @Test fun coverFailureOnRefreshRetainsTheLastKnownVideoCover() = runBlocking {
         val fake = Fake()
         fake.folderResult = Outcome.Success(listOf(FavoriteFolder(1, "first", 2, "manual")))

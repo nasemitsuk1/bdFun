@@ -33,6 +33,8 @@ class VideoMetadataActions(
 class VideoDescriptionStateHolder {
     var expanded by mutableStateOf(false)
     var expandable by mutableStateOf(false)
+    var travelDp by mutableStateOf(0f)
+    var progress by mutableStateOf(0f)
     private var lastToggleAt = 0L
 
     /**
@@ -91,12 +93,12 @@ fun VideoMetadataSection(
             VideoMetadataStatistics(content, slots)
         }
         val descText = content.detail?.desc?.takeIf { it.isNotBlank() }
-        val descProgress = textFoldProgress(description.expanded)
+        val descProgress = description.progress
         Spacer(Modifier.height(2.dp))
         VideoMetadataIdentifier(content, description, descProgress, slots)
         VideoMetadataDescription(descText, description, slots, content.tags, content.detail?.descriptionMentions.orEmpty())
         Spacer(Modifier.height(8.dp))
-        Column(Modifier.padding(horizontal = 16.dp)) {
+        Column(Modifier.descriptionWave(1).padding(horizontal = 16.dp)) {
             VideoMetadataInteractions(interaction, actions, appearance, slots)
         }
     }

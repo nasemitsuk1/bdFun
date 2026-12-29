@@ -33,10 +33,7 @@ data class VideoItemExtras(
     val cid: Long = 0L,
     val reason: String = "",
     val isFollowed: Boolean = false,
-    /** 从「我的评论与弹幕」等入口跳转时，进入视频后直接定位到这个时间点。 */
-    val startPositionMs: Long = 0L,
-    /** 预览交接使用显式定位，优先于续播设置和历史记录。 */
-    val startPositionIsExplicit: Boolean = false,
+    val startPosition: VideoStartPosition = VideoStartPosition(),
     val categoryName: String = "",
     val recommendationTrackId: String = "",
     val appRecommendation: Boolean = false,
@@ -47,4 +44,20 @@ data class VideoItemExtras(
     val recommendationEpisodeId: Long = 0L,
     /** 列表接口下发的画面宽高（已按 rotate 归一化）；缺失为 0，进详情页可先按它排竖屏布局。 */
     val videoDimension: VideoDimension = VideoDimension(),
+    val submission: VideoSubmission = VideoSubmission(),
+) {
+    val startPositionMs: Long get() = startPosition.ms
+    val startPositionIsExplicit: Boolean get() = startPosition.isExplicit
+    /** 仅供投稿封面展示，不参与播放器续播定位。 */
+    val submissionProgress: Float? get() = submission.progress
+    val lastSubmission: Boolean get() = submission.last
+}
+
+/** 从「我的评论与弹幕」等入口跳转时，进入视频后直接定位到这个时间点。 */
+data class VideoStartPosition(
+    val ms: Long = 0L,
+    /** 预览交接使用显式定位，优先于续播设置和历史记录。 */
+    val isExplicit: Boolean = false,
 )
+
+data class VideoSubmission(val progress: Float? = null, val last: Boolean = false)

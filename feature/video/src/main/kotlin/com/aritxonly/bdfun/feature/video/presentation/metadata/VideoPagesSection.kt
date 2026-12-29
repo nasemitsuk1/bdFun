@@ -17,7 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.aritxonly.teakui.teakContainerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -222,7 +222,7 @@ private fun VideoPageRow(
             .then(
                 if (active) {
                     Modifier
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(teakContainerShape(12.dp))
                         .background(colors.primary.copy(alpha = 0.10f))
                 } else Modifier,
             )
@@ -235,7 +235,7 @@ private fun VideoPageRow(
             Modifier
                 .width(112.dp)
                 .height(63.dp)
-                .clip(RoundedCornerShape(8.dp)),
+                .clip(teakContainerShape(8.dp)),
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {

@@ -66,7 +66,7 @@ internal fun LiveChromeRender.liveChromeGestures(modifier: Modifier): Modifier {
         current as? Activity
     }
     val window = activity?.window
-    androidx.compose.runtime.DisposableEffect(window) {
+    androidx.compose.runtime.DisposableEffect(window, landscape) {
         onDispose { window?.releaseVideoBrightness() }
     }
     val audio = remember(context) {
@@ -97,7 +97,7 @@ internal fun LiveChromeRender.liveChromeGestures(modifier: Modifier): Modifier {
                 },
                 onVerticalDragStart = { leftSide ->
                     dragBase = if (leftSide) {
-                        liveCurrentBrightness(activity)
+                        currentBrightness(activity)
                     } else {
                         audio?.let(::liveCurrentVolumeRatio) ?: 0f
                     }
@@ -105,7 +105,7 @@ internal fun LiveChromeRender.liveChromeGestures(modifier: Modifier): Modifier {
                 onVerticalDrag = { leftSide, totalDy ->
                     val next = (dragBase - totalDy / 1200f).coerceIn(0f, 1f)
                     if (leftSide) {
-                        liveApplyBrightness(activity, next)
+                        applyBrightness(activity, next, totalDy)
                         gestureTip = LiveGestureTip(brightness = true, value = next)
                     } else {
                         audio?.let { liveSetVolumeRatio(it, next) }

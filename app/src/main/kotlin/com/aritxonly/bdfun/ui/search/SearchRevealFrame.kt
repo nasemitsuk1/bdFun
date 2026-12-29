@@ -28,7 +28,7 @@ internal fun SearchRevealFrame(
         val density = LocalDensity.current
         val widthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val heightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-        val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val statusTop = com.aritxonly.bdfun.ui.rememberStatusBarTop()
         val pillCenterY = with(density) { (statusTop + HomeTopBarHeight / 2).toPx() }
         val pillHeightPx = with(density) { 40.dp.toPx() }
         val pillWidthPx = widthPx * 0.80f

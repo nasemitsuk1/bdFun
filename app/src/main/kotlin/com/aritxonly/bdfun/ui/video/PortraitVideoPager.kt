@@ -81,7 +81,7 @@ internal fun PortraitVideoPager(
                 mode.foreground?.pause()
                 mode.manualPause = false
                 mode.selected = mode.prepared[target.bvid]?.takeIf { it.playable }
-                browsing.replacePortrait(target)
+                browsing.replaceCurrent(target)
                 shown = page
             }
         }

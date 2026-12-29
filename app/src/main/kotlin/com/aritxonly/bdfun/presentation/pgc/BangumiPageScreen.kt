@@ -45,7 +45,7 @@ internal fun BangumiPage(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusBarTop = com.aritxonly.bdfun.ui.rememberStatusBarTop()
     val gridState = state.gridState
     // 排行榜内嵌在追番下面；数据在 AppContainer，页面只做投影。
     val rankUi by rankState.state.collectAsState()
@@ -86,7 +86,7 @@ internal fun BangumiPage(
         ) {
             item(key = "pgc-banner", span = { GridItemSpan(maxLineSpan) }) {
                 BangumiBanner(bannerItems, interactive) { item ->
-                    if (item.link != null) com.aritxonly.bdfun.openInAppWebPage(context, item.link)
+                    if (item.link != null) openBannerTarget(context, item.link)
                     else if (item.seasonId > 0) openBangumi(context, item.seasonId)
                 }
             }
@@ -179,5 +179,23 @@ private fun BangumiPageEffects(state: BangumiPageStateHolder) {
             .collect { last ->
                 if (state.cards.isNotEmpty() && last >= state.cards.size - 2) state.loadMore()
             }
+    }
+}
+
+private fun openBannerTarget(context: android.content.Context, link: String) {
+    val decoded = android.net.Uri.decode(link)
+    fun id(pattern: String) = Regex(pattern, RegexOption.IGNORE_CASE).find(decoded)
+        ?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+    val season = id("(?:/ss|/season/|[?&]season_id=)([0-9]+)")
+    val episode = id("(?:/ep|/episode/|[?&]ep_id=)([0-9]+)")
+    val aid = id("(?:/av|bilibili://video/|[?&]aid=)([0-9]+)")
+    val bvid = com.aritxonly.bdfun.core.domain.directVideoBvid(decoded)
+    when {
+        season > 0 || episode > 0 -> openBangumi(context, season, episode)
+        bvid != null -> com.aritxonly.bdfun.navigateToVideoByBvid(context, bvid)
+        aid > 0 -> context.startActivity(com.aritxonly.bdfun.navigation.createRouteIntent(
+            context, com.aritxonly.bdfun.core.navigation.Route.Video(bvid = "", aid = aid),
+        ))
+        else -> com.aritxonly.bdfun.openInAppWebPage(context, link)
     }
 }

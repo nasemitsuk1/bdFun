@@ -36,6 +36,7 @@ data class VideoDetailPaneState(
     val paneLayout: VideoPaneLayout, val playerBlockHeight: androidx.compose.ui.unit.Dp,
     val statusBarTop: androidx.compose.ui.unit.Dp,
 )
+val LocalVideoTransitionReady = androidx.compose.runtime.compositionLocalOf { true }
 val LocalVideoDetailListState = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.foundation.lazy.LazyListState?> { null }
 
 private class PortraitPaneStateHolder { var size by mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
@@ -122,7 +123,7 @@ private fun VideoDetailPagerContent(
             object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {}
         },
         // 两页都保持 compose：切到简介再回来，评论列表不重载
-        beyondViewportPageCount = 1,
+        beyondViewportPageCount = if (LocalVideoTransitionReady.current) 1 else 0,
         // 只有两页：到边后再往外滑不要任何回弹动画
         overscrollEffect = null,
         // 允许左右滑动；tab 直接读 pager.currentPage，会跟着一起动

@@ -13,6 +13,8 @@ interface VideoActionsRepository {
     suspend fun videoRelation(aid: Long, bvid: String): Outcome<VideoActionRelation> = Outcome.Failure(com.aritxonly.bdfun.core.common.AppError.Unknown("不支持"))
     suspend fun triple(aid: Long): Outcome<TripleResult>
     suspend fun seasonFavorite(bvid: String): Outcome<Boolean> = Outcome.Failure(com.aritxonly.bdfun.core.common.AppError.Unknown("不支持合集订阅"))
+    suspend fun pgcFollowed(seasonId: Long): Outcome<Boolean> = Outcome.Failure(com.aritxonly.bdfun.core.common.AppError.Unknown("未获取追番状态"))
+    suspend fun setPgcFollowed(seasonId: Long, enabled: Boolean): Outcome<Unit> = Outcome.Failure(com.aritxonly.bdfun.core.common.AppError.Unknown("追番不可用"))
     suspend fun setSeasonFavorite(seasonId: Long, enabled: Boolean): Outcome<Unit> = Outcome.Failure(com.aritxonly.bdfun.core.common.AppError.Unknown("不支持合集订阅"))
     suspend fun like(aid: Long, enabled: Boolean): Outcome<Unit>
     suspend fun dislike(aid: Long, enabled: Boolean): Outcome<Unit>

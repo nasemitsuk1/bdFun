@@ -9,6 +9,11 @@ import kotlinx.coroutines.CoroutineScope
 import java.io.File
 import java.security.MessageDigest
 
+internal fun recommendationPageSize(context: Context?, page: Int, cardStyle: Int): Int {
+    val phone = (context?.resources?.configuration?.screenWidthDp ?: 600) < 600
+    return if (!phone || page != 1) 20 else if (cardStyle == 1) 5 else 10
+}
+
 internal fun createRecommendationOptimizer(
     context: Context?, scope: CoroutineScope, owner: () -> Pair<String, Long>,
 ): RecommendationOptimizer {

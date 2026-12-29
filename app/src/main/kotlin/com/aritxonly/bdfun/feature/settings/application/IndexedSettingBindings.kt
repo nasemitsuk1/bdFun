@@ -10,6 +10,8 @@ internal fun indexedSettingBindings(repository: SettingsRepository): Map<String,
     appearanceBindings(repository) + playbackBindings(repository) + otherBindings(repository)
 
 private fun appearanceBindings(repository: SettingsRepository) = mapOf(
+    "dynamic_default_tab" to IndexedSettingBinding({ SettingValue.Number(repository.appearance.dynamicDefaultTab) },
+        { repository.appearance.dynamicDefaultTab = (it as SettingValue.Number).value }),
     "dynamic_update_reminder" to IndexedSettingBinding({ SettingValue.Flag(repository.appearance.dynamicUpdateReminder) },
         { repository.appearance.dynamicUpdateReminder = (it as SettingValue.Flag).value }),
     "live_up_display" to IndexedSettingBinding({ SettingValue.Flag(repository.appearance.liveUpDisplay) },
@@ -40,8 +42,8 @@ private fun appearanceBindings(repository: SettingsRepository) = mapOf(
         { repository.appearance.predictiveBackEnabled = (it as SettingValue.Flag).value }),
     "bottom_bar_raise" to IndexedSettingBinding({ SettingValue.Flag(repository.appearance.bottomBarRaise) },
         { repository.appearance.bottomBarRaise = (it as SettingValue.Flag).value }),
-    "legacy_launcher_icon" to IndexedSettingBinding({ SettingValue.Flag(repository.appearance.legacyLauncherIcon) },
-        { repository.appearance.legacyLauncherIcon = (it as SettingValue.Flag).value }),
+    "launcher_icon_mode" to IndexedSettingBinding({ SettingValue.Text(repository.appearance.launcherIconMode) },
+        { repository.appearance.launcherIconMode = (it as SettingValue.Text).value }),
     "scroll_top_enabled" to IndexedSettingBinding({ SettingValue.Flag(repository.appearance.scrollTopEnabled) },
         { repository.appearance.scrollTopEnabled = (it as SettingValue.Flag).value }),
     "scroll_top_side" to IndexedSettingBinding({ SettingValue.Number(repository.appearance.scrollTopSide) },
@@ -115,6 +117,8 @@ private fun playbackBindings(repository: SettingsRepository) = mapOf(
         { repository.playback.bluetoothLatencyEnabled = (it as SettingValue.Flag).value }),
     "bt_latency_ms" to IndexedSettingBinding({ SettingValue.Number(repository.playback.bluetoothLatencyMs) },
         { repository.playback.bluetoothLatencyMs = (it as SettingValue.Number).value }),
+    "default_video_comments" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.defaultVideoComments) },
+        { repository.playback.defaultVideoComments = (it as SettingValue.Flag).value }),
     "show_portrait_entry" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showPortraitEntry) },
         { repository.playback.showPortraitEntry = (it as SettingValue.Flag).value }),
     "immersive_status" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.videoImmersiveStatusBar) },

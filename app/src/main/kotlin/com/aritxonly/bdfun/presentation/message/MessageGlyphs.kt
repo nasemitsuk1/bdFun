@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teakui.chrome.teakGlassGlyphColor
 import com.aritxonly.teakui.icons.AppGlyph
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.MarkAllAsRead
 
 /* ---------------------------------------------------------------- glyphs */
 
@@ -21,7 +23,7 @@ internal val ShortcutLikeGlyphSize = 26.dp
 
 @Composable
 internal fun MarkReadGlyph() {
-    AppGlyph(teakIcons.Community, teakGlassGlyphColor(), size = TeakChromeDefaults.currentTopBarIconSize)
+    AppGlyph(MiuixIcons.Glass.MarkAllAsRead, teakGlassGlyphColor(), size = TeakChromeDefaults.currentTopBarIconSize)
 }
 
 @Composable

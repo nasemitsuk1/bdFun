@@ -66,7 +66,6 @@ internal fun VideoActivityContent(
         }
         Unit
     }
-    val density = androidx.compose.ui.platform.LocalDensity.current
     val pauseAndOpen: (VideoItem, Boolean) -> Boolean = { item, force ->
         val opened = browsing.open(item, force)
         if (opened) page.pauseAll(allowResume = false)
@@ -81,35 +80,18 @@ internal fun VideoActivityContent(
         onOpenRelated = pauseAndOpen,
         hasPreviousVideo = session.backStack.size > 1 || host.openedFromVideoPage(),
         isCellular = host.isCellular,
-        onRemoveVisit = { browsing.remove(it) },
         playRelatedTransition = relatedTransition,
     )
     val ui = remember { VideoActivityPageStateHolder(page.autoNextRequest) }
-    BindVideoActivityQueue(video, ui, host, page.dependencies.queue) { page.autoNextRequest }
+    BindVideoActivityQueue(video, ui, browsing, page.dependencies.queue) { page.autoNextRequest }
     val initialRoute = route.takeIf { video.bvid == initialVideo.bvid && video.aid == initialVideo.aid }
-    val commentRequest = if (session.visits.size <= 1 && initialRoute != null) {
+    val commentRequest = if (!session.switched && initialRoute != null) {
         Triple(initialRoute.commentRoot, initialRoute.commentTarget, initialRoute.seekMs)
     } else Triple(0L, 0L, 0L)
     val scene = VideoActivityScene(video, commentRequest, initialRoute?.epId ?: 0L, initialRoute?.seasonId ?: 0L)
     PortraitVideoPager(video, browsing, pipMode, host.isCellular, settings, isLoggedIn, directFeed, host.onBack) {
         CompositionLocalProvider(LocalVideoDetailListState provides detailList) {
-            VideoBrowsingScene(isLoggedIn, settings, scene, pipMode, host, ui, navigation, session) { item, bounds, dismiss ->
-                val next = browsing.snapshotAfterOpen(item, forceAutoPlay = true)
-                when {
-                    next == null -> dismiss()
-                    activity == null -> {
-                        dismiss()
-                        navigation.onOpenRelated(item, true)
-                    }
-                    else -> {
-                        val radius = with(density) { (if (settings.homeCardStyle == 1) 14.dp else 16.dp).toPx() }
-                        TeakOneTake.openBrowsingVideo(activity, bounds, radius, next) {
-                            dismiss()
-                            navigation.onOpenRelated(item, true)
-                        }
-                    }
-                }
-            }
+            VideoBrowsingScene(isLoggedIn, settings, scene, pipMode, host, ui, navigation, session)
         }
     }
 }
@@ -120,11 +102,8 @@ private fun VideoBrowsingScene(
     isLoggedIn: () -> Boolean, settings: SettingsBindings, scene: VideoActivityScene, pipMode: Boolean,
     host: VideoActivityHostActions, ui: VideoActivityPageStateHolder, navigation: VideoBrowsingPageActions,
     session: VideoBrowsingState,
-    onStackSelect: (VideoItem, Rect?, () -> Unit) -> Unit,
 ) {
     val page = LocalVideoPageState.current
-    var stackVisible by remember { mutableStateOf(false) }
-    var stackTransitioning by remember { mutableStateOf(false) }
     // 竖屏首帧早于详情页发布全屏状态，不能让详情的渐变和标签栏先画出来再淡出。
     val portrait = LocalPortraitMode.current?.active == true
     val fullscreen = portrait || page.playerUi.fullscreen || pipMode
@@ -133,14 +112,11 @@ private fun VideoBrowsingScene(
     // 只有退出全屏才播放 200ms 淡入。
     val alpha = if (portrait || fullscreen) 0f else transitionAlpha
     val pager = androidx.compose.foundation.pager.rememberPagerState(
-        initialPage = if (scene.commentRequest.first > 0L) 1 else 0, pageCount = { 2 },
+        initialPage = if (scene.commentRequest.first > 0L || scene.commentRequest.second > 0L || settings.defaultVideoComments) 1 else 0, pageCount = { 2 },
     )
     val scope = rememberCoroutineScope()
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val canOpenStack = !pipMode && (!fullscreen ||
-        configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
-    LaunchedEffect(fullscreen, canOpenStack) { stackVisible = false }
-    BindBrowsingPageChange(scene.video, session.visits.size > 1, ui, pager)
+    BindBrowsingPageChange(scene.video, session.switched, ui, pager, settings.defaultVideoComments)
     val smallestWidthDp = configuration.smallestScreenWidthDp
     val statusBarDp = rememberStatusBarTop()
     val immersive = portrait || settings.videoImmersiveStatusBar
@@ -155,9 +131,6 @@ private fun VideoBrowsingScene(
         CompositionLocalProvider(
             LocalCommentThreadOverlayHost provides commentThreadOverlayHost,
             LocalRelatedVideoTransition provides navigation.playRelatedTransition,
-            LocalOpenVideoStack provides (if (canOpenStack && session.current != null) {
-                { stackVisible = true }
-            } else null),
         ) {
             TeakActivityScaffold(
                 settings = settings,
@@ -167,35 +140,14 @@ private fun VideoBrowsingScene(
                 disc = ActivityDiscOptions(showBackgroundDisc = false),
                 slots = ActivityPageSlots(
                     bottomShade = false,
-                    overlay = { VideoActivityOverlay(layout, ui, pager, scope) },
-                    topOverlay = {
-                        VideoBrowsingStack(
-                            visible = stackVisible && canOpenStack,
-                            animateSelection = !fullscreen,
-                            session = session,
-                            largeCards = settings.homeCardStyle == 1,
-                            onDismiss = { if (!stackTransitioning) stackVisible = false },
-                            onRemove = navigation.onRemoveVisit,
-                            onSelect = { item, bounds ->
-                                if (fullscreen) {
-                                    stackVisible = false
-                                    navigation.onOpenRelated(item, true)
-                                } else if (!stackTransitioning) {
-                                    stackTransitioning = true
-                                    onStackSelect(item, bounds) {
-                                        stackVisible = false
-                                        stackTransitioning = false
-                                    }
-                                }
-                            },
-                        )
-                    },
+                    overlay = { VideoGlassSource { VideoActivityOverlay(layout, ui, pager, scope) } },
                 ),
             ) {
-                VideoActivityBody(isLoggedIn, settings, scene, layout, ui, pager, scope, navigation,
-                    contentBackdrop = contentBackdrop,
-                    forceAutoPlay = session.current?.forceAutoPlay == true || LocalPortraitMode.current?.directExit != null,
-                )
+                VideoGlassSource {
+                    VideoActivityBody(isLoggedIn, settings, scene, layout, ui, pager, scope, navigation, contentBackdrop = contentBackdrop,
+                        forceAutoPlay = session.current?.forceAutoPlay == true || LocalPortraitMode.current?.directExit != null,
+                    )
+                }
             }
         }
     }
@@ -220,14 +172,14 @@ private fun rememberVideoBrowsingContentBackdrop(settings: SettingsBindings): to
 @Composable
 private fun BindBrowsingPageChange(
     video: VideoItem, switched: Boolean, ui: VideoActivityPageStateHolder,
-    pager: androidx.compose.foundation.pager.PagerState,
+    pager: androidx.compose.foundation.pager.PagerState, defaultComments: Boolean,
 ) {
     LaunchedEffect(video) {
         if (!switched) return@LaunchedEffect
         ui.comments.value = null
         ui.commentCount.value = 0L
         ui.danmakuInputOpen.value = false
-        pager.scrollToPage(0)
+        pager.scrollToPage(if (defaultComments) 1 else 0)
     }
 }
 

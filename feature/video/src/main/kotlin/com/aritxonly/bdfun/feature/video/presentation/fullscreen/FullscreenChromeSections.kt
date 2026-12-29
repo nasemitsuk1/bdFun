@@ -4,7 +4,6 @@ import com.aritxonly.bdfun.design.themedAccent
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -111,7 +110,6 @@ internal fun FullscreenHeader(
         FullscreenHeaderPortrait(info, actions, onPanelChanged, appearance, danmakuEnabled)
         return
     }
-    val openStack = LocalOpenVideoStack.current
     // 顶部操作行：返回 / 标题 / 点赞 / 评论 / 收藏 / 分享 / 更多
     Row(
         modifier = Modifier
@@ -124,9 +122,9 @@ internal fun FullscreenHeader(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .combinedClickable(
+                .clickable(
                     interactionSource = null, indication = null,
-                    onClick = actions.onBack, onLongClick = openStack,
+                    onClick = actions.onBack,
                 ),
             contentAlignment = Alignment.Center,
         ) {

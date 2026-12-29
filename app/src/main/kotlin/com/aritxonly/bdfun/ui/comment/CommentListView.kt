@@ -41,6 +41,21 @@ import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.getValue
 
+internal val LocalPreloadVideoComments = androidx.compose.runtime.compositionLocalOf { false }
+
+/** 未排版的行暂时占满离屏视口，LazyColumn 下一帧才会继续请求下一行。 */
+@Composable
+private fun deferOffscreenComment(): Boolean {
+    if (!LocalPreloadVideoComments.current) return false
+    val ready = remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (ready.value) return false
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        androidx.compose.runtime.withFrameNanos { }
+        ready.value = true
+    }
+    return true
+}
+
 internal data class CommentListViewState(
     val comments: List<CommentItem>, val total: Int, val loading: Boolean, val loadingMore: Boolean,
     val end: Boolean, val error: String?, val sortHot: Boolean, val highlightRpid: Long,
@@ -86,6 +101,15 @@ internal fun CommentListView(
     val title = layout.title
     val topInset = layout.topInset
     val immersive = layout.immersiveStatusBar
+    // 暂停时首个上滑会折叠播放器。此时立即移走刷新容器会取消 LazyColumn 正在处理的手势。
+    // 保持当前手势和惯性滚动的父节点，空闲后再按播放器展开状态切换。
+    val refreshHost = remember(listState) { androidx.compose.runtime.mutableStateOf(actions.pullRefreshEnabled) }
+    val refreshEnabled = androidx.compose.runtime.rememberUpdatedState(actions.pullRefreshEnabled)
+    androidx.compose.runtime.LaunchedEffect(listState) {
+        androidx.compose.runtime.snapshotFlow {
+            if (listState.isScrollInProgress) null else refreshEnabled.value
+        }.collect { enabled -> if (enabled != null) refreshHost.value = enabled }
+    }
     val listContent = androidx.compose.runtime.remember {
         androidx.compose.runtime.movableContentOf<CommentListViewState, CommentListViewLayout, CommentListViewActions, androidx.compose.foundation.lazy.LazyListState> { s, l, a, list ->
             CommentListBody(s, l, a, list)
@@ -99,7 +123,7 @@ internal fun CommentListView(
         CommentListTitle(bare, title, total)
 
         Box(modifier = Modifier.fillMaxSize()) {
-            if (actions.pullRefreshEnabled) {
+            if (refreshHost.value) {
                 AppPullToRefresh(
                     isRefreshing = actions.refreshing,
                     onRefresh = actions.onRefresh,
@@ -160,6 +184,10 @@ private fun CommentListBody(
                 commentSkeletonItems()
             }
             itemsIndexed(state.comments, key = { _, item -> item.rpid }) { index, item ->
+                if (deferOffscreenComment()) {
+                    Spacer(Modifier.fillParentMaxHeight())
+                    return@itemsIndexed
+                }
                 val placement = if (allowCommentPlacementAnimation()) {
                     Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                 } else Modifier

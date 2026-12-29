@@ -28,7 +28,7 @@ internal fun SpaceWideTopChrome(
                 onBack = onBack, glyphColor = glyph)
         }
         ProgressiveTopBarMaterial(scrollProgress = state.contentProgress, modifier = Modifier.weight(1f)) {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 12.dp),
+            Row(Modifier.fillMaxWidth().padding(top = com.aritxonly.bdfun.ui.rememberStatusBarTop()).height(56.dp).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BoxWithConstraints(Modifier.weight(1f)) {
                     if (state.visible) tabs(((maxWidth - 8.dp) / 4).coerceAtMost(74.dp))

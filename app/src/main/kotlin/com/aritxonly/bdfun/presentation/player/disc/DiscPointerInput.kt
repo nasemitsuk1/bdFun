@@ -91,7 +91,7 @@ private fun releaseDiscGesture(runtime: DiscRuntime, total: Offset) {
             ui.exiting = true
             runtime.dependencies.diagnostics.log("UP_SWIPE -> exiting=true")
         }
-        DiscReleaseAction.TogglePlayback -> playback.togglePlayPause()
+        DiscReleaseAction.SwitchDock -> Unit
         DiscReleaseAction.Open -> runtime.openOriginal()
         DiscReleaseAction.None -> Unit
     }

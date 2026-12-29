@@ -68,12 +68,12 @@ import com.aritxonly.bdfun.infra.bili.parseBiliCountText as parseCountText
 import com.aritxonly.bdfun.infra.bili.parseBiliDurationText as parseDurationText
 import com.aritxonly.bdfun.infra.bili.biliQualityLabel as qualityLabel
 
-internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean = true): List<VideoItem> = withContext(Dispatchers.IO) {
+internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean = true, pageSize: Int = 20): List<VideoItem> = withContext(Dispatchers.IO) {
     // 首页状态页码从 1 开始；PiliPlus 的推荐刷新索引从 0 开始。
     val requestIndex = (freshIndex - 1).coerceAtLeast(0)
     var primaryError: Exception? = null
     val primary = try {
-        if (web) webRecommend(requestIndex) else appRecommend(requestIndex)
+        if (web) webRecommend(requestIndex, pageSize) else appRecommend(requestIndex)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -96,7 +96,7 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
 
     // Web 推荐失败/为空时用 App 推荐兜底，反之亦然；总比整页空白强。
     val fallback = try {
-        if (web) appRecommend(requestIndex) else webRecommend(requestIndex)
+        if (web) appRecommend(requestIndex) else webRecommend(requestIndex, pageSize)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -115,7 +115,7 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
     emptyList()
 }
 
-internal suspend fun BiliApiContext.webRecommend(freshIndex: Int): List<VideoItem> {
+internal suspend fun BiliApiContext.webRecommend(freshIndex: Int, pageSize: Int): List<VideoItem> {
     val data = dataRequest(
         "/x/web-interface/wbi/index/top/feed/rcmd",
         mapOf(
@@ -125,7 +125,7 @@ internal suspend fun BiliApiContext.webRecommend(freshIndex: Int): List<VideoIte
             "fresh_idx" to freshIndex.toString(),
             "brush" to freshIndex.toString(),
             "homepage_ver" to "1",
-            "ps" to "20",
+            "ps" to pageSize.coerceIn(1, 20).toString(),
         ),
         signed = true,
     )
@@ -222,7 +222,7 @@ internal suspend fun BiliApiContext.popular(page: Int = 1): PopularPage = withCo
         "/x/web-interface/popular",
         mapOf("pn" to page.toString(), "ps" to "20"),
     )
-    val pageData = readPopularPage(data)
+    val pageData = readPopularPage(data, playOnly = true)
     prefetchVideoDimensions(pageData.videos)
     pageData
 }

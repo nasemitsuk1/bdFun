@@ -38,7 +38,7 @@ internal fun MineScreen(request: MineScreenRequest, navigation: MineNavigation, 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(controller, preview) { onDispose { controller.close(); preview.close() } }
     LaunchedEffect(controller) { controller.load() }
-    LaunchedEffect(preview, layout.history, layout.favorites, layout.watchLater, lifecycle) {
+    LaunchedEffect(preview, layout.history, layout.favorites, layout.watchLater, layout.recentLikes, lifecycle) {
         if (request.profile != null) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             preview.load(layout)
             awaitCancellation()
@@ -56,10 +56,11 @@ private fun MinePage(
     previews: MinePreviewUiState, recent: List<com.aritxonly.bdfun.core.model.user.SentRecord>, retry: (MinePreviewKind) -> Unit, listState: androidx.compose.foundation.lazy.LazyListState,
 ) {
     val sections = layout.visibleSections(request.showSentHistory)
+    val series = remember(shown?.mid, request.sessionRevision) { MineSeriesPages() }
     val shape = TeakUiStyle.design.cardShape(teakContainerShape(22.dp))
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
-        val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val statusBarTop = com.aritxonly.bdfun.ui.rememberStatusBarTop()
         // 避让放进可滚动内容，视口本身铺满窗口，才能滚入状态栏下的渐进模糊层。
         LazyColumn(Modifier.fillMaxSize().overScrollVertical().nestedScroll(MineTopBoundary),
             state = listState, overscrollEffect = null,
@@ -86,7 +87,7 @@ private fun MinePage(
                         }
                         Column(Modifier.weight(0.55f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             sections.forEach { section ->
-                                key(section) { MineSectionContent(section, navigation, dependencies, previews, recent, retry) }
+                                key(section) { MineSectionContent(section, navigation, dependencies, previews, recent, retry, shown.mid, series) }
                             }
                         }
                     }
@@ -94,7 +95,7 @@ private fun MinePage(
                     item { MineHero(shown, navigation) }
                     sections.forEach { section ->
                         item(key = section.key) {
-                            MineContentInset { MineSectionContent(section, navigation, dependencies, previews, recent, retry) }
+                            MineContentInset { MineSectionContent(section, navigation, dependencies, previews, recent, retry, shown.mid, series) }
                         }
                     }
                 }
@@ -116,16 +117,22 @@ internal object MineTopBoundary : NestedScrollConnection {
 private fun MineSectionContent(
     section: MineSection, navigation: MineNavigation, dependencies: MineDependencies,
     previews: MinePreviewUiState, recent: List<com.aritxonly.bdfun.core.model.user.SentRecord>,
-    retry: (MinePreviewKind) -> Unit,
+    retry: (MinePreviewKind) -> Unit, mid: Long, series: MineSeriesPages,
 ) {
     val kind = when (section) {
         MineSection.Shortcuts -> return MineShortcuts(navigation)
+        MineSection.Subscriptions, MineSection.Following -> return MineSubscriptions(section, mid, dependencies, navigation, series)
+        MineSection.Likes -> MinePreviewKind.Likes
         MineSection.Sent -> return MineRecent(TeakUiStyle.design.cardShape(teakContainerShape(22.dp)), recent, navigation)
         MineSection.History -> MinePreviewKind.History
         MineSection.Favorites -> MinePreviewKind.Favorites
         MineSection.WatchLater -> MinePreviewKind.WatchLater
     }
-    MinePreviewCard(kind, previews[kind], navigation, dependencies.playbackQueue::set) { retry(kind) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    MinePreviewCard(kind, previews[kind], navigation, dependencies.playbackQueue::set, {
+        val initial = previews[kind].takeIf { it.loaded }?.likes
+        com.aritxonly.bdfun.MineListActivity.open(context, section, mid, likes = initial)
+    }) { retry(kind) }
 }
 
 @Composable

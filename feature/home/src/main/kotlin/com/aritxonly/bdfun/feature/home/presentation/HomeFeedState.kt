@@ -23,6 +23,7 @@ val LocalHomeUndoMessages = androidx.compose.runtime.compositionLocalOf<Map<Stri
 class HomeFeedState internal constructor(private val controller: HomeFeedStateHolder, internal val actions: HomeActionsStateHolder, private val scope: CoroutineScope,
     private val optimizer: com.aritxonly.bdfun.core.application.RecommendationOptimizer? = null,
 ) {
+    internal fun limitRefresh(limit: Int) { controller.refreshLimit = limit }
     val gridState = LazyGridState()
     /** 省略号形变菜单：每张卡片自己的锚点 + 当前打开的视频。宿主挂在主壳采样树外。 */
     var menuState by mutableStateOf<com.aritxonly.teakui.navigation.TeakMorphMenuState?>(null)

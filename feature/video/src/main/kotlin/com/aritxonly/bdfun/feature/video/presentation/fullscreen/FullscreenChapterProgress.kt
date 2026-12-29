@@ -40,8 +40,10 @@ internal fun List<VideoChapter>.chapterAt(positionMs: Long): VideoChapter? =
         ?: lastOrNull()?.takeIf { positionMs == it.endMs }
 
 @Composable
-internal fun ChapterTitleAction(title: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.padding(start = 8.dp).clickable(onClick = onClick).padding(vertical = 4.dp),
+internal fun ChapterTitleAction(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, ripple: Boolean = true) {
+    val action = if (ripple) Modifier.clickable(onClick = onClick)
+        else Modifier.clickable(interactionSource = null, indication = null, onClick = onClick)
+    Row(modifier.padding(start = 8.dp).then(action).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(title, modifier = Modifier.weight(1f, fill = false), color = Color.White,
             fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -61,7 +61,7 @@ private fun LibraryGrid(content: LibraryModeContent, layout: LibraryModeLayout, 
     gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
     particle: TeakParticleBurstState,
 ) {
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusBarTop = com.aritxonly.bdfun.ui.rememberStatusBarTop()
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // 和热门页/搜索结果完全同一套：一列视频行，宽屏用有界网格；
         // 骨架、分页尾巴也直接复用那两份实现，不再单独维护一套卡片。

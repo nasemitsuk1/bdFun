@@ -68,7 +68,7 @@ internal fun TrackCommentExpansion(moving: Boolean, expanded: Boolean, phase: Fl
     SideEffect { wave.update(expanded, phase) }
 }
 
-/** 只调整已有的上内边距，不偏移整张卡片。多条同时动画时也保留至少 4dp。 */
+/** 只调整已有的上内边距，不偏移整张卡片。多条同时动画时也保留至少 2dp。 */
 @Composable
 internal fun Modifier.commentRowSpacing(): Modifier {
     val list = LocalCommentExpansion.current
@@ -79,7 +79,7 @@ internal fun Modifier.commentRowSpacing(): Modifier {
         if (index != null && list != null) {
             for ((source, wave) in list.waves) delta += wave.offset(index - source)
         }
-        val top = padding + (6.dp.toPx() * delta.coerceIn(-1f, 1f)).roundToInt()
+        val top = 8.dp.roundToPx() + (6.dp.toPx() * delta.coerceIn(-1f, 1f)).roundToInt()
         val child = measurable.measure(constraints)
         layout(child.width, constraints.constrainHeight(child.height + top + padding)) {
             child.placeRelative(0, top)

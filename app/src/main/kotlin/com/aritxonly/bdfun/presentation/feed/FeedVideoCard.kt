@@ -53,7 +53,9 @@ internal fun FeedVideoCard(
             .background(colors.surfaceContainerHigh)
             .clickable(interactionSource = null, indication = null) {
                 val position = inlineController?.takePlayingPositionMs()
-                onOpenVideo(if (position != null) video.copy(extras = video.extras.copy(startPositionMs = position, startPositionIsExplicit = true)) else video)
+                onOpenVideo(if (position != null) video.copy(extras = video.extras.copy(
+                    startPosition = com.aritxonly.bdfun.core.model.video.VideoStartPosition(ms = position, isExplicit = true),
+                )) else video)
             },
     ) {
         AsyncImage(
@@ -70,7 +72,7 @@ internal fun FeedVideoCard(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        FeedVideoBadges(isCollection = isCollection, isCharge = isCharge)
+        FeedVideoBadges(isCollection = isCollection, isCharge = isCharge || video.isCharge)
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)

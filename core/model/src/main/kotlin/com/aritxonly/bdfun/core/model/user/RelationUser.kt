@@ -4,6 +4,7 @@ package com.aritxonly.bdfun.core.model.user
 data class RelationUser(
     val mid: Long, val name: String, val face: String, val sign: String,
     val attribute: Int? = null,
+    val vip: Boolean? = null,
 ) {
     val followed: Boolean get() = attribute == 2 || attribute == 4 || attribute == 6
 }

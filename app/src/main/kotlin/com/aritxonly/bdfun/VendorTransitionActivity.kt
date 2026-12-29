@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.ui.releaseVideoBrightness
+
 import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
@@ -8,6 +10,11 @@ import com.aritxonly.bdfun.core.domain.AppearanceSettings
 
 /** 为厂商 Activity 转场维护窗口背景和退出状态。 */
 abstract class VendorTransitionActivity : BdFunActivity() {
+
+    internal val returningToAnchor get() = false
+    internal val oneTakeRunning get() = false
+
+    internal fun afterOneTake(action: () -> Unit) = action()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,6 +58,7 @@ abstract class VendorTransitionActivity : BdFunActivity() {
     }
 
     override fun finish() {
+        if (this is VideoActivity || this is LiveRoomActivity) window.releaseVideoBrightness()
         syncOneTakeWindowBackground()
         OplusOneTake.prepareFinish(this)
         super.finish()

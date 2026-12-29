@@ -9,7 +9,7 @@ import com.aritxonly.teakui.theme.TeakUiStyle
 import com.aritxonly.teakui.material.LocalTeakBackdrop
 import com.aritxonly.bdfun.data.SettingsStore
 
-internal val BdFunContainerRadius = 16.dp
+internal val BdFunContainerRadius = 22.dp
 
 @Composable
 fun BdFunApp(settings: SettingsStore, overlay: @Composable () -> Unit = {}) {

@@ -46,7 +46,7 @@ internal fun CollapsibleDescription(
     text: String?,
     expanded: Boolean,
     color: Color,
-    onExpandableChange: () -> Unit,
+    onExpandableChange: () -> Unit, motion: VideoDescriptionStateHolder,
     modifier: Modifier = Modifier,
     slots: VideoMetadataSlots,
     mentions: List<VideoDescriptionMention> = emptyList(),
@@ -83,7 +83,9 @@ internal fun CollapsibleDescription(
         val twoLinePx = measured.second
         val hasMore = measured.third
         LaunchedEffect(hasMore) { if (hasMore) onExpandableChange() }
-        val progress = textFoldProgress(expanded)
+        val textDp = (fullPx - twoLinePx) / density.density
+        val progress = textFoldProgress(expanded, if (trailing == null) textDp else maxOf(textDp, motion.travelDp))
+        androidx.compose.runtime.SideEffect { motion.progress = progress }
         if (trailing == null) {
             CollapsibleTextOnly(
                 annotatedText = annotatedText,
@@ -104,7 +106,7 @@ internal fun CollapsibleDescription(
                 twoLinePx = twoLinePx,
                 hasMore = hasMore,
                 progress = progress,
-                trailing = trailing,
+                motion = motion, trailing = trailing,
             )
         }
     }
@@ -172,7 +174,7 @@ private fun CollapsibleDescriptionWithTrailing(
     twoLinePx: Float,
     hasMore: Boolean,
     progress: Float,
-    trailing: @Composable () -> Unit,
+    motion: VideoDescriptionStateHolder, trailing: @Composable () -> Unit,
 ) {
     SubcomposeLayout(Modifier.fillMaxWidth().clipRevealHeight(progress)) { constraints ->
         val width = constraints.maxWidth
@@ -190,6 +192,7 @@ private fun CollapsibleDescriptionWithTrailing(
             }
         }.first().measure(Constraints(maxWidth = width))
         val fullContentPx = content.height.toFloat()
+        motion.travelDp = (fullContentPx - twoLinePx).coerceAtLeast(0f) / density
         val shownPx = twoLinePx + (fullContentPx - twoLinePx) * progress
         val shownHeight = shownPx.roundToInt().coerceAtLeast(0)
         // 折叠态第二行末尾的省略号仍然叠在正文上，不参与内容高度。

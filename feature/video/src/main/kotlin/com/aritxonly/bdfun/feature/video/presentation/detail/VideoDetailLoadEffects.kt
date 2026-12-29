@@ -186,10 +186,12 @@ fun BindVideoPageMetadata(
     interactionController: com.aritxonly.bdfun.feature.video.application.VideoInteractionStateHolder,
     ui: VideoDetailUiStateHolder, localCollection: Boolean,
 ) {
-    LaunchedEffect(detail?.bvid, detail?.ugcSeasonId, loggedIn, localCollection) {
+    LaunchedEffect(detail?.bvid, detail?.ugcSeasonId, detail?.seasonId, loggedIn, localCollection) {
         val d = detail
-        if (d == null || !loggedIn || localCollection || d.isPgc || d.ugcSeasonId <= 0) {
+        if (d == null || !loggedIn || localCollection || (if (d.isPgc) d.seasonId else d.ugcSeasonId) <= 0) {
             interactionController.clearSeasonFavorite()
+        } else if (d.isPgc) {
+            interactionController.loadSeasonFavorite()
         }
     }
 

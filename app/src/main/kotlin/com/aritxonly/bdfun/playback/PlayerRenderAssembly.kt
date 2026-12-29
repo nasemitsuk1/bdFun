@@ -2,6 +2,8 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -39,15 +41,7 @@ internal fun rememberPlayerRenderPorts(
         playerBottomPx = if (presentation.fullscreen) 0f else page.playerBottomPx,
         fullscreen = presentation.fullscreen,
     )
-    CastDialog(visible = castUrl != null, url = castUrl,
-        onDismiss = CastRequestState::clear, maxBodyHeight = castMaxHeight)
-    // CDN 选择器按页面持有：装配层创建、离开页面关闭；展示层只拿实例，不直接查全局容器。
-    val cdnSettings = androidx.compose.runtime.remember {
-        com.aritxonly.bdfun.AppGraph.settingsCdnStateHolder()
-    }
-    androidx.compose.runtime.DisposableEffect(cdnSettings) {
-        onDispose { cdnSettings.close() }
-    }
+    PlayerCastDialog(castUrl, castMaxHeight)
     val accent = AppAccent
     return PlayerRenderPorts(
         page = page,
@@ -92,8 +86,24 @@ internal fun rememberPlayerRenderPorts(
             }
             DanmakuSelectionActions(playback, presentation.fullscreenInfo.currentCid)
         },
-        inlineMore = { PlayerInlineMore(playback, media, presentation, actions, fsActions, ui, cdnSettings) },
+        inlineMore = {
+            PlayerInlineMore(playback, media, presentation, actions, fsActions, ui) {
+                val cdn = androidx.compose.runtime.remember { com.aritxonly.bdfun.AppGraph.settingsCdnStateHolder() }
+                androidx.compose.runtime.DisposableEffect(cdn) { onDispose { cdn.close() } }
+                cdn
+            }
+        },
     )
+}
+
+@Composable
+private fun PlayerCastDialog(url: String?, maxHeight: androidx.compose.ui.unit.Dp) {
+    var mounted by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (!mounted) {
+        if (url == null) return
+        androidx.compose.runtime.SideEffect { mounted = true }
+    }
+    CastDialog(visible = url != null, url = url, onDismiss = CastRequestState::clear, maxBodyHeight = maxHeight)
 }
 
 @Composable

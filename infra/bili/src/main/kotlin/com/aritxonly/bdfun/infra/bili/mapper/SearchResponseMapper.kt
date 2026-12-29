@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.infra.bili.mapper
 
+import com.aritxonly.bdfun.core.common.biliImageThumbUrl
 import com.aritxonly.bdfun.core.model.pgc.SearchPgcItem
 import com.aritxonly.bdfun.core.model.video.*
 import com.aritxonly.bdfun.core.model.library.*
@@ -16,7 +17,8 @@ internal fun mapMentionUsers(data: JSONObject): List<SearchUser> = data.optJSONA
     .mapNotNull { item ->
         val mid = item.optString("uid").toLongOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null
         val name = item.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-        SearchUser(mid, name, item.optString("face"), "", fans = item.optLong("fans"))
+        SearchUser(mid, name, item.optString("face"), "", fans = item.optLong("fans"),
+            vip = com.aritxonly.bdfun.infra.bili.activeMembership(item))
     }
     .distinctBy { it.mid }
 
@@ -98,12 +100,20 @@ internal fun mapSearchUsers(data: JSONObject, cleanHtml: (String) -> String): Li
             videos = item.s("videos").toLongOrNull() ?: 0,
             level = item.optInt("level", 0),
             officialType = item.optJSONObject("official_verify")?.optInt("type", -1) ?: -1,
+            vip = com.aritxonly.bdfun.infra.bili.activeMembership(item),
             officialDesc = cleanHtml(item.optJSONObject("official_verify")?.optString("desc").orEmpty()),
             relatedVideos = mapSearchVideos(JSONObject().put("result", item.optJSONArray("res")), cleanHtml),
         )
     }
 
 /** 番剧/影视搜索：`data.result[]` 是 PGC 卡片，不是 VideoItem。 */
+private fun searchPgcVipBadge(item: JSONObject): String {
+    fun vip(text: String) = text.contains("大会员") || text == "会员专享"
+    val member = vip(item.optJSONObject("badge_info")?.s("text").orEmpty()) || vip(item.s("badge")) ||
+        item.optJSONArray("badges").objects().any { vip(it.s("text")) }
+    return if (member) "大会员" else ""
+}
+
 internal fun mapSearchPgc(data: JSONObject, cleanHtml: (String) -> String): List<SearchPgcItem> =
     data.optJSONArray("result").objects().mapNotNull { item ->
         val seasonId = item.l("season_id")
@@ -112,7 +122,8 @@ internal fun mapSearchPgc(data: JSONObject, cleanHtml: (String) -> String): List
         SearchPgcItem(
             seasonId = seasonId,
             title = cleanHtml(item.s("title")),
-            cover = image(item.s("cover"), 360),
+            // 番剧和影视是竖版海报，普通视频缩略图会在 CDN 端先裁成 16:9。
+            cover = biliImageThumbUrl(item.s("cover"), 360),
             typeName = item.s("season_type_name"),
             areas = item.s("areas"),
             styles = item.s("styles"),
@@ -120,6 +131,12 @@ internal fun mapSearchPgc(data: JSONObject, cleanHtml: (String) -> String): List
             score = score,
             pubdate = item.l("pubtime"),
             desc = cleanHtml(item.s("desc")),
+            presentation = com.aritxonly.bdfun.core.model.pgc.SearchPgcPresentation(
+                votes = item.optJSONObject("media_score")?.optLong("user_count") ?: 0L,
+                badge = searchPgcVipBadge(item),
+                followed = listOf("is_follow", "is_followed").firstOrNull { !item.isNull(it) }
+                    ?.let { item.optBoolean(it) || item.optInt(it) == 1 },
+            ),
         )
     }
 
@@ -136,6 +153,15 @@ internal fun mapSearchRecommend(data: JSONObject): List<String> {
         if (word.isNotBlank()) out.add(word)
     }
     return out.toList()
+}
+
+internal fun mapDiscoverySquare(root: JSONObject): List<String> {
+    val sections = root.optJSONArray("data") ?: return emptyList()
+    for (index in 0 until sections.length()) {
+        val section = sections.optJSONObject(index) ?: continue
+        if (section.s("type") == "recommend") return mapSearchRecommend(section.optJSONObject("data") ?: continue)
+    }
+    return emptyList()
 }
 
 internal fun mapHotSearch(data: JSONObject): List<String> =

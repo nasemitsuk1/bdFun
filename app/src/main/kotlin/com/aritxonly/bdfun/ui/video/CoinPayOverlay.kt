@@ -188,14 +188,17 @@ private fun CoinPayLayout(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
             ) { if (!state.paying) onDismiss() }
-            .pointerInput(state.paying, maxIndex) {
+            .pointerInput(state.paying, maxIndex, selected) {
                 if (state.paying) return@pointerInput
+                var distance = 0f
                 detectHorizontalDragGestures(
-                    onHorizontalDrag = { change, amount ->
-                        change.consume()
-                        if (amount < 0 && selected < maxIndex) onSwitch(selected + 1)
-                        if (amount > 0 && selected > 0) onSwitch(selected - 1)
+                    onDragStart = { distance = 0f },
+                    onDragCancel = { distance = 0f },
+                    onDragEnd = {
+                        if (distance < 0f && selected < maxIndex) onSwitch(selected + 1)
+                        else if (distance > 0f && selected > 0) onSwitch(selected - 1)
                     },
+                    onHorizontalDrag = { change, amount -> change.consume(); distance += amount },
                 )
             },
         contentAlignment = Alignment.TopCenter,

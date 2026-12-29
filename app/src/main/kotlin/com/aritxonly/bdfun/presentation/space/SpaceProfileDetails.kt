@@ -94,7 +94,7 @@ internal fun SpaceProfileNameActions(
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = profile?.name.orEmpty(), color = colors.onBackground,
+            text = profile?.name.orEmpty(), color = if (profile?.vip == true) colors.primary else colors.onBackground,
             fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),

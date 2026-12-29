@@ -118,6 +118,9 @@ private fun MineSectionOrder(runtime: SettingsPageRuntime, showSentHistory: Bool
                     MineSection.History -> "历史记录"
                     MineSection.Favorites -> "我的收藏"
                     MineSection.WatchLater -> "稍后再看"
+                    MineSection.Subscriptions -> "我的订阅"
+                    MineSection.Following -> "我的追番"
+                    MineSection.Likes -> "最近点赞"
                     MineSection.Sent -> "我的评论与弹幕"
                 }
                 OrderRow(title, section in visible, index > 0, index < layout.order.lastIndex) {

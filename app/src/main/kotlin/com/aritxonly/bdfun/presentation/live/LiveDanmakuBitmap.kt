@@ -54,6 +54,7 @@ internal suspend fun buildLiveEmoteDanmaku(
     val defaultEmoteHeight = textSizePx * 1.3f
 
 
+    val bitmaps = mutableMapOf<String, Bitmap?>()
     var totalWidth = 0f
     val rendered = segments.map { segment ->
         when (segment) {
@@ -68,7 +69,10 @@ internal suspend fun buildLiveEmoteDanmaku(
                     ?.takeIf { it > 0 }
                     ?.let { it * context.resources.displayMetrics.density }
                     ?: defaultEmoteHeight
-                val bitmap = loadLiveEmoteBitmap(context, segment.url, requestedHeight.toInt())
+                if (segment.url !in bitmaps) {
+                    bitmaps[segment.url] = loadLiveEmoteBitmap(context, segment.url, requestedHeight.toInt())
+                }
+                val bitmap = bitmaps[segment.url]
                 if (bitmap != null && bitmap.height > 0) {
                     val ratio = (bitmap.width.toFloat() / bitmap.height)
                         .coerceIn(0.25f, 4f)
@@ -98,7 +102,13 @@ private suspend fun loadLiveEmoteBitmap(context: Context, url: String, targetHei
         .allowHardware(false)
         .crossfade(false)
         .build()
-    val result = runCatching { Coil.imageLoader(context).execute(request) }.getOrNull()
+    val result = try {
+        Coil.imageLoader(context).execute(request)
+    } catch (cancel: kotlinx.coroutines.CancellationException) {
+        throw cancel
+    } catch (_: Exception) {
+        return null
+    }
     val drawable = (result as? SuccessResult)?.drawable ?: return null
     return runCatching {
         if (drawable is BitmapDrawable) drawable.bitmap else drawable.toBitmap()

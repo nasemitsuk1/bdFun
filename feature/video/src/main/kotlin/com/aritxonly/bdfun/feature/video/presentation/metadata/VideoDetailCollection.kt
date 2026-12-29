@@ -20,8 +20,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.videoDetailCollectio
     if (detail.episodes.size > 1) {
         item(key = "collection-card") {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
+                modifier = Modifier.descriptionWave(3).fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, top = 7.dp),
             ) {
                 VideoCollectionCard(

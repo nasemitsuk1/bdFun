@@ -51,10 +51,7 @@ fun navigateToChangelog(context: Context) {
 
 /** 从设置里重新看一遍开始页 / 引导。 */
 fun navigateToOnboarding(context: Context) {
-    context.startActivity(
-        Intent(context, TermsActivity::class.java)
-            .putExtra(TermsActivity.EXTRA_REPLAY, true),
-    )
+    context.startActivity(Intent(context, OnboardingPreviewActivity::class.java))
 }
 
 fun navigateToHelp(context: Context) {
@@ -154,7 +151,7 @@ fun navigateToVideoAtComment(
         duration = 0,
         pubdate = 0L,
         extras = VideoItemExtras(
-            startPositionMs = seekMs,
+            startPosition = com.aritxonly.bdfun.core.model.video.VideoStartPosition(ms = seekMs),
             videoDimension = runCatching { AppGraph.api.cachedVideoDimension(resolvedBvid) }.getOrNull()
                 ?.let { VideoDimension(it.width, it.height) } ?: VideoDimension(),
         ),

@@ -15,8 +15,10 @@ import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 
+internal val VideoBadgeInset = 9.dp
+
 @Composable
-internal fun BoxScope.VideoCoverBadges(video: VideoItem, topPadding: Dp = 6.dp) {
+internal fun BoxScope.VideoCoverBadges(video: VideoItem, topPadding: Dp = VideoBadgeInset) {
     val labels = if ((video.isFollowed || video.reason.isNotBlank()) &&
         LocalSettingsBindings.current.showRecommendationTags
     ) {
@@ -27,16 +29,16 @@ internal fun BoxScope.VideoCoverBadges(video: VideoItem, topPadding: Dp = 6.dp) 
     if (labels.isEmpty() && !video.isCharge) return
 
     Column(
-        modifier = Modifier.align(Alignment.TopEnd).padding(top = topPadding, end = 6.dp),
+        modifier = Modifier.align(Alignment.TopEnd).padding(top = topPadding, end = VideoBadgeInset),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         labels.forEach { label ->
             RoleBadge(
                 text = label,
-                color = Color(0xFFFF8A00),
+                color = VideoBadgeBackground,
                 modifier = Modifier.widthIn(max = 100.dp),
-                backgroundAlpha = 0.65f,
+                backgroundAlpha = VideoBadgeBackground.alpha,
                 textColor = Color.White,
             )
         }

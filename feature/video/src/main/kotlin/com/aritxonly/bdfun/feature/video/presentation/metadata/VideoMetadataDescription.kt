@@ -126,6 +126,7 @@ internal fun VideoMetadataDescription(
                 text = descText,
                 expanded = description.expanded,
                 color = colors.onBackgroundVariant,
+                motion = description,
                 onExpandableChange = { description.expandable = true },
                 modifier = Modifier.fillMaxWidth().padding(start = 1.dp),
                 slots = slots,

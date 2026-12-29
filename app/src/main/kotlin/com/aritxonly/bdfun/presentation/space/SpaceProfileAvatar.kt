@@ -129,7 +129,7 @@ internal fun SpaceAvatarStats(
                 .weight(1f)
                 .offset(y = (-4).dp),
         ) {
-            // 粉丝 / 关注 / 获赞：和其他圆角卡片同款白色底；经典样式直接平铺在资料区里。
+            // 关注 / 订阅者 / 获赞：顺序与我的页一致；和其他圆角卡片同款白色底，经典样式直接平铺在资料区里。
             val classic = com.aritxonly.teakui.theme.TeakUiStyle.isClassic
             Row(
                 modifier = Modifier
@@ -144,8 +144,8 @@ internal fun SpaceAvatarStats(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SpaceStat("粉丝", profile?.follower ?: 0, Modifier.weight(1f).clickable { RelationActivity.open(context, mid, true) })
                 SpaceStat("关注", profile?.following ?: 0, Modifier.weight(1f).clickable { RelationActivity.open(context, mid, false) })
+                SpaceStat("订阅者", profile?.follower ?: 0, Modifier.weight(1f).clickable { RelationActivity.open(context, mid, true) })
                 SpaceStat("获赞", profile?.likes ?: 0, Modifier.weight(1f))
             }
 

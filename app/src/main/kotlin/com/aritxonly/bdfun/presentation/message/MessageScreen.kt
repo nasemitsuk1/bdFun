@@ -1,6 +1,10 @@
 package com.aritxonly.bdfun.ui
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -49,9 +53,28 @@ fun MessageScreen(
     val actions = MessageSessionActions(controller, scope, context, loggedIn, menu)
     RegisterScrollTop(listState, "message")
     MessageSessionsEffects(controller, loggedIn, ui, menu, scope)
+    val navigation = LocalMessageNavigation.current
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val pendingInbox = remember(controller) { intArrayOf(0) }
+    val currentController by androidx.compose.runtime.rememberUpdatedState(controller)
+    val inboxReturns = navigation?.inboxReturns
+    LaunchedEffect(controller, inboxReturns) {
+        inboxReturns?.collect { currentController.refreshFoldedUnread(it) }
+    }
+    DisposableEffect(lifecycle, controller, inboxReturns) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (inboxReturns == null && event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && pendingInbox[0] != 0) {
+                val child = pendingInbox[0]; pendingInbox[0] = 0
+                scope.launch { currentController.refreshFoldedUnread(child) }
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     BackHandler(enabled = LocalMessageNavigation.current == null, onBack = onBack)
     TrackTeakPageScroll(listState)
-    MessageSessionList(listState, loggedIn, snapshot, ui, menu, events, actions::loadFooter, title, pageType, actions::load)
+    MessageSessionList(listState, loggedIn, snapshot, ui, menu, events, actions::loadFooter, actions::readOnOpen,
+        title, pageType, actions::load, onOpenInbox = { pendingInbox[0] = it })
     MessageSessionSheets(snapshot, menu, showContactsFallback = pageType != 1 || LocalMessageNavigation.current == null,
         onReadAll = actions::readAll, onClearList = actions::clearList, onMutate = actions::mutate)
 }

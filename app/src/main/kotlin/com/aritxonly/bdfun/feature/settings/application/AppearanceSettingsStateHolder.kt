@@ -19,17 +19,16 @@ internal class AppearanceSettingsStateHolder(
         }
 
     private val bottomBarRaiseState = stateCell("bottomBarRaiseState", prefs.getBoolean("bottom_bar_raise", false))
-    private val legacyLauncherIconState = stateCell("legacyLauncherIconState", prefs.getBoolean("legacy_launcher_icon", false))
-
+    private val launcherIconModeState = stateCell(
+        "launcherIconModeState",
+        LauncherIconModes.normalize(prefs.getString("launcher_icon_mode", null)),
+    )
     private val darkModeState = stateCell("darkModeState", prefs.getInt("dark_mode", 0))
     private val colorStyleState = stateCell("colorStyleState", prefs.readColorStyle())
-
     private val designStyleState = stateCell("designStyleState", prefs.getInt("design_style", 0).takeIf { it in 0..3 } ?: 0)
-
     /** 界面风格：0 官方，1 经典，2 HyperOS 4（底部搜索）。 */
     private val interfaceStyleState = stateCell("interfaceStyleState", prefs.getInt("interface_style", 2))
     /** 首页卡片样式：0 = 双排小卡，1 = 大卡（动态页视频卡同款）。 */
-
     private val homeChannelsState = stateCell("homeChannelsState",
         HomeChannelPolicy.normalize(prefs.getStringSet("home_channels", null) ?: HomeChannelPolicy.defaults))
     override var homeChannels: Set<String>
@@ -39,7 +38,6 @@ internal class AppearanceSettingsStateHolder(
             homeChannelsState.value = normalized
             prefs.edit().putStringSet("home_channels", normalized).apply()
         }
-
     private val homeChannelOrderState = stateCell(
         "homeChannelOrderState",
         HomeChannelPolicy.normalizeOrder(
@@ -55,7 +53,14 @@ internal class AppearanceSettingsStateHolder(
             homeChannelOrderState.value = normalized
             prefs.edit().putString("home_channel_order", normalized.joinToString(",")).apply()
         }
-
+    private val dynamicDefaultTabState = stateCell("dynamicDefaultTabState", prefs.getInt("dynamic_default_tab", 0).coerceIn(0, 3))
+    override var dynamicDefaultTab: Int
+        get() = dynamicDefaultTabState.value
+        set(value) {
+            val normalized = value.coerceIn(0, 3)
+            dynamicDefaultTabState.value = normalized
+            prefs.edit().putInt("dynamic_default_tab", normalized).apply()
+        }
     private val dynamicFeedTabsState = stateCell(
         "dynamicFeedTabsState",
         DynamicTabPolicy.normalize(
@@ -195,11 +200,12 @@ internal class AppearanceSettingsStateHolder(
             bottomBarRaiseState.value = value
             prefs.edit().putBoolean("bottom_bar_raise", value).apply()
         }
-    override var legacyLauncherIcon: Boolean
-        get() = legacyLauncherIconState.value
+    override var launcherIconMode: String
+        get() = launcherIconModeState.value
         set(value) {
-            legacyLauncherIconState.value = value
-            prefs.edit().putBoolean("legacy_launcher_icon", value).apply()
+            val normalized = LauncherIconModes.normalize(value)
+            launcherIconModeState.value = normalized
+            prefs.edit().putString("launcher_icon_mode", normalized).apply()
         }
 
     override var animationsEnabled: Boolean
@@ -388,5 +394,4 @@ internal class AppearanceSettingsStateHolder(
             prefs.edit().putBoolean("blur_pending", false).apply()
         }
     }
-
 }

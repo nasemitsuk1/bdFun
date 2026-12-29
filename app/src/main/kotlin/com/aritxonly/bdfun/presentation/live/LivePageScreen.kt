@@ -41,7 +41,7 @@ internal fun LivePage(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusBarTop = com.aritxonly.bdfun.ui.rememberStatusBarTop()
     val gridState = state.gridState
     LivePageEffects(state)
     // 切分区时只有下面的卡片滑进来，关注行和分区标签留在原地。

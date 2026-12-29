@@ -13,6 +13,7 @@ import com.aritxonly.bdfun.data.VideoItem
 object AppGraph {
     private var container: com.aritxonly.bdfun.di.AppContainer? = null
 
+    internal val membership get() = container?.api?.membership
     internal val themePalette get() = container?.themePalette
 
     internal val liveReads get() = checkNotNull(container) { "AppGraph 尚未初始化" }.liveReads

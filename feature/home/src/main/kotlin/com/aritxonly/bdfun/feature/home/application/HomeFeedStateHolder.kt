@@ -41,6 +41,14 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
     private val firstLoad = Mutex()
     private val exclusions = RecommendationExclusions()
     private var page = 1
+    var refreshLimit = Int.MAX_VALUE
+    private var remainder = emptyList<VideoItem>()
+
+    private fun firstRows(items: List<VideoItem>): List<VideoItem> {
+        val unique = items.distinctBy { it.bvid }
+        remainder = unique.drop(refreshLimit)
+        return unique.take(refreshLimit)
+    }
     private var started = false
     private var generation = 0L
     private var closed = false
@@ -48,6 +56,7 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
     fun modeChanged() {
         if (closed) return
         generation++
+        remainder = emptyList()
         resetOnRefresh = true
         mutable.update { it.copy(loading = false, refreshing = false, loadingMore = false, endReached = false) }
         if (mutable.value.videos.isEmpty()) requestRefresh()
@@ -138,12 +147,12 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
         try {
             if (mutable.value.videos.isEmpty()) {
                 val saved = (cache?.read() as? Outcome.Success)?.value.orEmpty().filter(exclusions::accepts)
-                if (current(ticket, mode) && saved.isNotEmpty()) mutable.update { it.copy(videos = saved, loading = false) }
+                if (current(ticket, mode) && saved.isNotEmpty()) mutable.update { it.copy(videos = saved.take(refreshLimit), loading = false) }
             }
             when (val result = recommendations(1)) {
                 is Outcome.Failure -> if (current(ticket, mode)) mutable.update { it.copy(error = result.error) }
                 is Outcome.Success -> if (current(ticket, mode)) {
-                    val distinct = result.value.items.distinctBy { it.bvid }
+                    val distinct = firstRows(result.value.items)
                     if (distinct.isNotEmpty()) {
                         val old = mutable.value.videos
                         val same = old.size == distinct.size && old.indices.all { old[it].bvid == distinct[it].bvid }
@@ -165,11 +174,19 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
         val ticket = ++generation
         mutable.update { it.copy(refreshing = true, loadingMore = false, error = null, loadMoreError = null, filteredPage = false, empty = false) }
         try {
-            when (val result = recommendations(1)) {
+            val pending = remainder.filter(exclusions::accepts)
+            val result = if (pending.isEmpty()) recommendations(1) else {
+                // 仅手动刷新消费上批余量时留出反馈时间，首屏和网络请求不额外等待。
+                kotlinx.coroutines.delay(400)
+                if (!current(ticket, mode)) return
+                Outcome.Success(Batch(pending.filter(exclusions::accepts), false))
+            }
+            when (result) {
                 is Outcome.Failure -> if (current(ticket, mode)) mutable.update { it.copy(error = result.error) }
                 is Outcome.Success -> if (current(ticket, mode)) {
-                    val items = result.value.items
-                    if (items.isNotEmpty()) {
+                    val knownIds = if (resetOnRefresh) emptySet() else mutable.value.videos.mapTo(HashSet()) { it.bvid }
+                    val items = firstRows(result.value.items.filterNot { it.bvid in knownIds })
+                    if (result.value.items.isNotEmpty()) {
                         started = true
                         mutable.update { old ->
                             if (resetOnRefresh) page = 1
@@ -186,7 +203,7 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
                                 endReached = if (fresh.isNotEmpty()) false else old.endReached,
                                 scrollRevision = old.scrollRevision + 1)
                         }
-                        cache?.write(items)
+                        if (items.isNotEmpty()) cache?.write(items)
                     } else mutable.update { it.copy(empty = it.videos.isEmpty()) }
                 }
             }
