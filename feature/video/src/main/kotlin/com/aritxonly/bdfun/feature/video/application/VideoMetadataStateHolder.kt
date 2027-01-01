@@ -10,15 +10,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+data class VideoMetadataTags(val tags: List<VideoTag> = emptyList(), val music: List<VideoMusic> = emptyList())
+
 data class VideoMetadataState(
     val followers: Long = 0, val videos: Long = 0,
     val onlineCount: Long = 0, val onlineText: String = "",
     val subtitles: List<SubtitleTrack> = emptyList(), val selectedSubtitle: SubtitleTrack? = null,
     val subtitleCues: List<SubtitleCue> = emptyList(),
     val subtitleLoading: Boolean = false, val subtitleError: String? = null,
-    val tags: List<VideoTag> = emptyList(),
+    val tagData: VideoMetadataTags = VideoMetadataTags(),
     val chapterCid: Long = 0, val chapters: List<VideoChapter> = emptyList(),
-)
+) {
+    val tags get() = tagData.tags
+    val music get() = tagData.music
+}
 
 class VideoMetadataStateHolder(private val repository: VideoMetadataRepository) {
     private val mutableState = MutableStateFlow(VideoMetadataState())
@@ -30,16 +35,42 @@ class VideoMetadataStateHolder(private val repository: VideoMetadataRepository) 
     private val subtitleCache = mutableMapOf<String, List<SubtitleCue>>()
     private var onlineRevision = 0L
     private var tagsRevision = 0L
+    private var musicRevision = 0L
 
-    suspend fun loadAuthor(mid: Long, loggedIn: Boolean, fallbackFollowed: Boolean, onRelation: (Boolean, Boolean) -> Unit) {
+    suspend fun loadAuthor(
+        mid: Long,
+        loggedIn: Boolean,
+        fallbackFollowed: Boolean,
+        staffMids: List<Long> = emptyList(),
+        onRelation: (Boolean, Boolean) -> Unit,
+    ): Map<Long, AuthorRelation> {
         val version = ++authorRevision
         val relation = if (loggedIn) repository.relation(mid).valueOr(null) else null
-        if (version != authorRevision) return
+        if (version != authorRevision) return emptyMap()
         val mutual = relation == 4 || relation == 6
         onRelation(if (relation != null) relation == 2 || mutual else fallbackFollowed, mutual)
         val followers = repository.followers(mid).valueOr(0L)
         val videos = repository.videoCount(mid).valueOr(0L)
         if (version == authorRevision) mutableState.update { it.copy(followers = followers, videos = videos) }
+        val otherMids = staffMids.distinct().filter { it > 0 && it != mid }
+        if (!loggedIn || otherMids.isEmpty() || version != authorRevision) return emptyMap()
+        val attributes = repository.relations(otherMids).valueOr(emptyMap())
+        if (version != authorRevision) return emptyMap()
+        return attributes.mapValues { (_, attribute) ->
+            when (attribute) {
+                2 -> AuthorRelation(followed = true)
+                4, 6 -> AuthorRelation(followed = true, mutual = true)
+                else -> AuthorRelation()
+            }
+        }
+    }
+
+    suspend fun loadMusic(aid: Long, cid: Long, enabled: Boolean) {
+        val version = ++musicRevision
+        mutableState.update { it.copy(tagData = it.tagData.copy(music = emptyList())) }
+        if (!enabled || aid <= 0 || cid <= 0) return
+        val music = repository.music(aid, cid).valueOr(emptyList())
+        if (version == musicRevision) mutableState.update { it.copy(tagData = it.tagData.copy(music = music)) }
     }
 
     suspend fun loadOnline(aid: Long, cid: Long) {
@@ -53,7 +84,7 @@ class VideoMetadataStateHolder(private val repository: VideoMetadataRepository) 
         if (bvid.isBlank()) return
         val version = ++tagsRevision
         val tags = repository.tags(bvid).valueOr(emptyList())
-        if (version == tagsRevision) mutableState.update { it.copy(tags = tags) }
+        if (version == tagsRevision) mutableState.update { it.copy(tagData = it.tagData.copy(tags = tags)) }
     }
 
     suspend fun loadSubtitles(detail: VideoDetail, cid: Long) =

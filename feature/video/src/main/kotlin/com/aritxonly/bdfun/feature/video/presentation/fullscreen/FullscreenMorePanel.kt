@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.icons.AppGlyph
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Hide
+import top.yukonga.miuix.kmp.icon.extended.Show
 
 @Composable
 fun MorePanel(
@@ -70,6 +74,18 @@ private fun FullscreenMoreQuickActions(actions: FullscreenActions, onClose: () -
 @Composable
 private fun FullscreenMoreSettings(playback: FullscreenPlaybackState, actions: FullscreenActions, accentColor: Color) {
     Column(modifier = Modifier.fillMaxWidth()) {
+        LocalPortraitMode.current?.let { mode ->
+            MoreIconSwitchRow(
+                label = "清屏",
+                accentColor = accentColor,
+                checked = mode.clearScreen.active,
+                glyph = {
+                    // 未清屏时给出「隐藏」提示，已清屏时给出「显示」提示。
+                    AppGlyph(if (mode.clearScreen.active) MiuixIcons.Regular.Show else MiuixIcons.Regular.Hide,
+                        Color.White, size = 24.dp)
+                },
+            ) { mode.clearScreen.toggle() }
+        }
         MoreIconSwitchRow(
             label = "自动连播",
             accentColor = accentColor,

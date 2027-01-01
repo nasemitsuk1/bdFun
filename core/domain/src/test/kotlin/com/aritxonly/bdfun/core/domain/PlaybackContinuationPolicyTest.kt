@@ -1,6 +1,8 @@
 package com.aritxonly.bdfun.core.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** 「循环播放」决定播完往哪走：合集不能越过用户选的循环模式插队。 */
@@ -136,5 +138,11 @@ class PlaybackContinuationPolicyTest {
             playbackContinuation(2, false, true, false, true, true))
         assertEquals(PlaybackContinuation.RestartCollection,
             playbackContinuation(2, true, false, false, false, true))
+    }
+
+    @Test fun continuationStartsNewSourceIndependentlyOfEntryAutoPlay() {
+        assertTrue(shouldAutoStartPlayback(entryAutoPlay = false, continuing = true))
+        assertFalse(shouldAutoStartPlayback(entryAutoPlay = false, continuing = false))
+        assertTrue(shouldAutoStartPlayback(entryAutoPlay = true, continuing = false))
     }
 }

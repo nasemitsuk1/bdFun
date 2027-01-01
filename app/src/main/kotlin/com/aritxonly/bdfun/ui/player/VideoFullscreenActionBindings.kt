@@ -253,6 +253,7 @@ internal class VideoFullscreenActionBindings(
         social = FullscreenSocialActions(
             onLike = onLike,
             onShare = onShare,
+            onCreateFolder = actions.interaction.onCreateFolder,
             onToggleFolder = onToggleFolder,
             onRequestFavorites = onRequestFavorites,
             onSendDanmaku = onSendDanmaku,

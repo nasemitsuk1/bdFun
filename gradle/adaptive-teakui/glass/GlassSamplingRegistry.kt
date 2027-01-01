@@ -26,7 +26,7 @@ import kotlin.math.floor
 internal val LocalGlassRegistry = staticCompositionLocalOf<GlassSamplingRegistry?> { null }
 
 /** 只有原始背景与绘图上下文决定能否共享。光学参数由控件各自处理。 */
-internal data class GlassSource(val source: LayerBackdrop, val context: GraphicsContext)
+internal data class GlassSource(val source: LayerBackdrop, val context: GraphicsContext, val halfSize: Boolean)
 
 internal class GlassSamplingRegistry {
     private val buckets = mutableMapOf<GlassSource, MutableMap<GlassSampleStateHolder, GlassRegion>>()
@@ -128,7 +128,8 @@ internal fun rememberGlassSample(
 ): GlassSampleStateHolder? {
     val registry = LocalGlassRegistry.current ?: return null
     if (source !is LayerBackdrop || !progressiveRadius.isFinite() || progressiveRadius < 0f) return null
-    val key = GlassSource(source, LocalGraphicsContext.current)
+    val halfSize = LocalTeakMaterialQuality.current == TeakMaterialQuality.Balanced
+    val key = GlassSource(source, LocalGraphicsContext.current, halfSize)
     val density = LocalDensity.current.density
     // 折射材质自身的 padding 为零。渐进模糊需预留滤镜边缘以及降采样的对齐余量。
     val padding = ceil(4f * progressiveRadius * density).toInt()

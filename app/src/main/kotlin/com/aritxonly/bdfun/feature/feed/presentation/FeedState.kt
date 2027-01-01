@@ -21,7 +21,10 @@ class FeedState internal constructor(
     private var feedState by mutableStateOf(controller.state.value.feed)
     private var portalState by mutableStateOf(controller.state.value.portal)
     private var interactionState by mutableStateOf(controller.state.value.interactions)
-    val listState = LazyStaggeredGridState()
+    // 分类列表与 UP 列表可同时参与退场，滚动位置和测量状态不能互相覆盖。
+    internal val categoryList = LazyStaggeredGridState()
+    internal val upList = LazyStaggeredGridState()
+    val listState get() = if (filterMid == null) categoryList else upList
     var showLive by mutableStateOf(true)
     /** 卡片省略号/长按共用的形变菜单：每张卡有自己的锚点，当前打开的那条放在这里。 */
     var menuState by mutableStateOf<com.aritxonly.teakui.navigation.TeakMorphMenuState?>(null)

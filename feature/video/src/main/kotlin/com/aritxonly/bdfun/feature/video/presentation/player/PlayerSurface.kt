@@ -1,6 +1,8 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.ui.draw.clipToBounds
@@ -61,6 +63,7 @@ fun PlayerSurface(
     ) {
         // 只缩放视频画面本身：弹幕、进度条、赞助提示都不跟着变大变小。
         Box(modifier = Modifier.fillMaxSize()
+            .portraitPicturePosition(media, presentation, ui)
             .then(if (directSurface) Modifier else Modifier.playerPictureTransform(ui))) {
             val slot = LocalPortraitSlot.current
             if (slot != null && LocalPortraitMode.current?.active == true && !slot.directAllowed &&
@@ -73,6 +76,7 @@ fun PlayerSurface(
                     host.bind {
                         playback.createOutput(host.context).also { playerViewRef = it }
                     }
+                    host.currentOutput?.mirrored = ui.fsMirror.value && !directSurface
                 },
                 onRelease = { host -> host.dispose() },
             )
@@ -152,15 +156,37 @@ private fun PortraitVideoShade(ui: VideoPlayerUiStateHolder) {
     ))
 }
 
+internal fun portraitLiftPx(width: Int, height: Int, ratio: Float?, limit: Float): Int {
+    if (width >= height || ratio == null || !ratio.isFinite() || ratio <= 1f) return 0
+    // 只借用上方黑边的四分之一，同时限制视觉中心的移动距离。
+    return minOf((height - width / ratio) / 8f, height * .07f, limit).roundToInt()
+}
+
+@Composable
+private fun Modifier.portraitPicturePosition(
+    media: VideoMediaInput, presentation: VideoPlayerPresentation, ui: VideoPlayerUiStateHolder,
+): Modifier {
+    if (!presentation.fullscreen || presentation.pictureInPicture || LocalPortraitMode.current?.active != true ||
+        ui.fsResizeMode.intValue != 0) return this
+    val ratio = resolveVideoAspectRatio(media.quality, media.detail, null)
+    val sheet = LocalPortraitSheetHeight.current
+    return layout { measurable, constraints ->
+        val child = measurable.measure(constraints)
+        val lift = portraitLiftPx(child.width, child.height, ratio, 56.dp.toPx())
+        layout(child.width, child.height) {
+            child.place(0, -(lift * (1f - sheet / .61f).coerceIn(0f, 1f)).roundToInt())
+        }
+    }
+}
+
 private fun Modifier.playerPictureTransform(ui: VideoPlayerUiStateHolder): Modifier {
-    val fsMirror by ui.fsMirror
     var videoScale by ui.videoScale
     var videoRotation by ui.videoRotation
     var videoOffset by ui.videoOffset
     return this
         .fillMaxSize()
         .graphicsLayer {
-            scaleX = (if (fsMirror) -1f else 1f) * videoScale
+            scaleX = videoScale
             scaleY = videoScale
             rotationZ = videoRotation
             translationX = videoOffset.x

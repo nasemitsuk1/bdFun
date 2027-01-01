@@ -81,7 +81,7 @@ internal fun FeedGrid(
                 modifier = Modifier
                     .fillMaxSize()
                     .weight(1f),
-                showSkeleton = state.items.isEmpty() && state.loading,
+                showSkeleton = items.isEmpty() && state.filterMid == null && state.loading,
                 showFooter = true,
             ) {
                 if (!wide) item(key = "avatar-card", span = StaggeredGridItemSpan.FullLine) {

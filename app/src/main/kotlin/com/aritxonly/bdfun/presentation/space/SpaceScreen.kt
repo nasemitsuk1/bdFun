@@ -23,7 +23,9 @@ internal fun SpaceScreen(
     SpacePagerSyncEffects(content, scroll, scrollActions)
     val actions = SpaceScreenActions(context, scrollActions::selectTab, contentActions::loadCollection,
         contentActions::loadArticles, contentActions::playAll, contentActions::videoOrder, contentActions::follow,
-        scrollActions::applyPageDrag, contentActions::like, contentActions::likeSearched,
+        scrollActions::applyPageDrag,
+        SpaceContractActions(contentActions::contract, contentActions::contractSign, contentActions::contractClose),
+        contentActions::like, contentActions::likeSearched,
         SpaceFeedMenuActions(dynamicMenu::open, dynamicMenu::longPress, contentActions::report))
     SpaceScreenBody(content, scroll.layout, actions)
 }

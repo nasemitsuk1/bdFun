@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.aritxonly.bdfun.design.rememberMediaCardShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -155,7 +156,7 @@ private fun MoreRoomRow(room: LiveCard, onClick: () -> Unit) {
     val coverHeight = coverWidth * 9f / 16f
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 7.dp)) {
         AsyncImage(room.cover, null, Modifier.size(coverWidth, coverHeight)
-            .clip(com.aritxonly.teakui.teakContainerShape(9.dp)), contentScale = ContentScale.Crop)
+            .clip(rememberMediaCardShape()), contentScale = ContentScale.Crop)
         Column(Modifier.weight(1f).heightIn(min = coverHeight).padding(start = 10.dp),
             verticalArrangement = Arrangement.SpaceBetween) {
             Text(room.title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

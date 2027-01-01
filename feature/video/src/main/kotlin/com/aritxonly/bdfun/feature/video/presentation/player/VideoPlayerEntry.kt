@@ -9,12 +9,13 @@ import androidx.compose.ui.Modifier
 import com.aritxonly.bdfun.core.application.PlaybackVideoOutputMode
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.aritxonly.bdfun.feature.video.application.PlaybackContinuationStateHolder
 
 @Composable
 fun VideoPlayerEntry(
     media: VideoMediaInput, presentation: VideoPlayerPresentation,
     actions: VideoPlayerActions, modifier: Modifier = Modifier, ports: PlayerEntryPorts,
-    halfMoreOpen: MutableState<Boolean>,
+    halfMoreOpen: MutableState<Boolean>, continuation: PlaybackContinuationStateHolder,
 ) {
     val ui = remember(halfMoreOpen) {
         VideoPlayerUiStateHolder(
@@ -43,9 +44,9 @@ fun VideoPlayerEntry(
     val story = LocalPortraitMode.current?.active == true
     BindPlayerPresentationSetup(media, presentation, ui, ports.engine, story || observed.portraitVideo.value)
     val latencyMs = ports.bluetoothLatency()
-    val continuing = !story && BindPlayerContinuation(playback, presentation.fullscreenInfo, actions.transport.onPageSelected, ui,
+    val continuing = !story && BindPlayerContinuation(playback, presentation.fullscreenInfo, actions.transport.onContinueToPage, ui,
         ports.engine.page, ports.queue, ports.engine.diagnostics.toast)
-    BindPlayerEngineEffects(playback, observed, media, presentation, actions, ui, tracking, ports.engine)
+    BindPlayerEngineEffects(playback, observed, media, presentation, actions, ui, tracking, ports.engine, continuation)
     val audioOnly by ui.fsAudioOnly
     val sheetOpen = story && (LocalPortraitMode.current?.detailTab != null || LocalPortraitSheetHeight.current > 0f)
     val danmakuVisible = !sheetOpen && !audioOnly && ports.danmakuOn() && media.danmaku.isNotEmpty()

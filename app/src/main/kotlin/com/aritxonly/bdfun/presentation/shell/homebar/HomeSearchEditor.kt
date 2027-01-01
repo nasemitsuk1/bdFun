@@ -37,7 +37,11 @@ internal fun androidx.compose.foundation.layout.RowScope.HomeSearchEditor(search
         TextFieldValue(searchQuery, TextRange(searchQuery.length))
     }
     SideEffect { if (editor.text != searchQuery) editor = currentEditor }
-    LaunchedEffect(searchResultsVisible, search.focusRequested) {
+    LaunchedEffect(searchResultsVisible, search.focusRequested, search.dormant) {
+        if (search.dormant) {
+            hasShownResults = false
+            return@LaunchedEffect
+        }
         if (searchResultsVisible) {
             hasShownResults = true
             // 提交搜索后进入结果页：主动退出输入框并收起输入法。
@@ -53,6 +57,7 @@ internal fun androidx.compose.foundation.layout.RowScope.HomeSearchEditor(search
         }
     }
     BasicTextField(
+        enabled = !search.dormant,
         value = currentEditor,
         onValueChange = { value ->
             editor = value

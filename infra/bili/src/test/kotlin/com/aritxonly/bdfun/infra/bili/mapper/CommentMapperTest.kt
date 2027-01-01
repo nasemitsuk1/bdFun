@@ -120,4 +120,14 @@ class CommentMapperTest {
         assertEquals("https://example.com/doge.png", result.single().url)
         assertTrue(mapReplyEmotes(JSONObject()).isEmpty())
     }
+
+    @Test fun contractorBadgeUsesContractDescOnlyWhenContractor() {
+        fun reply(member: String) = JSONObject("{\"member\":$member,\"content\":{\"message\":\"x\"}}")
+        assertEquals("原始粉丝·2024", parseComment(
+            reply("{\"mid\":1,\"is_contractor\":true,\"contract_desc\":\"原始粉丝·2024\"}"), 0, false).contractDesc)
+        assertEquals("原始粉丝", parseComment(
+            reply("{\"mid\":1,\"is_contractor\":true}"), 0, false).contractDesc)
+        assertEquals("", parseComment(
+            reply("{\"mid\":1,\"contract_desc\":\"原始粉丝\"}"), 0, false).contractDesc)
+    }
 }

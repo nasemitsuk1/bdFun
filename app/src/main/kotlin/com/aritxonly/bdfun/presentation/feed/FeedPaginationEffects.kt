@@ -17,7 +17,7 @@ internal fun FeedPaginationEffects(state: FeedState, loggedIn: Boolean, active: 
         if (lastFilter != filter) {
             lastFilter = filter
             // UP 页切换时网格可能尚未挂载；同步滚动会等待布局并持有滚动互斥锁。
-            state.listState.requestScrollToItem(0)
+            if (state.filterMid != null) state.upList.requestScrollToItem(0)
         }
     }
     LaunchedEffect(state, state.type, state.filterMid, loggedIn) {

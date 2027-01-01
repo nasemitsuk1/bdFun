@@ -16,6 +16,7 @@ class VideoDetailUiStateHolder(
     val playing = mutableStateOf(false)
     val metaReady = mutableStateOf(false)
     val coinSheet = mutableStateOf(false)
+    val createFolderSheet = mutableStateOf(false)
     val favSheet = mutableStateOf(false)
     val halfMoreOpen = mutableStateOf(false)
 }

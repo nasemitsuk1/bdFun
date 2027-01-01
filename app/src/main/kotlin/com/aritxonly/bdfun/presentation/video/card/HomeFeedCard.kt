@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.teakContainerRadius
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -8,17 +7,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.feature.home.presentation.HomeLargeCardAutoPlay
+import com.aritxonly.bdfun.feature.home.presentation.HomeCardLayout
+import com.aritxonly.bdfun.presentation.common.card.rememberCardRadiusPx
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 共享卡片保持原anchor与绘制；首页模块只传入打开/长按动作。 */
 @Composable
 internal fun HomeFeedCard(
     video: VideoItem,
-    largeCards: Boolean,
+    layout: HomeCardLayout,
     autoPlay: HomeLargeCardAutoPlay,
     onOpen: () -> Unit,
     onLongClick: (Rect) -> Unit,
@@ -26,11 +25,12 @@ internal fun HomeFeedCard(
     moreMorphState: com.aritxonly.teakui.navigation.TeakMorphMenuState? = null,
     onMoreMorphTrigger: (() -> Unit)? = null,
 ) {
-    val density = LocalDensity.current
     val context = LocalContext.current
     val colors = MiuixTheme.colorScheme
     val oneTake = rememberOneTakeAnchor()
-    val radiusPx = with(density) { teakContainerRadius(if (largeCards) 14.dp else 16.dp).toPx() }
+    val largeCards = layout == HomeCardLayout.Large
+    val shape = homeFeedCardShape(layout)
+    val radiusPx = rememberCardRadiusPx(oneTake, shape)
     val bgArgb = colors.background.toArgb()
     // 刚点“不感兴趣”的卡留在原位：封面重度模糊，卡内只保留一个撤销入口。
     val blurred = video.bvid in com.aritxonly.bdfun.feature.home.presentation.LocalHomeBlurredBvids.current
@@ -43,7 +43,7 @@ internal fun HomeFeedCard(
         oneTake.open(
             context = context,
             video = video,
-            radiusPx = radiusPx,
+            radiusPx = radiusPx(),
             backgroundColor = bgArgb,
         ) { onOpen() }
     }
@@ -72,7 +72,7 @@ internal fun HomeFeedCard(
             ),
             undo = VideoCardUndo(blurred = blurred, undoOnly = blurred, onUndo = undoThis, undoMessage = undoMessage))
     } else {
-        VideoGridCard(video = video, modifier = oneTake.modifier,
+        VideoGridCard(video = video, modifier = oneTake.modifier, shape = shape,
             onClick = if (blurred) ({}) else openCard,
             onLongPressRect = if (blurred || isEpisode) null else onLongClick,
             onMoreClick = if (blurred || isEpisode) null else onMoreClick,

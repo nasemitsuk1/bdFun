@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.presentation.pgc
 
+import com.aritxonly.bdfun.ui.openSeason
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -107,14 +109,17 @@ internal fun BangumiRankBoardScreen(
 
 @Composable
 private fun RankBoardRow(entry: com.aritxonly.bdfun.core.model.pgc.BangumiRankEntry, onClick: () -> Unit) {
+    val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val colors = MiuixTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(anchor.modifier)
             .reuseMediaCardLayer()
             .clip(FeedCardShape)
             .background(colors.surfaceContainer)
-            .clickable(onClick = onClick)
+            .clickable { anchor.openSeason(context, entry.seasonId, fallback = onClick) }
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

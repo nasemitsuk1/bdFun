@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.presentation.common.card.rememberCoverClip
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -36,9 +37,11 @@ internal fun CacheRow(
     onSelect: () -> Unit,
     video: VideoItem,
     modifier: Modifier,
-    onOpen: () -> Unit,
+    onOpen: (coverRadiusPx: Float) -> Unit,
+    onRetry: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val cover = rememberCoverClip()
     val completed = entry.status == CacheStatus.Completed
     val menu = LocalTeakMorphMenu.current
     val anchor = remember(entry.id) { TeakMorphMenuState() }
@@ -46,7 +49,11 @@ internal fun CacheRow(
     val view = LocalView.current
     val bounds = remember(view) { CardBoundsHolder(view) }
     val press = remember(entry.id) { CardPressPoint() }
-    val menuItems = listOf(TeakMorphMenuItem("删除", danger = true, onClick = onDelete))
+    val failed = entry.status == CacheStatus.Failed
+    val menuItems = buildList {
+        if (failed) add(TeakMorphMenuItem("重试", onClick = onRetry))
+        add(TeakMorphMenuItem("删除", danger = true, onClick = onDelete))
+    }
     val onLongPress: (() -> Unit)? = if (selection == null && menu != null) {
         {
             val point = bounds.value.topLeft + press.value
@@ -67,14 +74,18 @@ internal fun CacheRow(
             .combinedClickable(
                 interactionSource = null,
                 indication = null,
-                enabled = completed || selection != null || onLongPress != null,
-                onClick = { if (selection != null) onSelect() else if (completed) onOpen() },
+                enabled = completed || failed || selection != null || onLongPress != null,
+                onClick = {
+                    if (selection != null) onSelect()
+                    else if (completed) onOpen(cover.radiusPx())
+                    else if (failed) onRetry()
+                },
                 onLongClick = onLongPress,
             )
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        SearchVideoCover(video, 150.dp, (150 * 9f / 16f).dp)
+        SearchVideoCover(video, 150.dp, (150 * 9f / 16f).dp, cover)
         Spacer(Modifier.width(10.dp))
         CacheRowContent(entry)
         if (selection != null) {

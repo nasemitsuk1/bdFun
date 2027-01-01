@@ -11,3 +11,5 @@
 原请求返回经现有网关解析为JSONObject，再格式化保存；除App无关分支裁剪外，未生成或改写响应字段。样本不含请求头、Cookie、access_key、csrf或签名参数。采样Activity/manifest仅临时使用，最终源码/DEX须确认已移除，设备临时缓存已清理。
 
 网页vlist请求抛出BiliException，未取得成功样本；动态请求实际code=-352。二者不作为真实成功响应样本，也不据此证明接口应返回空列表。测试中额外边界变体为明确的结构探针，不将变体标为真实请求。
+
+2026-12-31 通过本机代理直接请求 `https://app.bilibili.com/x/v2/space`（8430300 App 签名，未携带 Cookie/access_key），读取公开 UID `208259`，code=0，确认匿名响应的 `card.space_tag` 为非空数组且可含 `school` 等标签。样本 `space-app-208259-anonymous.json` 仅保留 root 元字段与 `data.card` 中 mapper 需要的结构、空 `images`/`elec`；昵称、头像和学校标题替换为示例值，URI/图标清空，不含任何 Cookie、access_key 或签名参数。匿名响应没有 `location` 标签，也没有 `card.ip_location` 或 `data.ip_location`；登录态 `location` 标签字段顺序按 BiliPai 生产实现核对，不在本样本中伪造。

@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.rememberCardSurfaceShape
 import com.aritxonly.teakui.theme.TeakUiStyle
 
 import androidx.compose.foundation.background
@@ -43,7 +43,7 @@ fun ChangelogScreen(onBack: () -> Unit) {
 internal fun ChangelogContent(releases: List<UpdateRelease>, loading: Boolean, error: String?, onRetry: () -> Unit) {
     val colors = MiuixTheme.colorScheme
     val classic = TeakUiStyle.isClassic
-    val cardShape = TeakUiStyle.design.cardShape(teakContainerShape(22.dp))
+    val cardShape = rememberCardSurfaceShape()
     val listState = rememberLazyListState()
     TrackTeakPageScroll(listState)
 

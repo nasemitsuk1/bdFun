@@ -81,7 +81,7 @@ private fun LiveRoomRender.AnchorPill(modifier: Modifier) {
             if (subtitle.isNotBlank()) Text(subtitle, color = Color.White, fontSize = 11.sp, lineHeight = 14.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (room.uid > 0) com.aritxonly.bdfun.design.FollowChip(
+        if (room.uid > 0) com.aritxonly.bdfun.design.FollowChip(mid = room.uid,
             followed = following, surface = Color.White.copy(alpha = .16f),
             accent = AppAccent, secondary = Color.White, onClick = onFollow,
         )

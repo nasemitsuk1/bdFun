@@ -22,8 +22,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.videoDetailPages(
             // 左上“分P” + 右上箭头；点开整页 sheet 选集。
             Box(
                 modifier = Modifier.descriptionWave(2).fillMaxWidth()
-                    // 分P 区紧贴上面的互动按钮，下面也少留白，避免整块显得松散。
-                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = videoSectionGap),
             ) {
                 VideoPagesSection(
                     detail = detail, currentCid = currentCid, onPage = onPage,

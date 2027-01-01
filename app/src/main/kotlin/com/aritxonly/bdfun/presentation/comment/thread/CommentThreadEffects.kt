@@ -15,17 +15,8 @@ internal fun CommentThreadEffects(
     val commentType = input.commentType
     val end = input.end
     val loading = input.loading
+    val loadFailed = input.loadFailed
     val focusRpid = viewport.focusRpid
-    // 返回键：输入框打开时先交给页面 composer 处理（它注册得更早、优先级更低），
-    // 只有没在回复时才由这里关闭展开页。
-    val page = LocalVideoPageState.current
-    androidx.activity.compose.BackHandler(
-        enabled = !page.replyEditing && page.replyTarget.name == null,
-    ) {
-        runtime.transient.consumedFocusRpid = 0L
-        navigation.onDismiss()
-    }
-
     LaunchedEffect(runtime.controller, listState, commentOid, commentType, comment.rpid, allReplies.size, end, loading) {
         snapshotFlow {
             val info = listState.layoutInfo
@@ -38,7 +29,7 @@ internal fun CommentThreadEffects(
     }
 
     // 消息页定位到楼中楼：回复列表里找到这条就直接滚过去。
-    LaunchedEffect(input.visible, runtime.controller, comment.rpid, focusRpid, allReplies.size, loading, end) {
+    LaunchedEffect(input.visible, runtime.controller, comment.rpid, focusRpid, allReplies.size, loading, end, loadFailed) {
         if (!input.visible) {
             runtime.transient.consumedFocusRpid = 0L
             return@LaunchedEffect
@@ -59,9 +50,18 @@ internal fun CommentThreadEffects(
         } else if (!end && !loading) {
             navigation.onLoadMore()
         } else if (end && !loading) {
-            // 目标回复确实不在列表里（已删除/被折叠）：至少闪一下它所在的根评论楼。
-            runtime.transient.consumedFocusRpid = focusRpid
-            runtime.flash(comment.rpid)
+            if (loadFailed && focusRpid != comment.rpid) {
+                // 加载失败不消费目标：切换排序或重新加载后仍能继续定位。
+                runtime.context.showToast("评论加载失败，请稍后重试")
+            } else if (!loadFailed) {
+                // 目标回复确实不在列表里（已删除/被折叠/被屏蔽）：闪一下根评论楼并给出提示；
+                // focus 就是根评论本身时面板顶部已经是它，只闪不提示。
+                runtime.transient.consumedFocusRpid = focusRpid
+                runtime.flash(comment.rpid)
+                if (focusRpid != comment.rpid) {
+                    runtime.context.showToast("未找到该评论，可能已被删除、折叠或屏蔽")
+                }
+            }
         }
     }
 

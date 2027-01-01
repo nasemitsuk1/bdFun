@@ -9,8 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.aspectRatio
-import com.aritxonly.bdfun.BdFunContainerRadius
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.rememberMediaCardShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -35,7 +34,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun CommentPictures(urls: List<String>, onOpen: (Int, Rect, Float, List<Rect?>) -> Unit) {
     val colors = MiuixTheme.colorScheme
     val density = LocalDensity.current
-    val radiusPx = with(density) { BdFunContainerRadius.toPx() }
+    val shape = rememberMediaCardShape()
     // 缩略图在窗口里的矩形要交给查看器做共享元素入场，所以这里逐张记录。
     val coordinates = remember(urls) { arrayOfNulls<LayoutCoordinates>(urls.size) }
     // 3 张以上不再只显示前 3 张 + “+N”，而是全部铺出来并在窄屏自动换行。
@@ -62,12 +61,12 @@ internal fun CommentPictures(urls: List<String>, onOpen: (Int, Rect, Float, List
                 },
                 modifier = Modifier
                     .then(pictureSize)
-                    .clip(teakContainerShape(BdFunContainerRadius))
+                    .clip(shape)
                     .background(colors.surfaceContainerHigh)
                     .onPlaced { coordinates[index] = it }
                     .clickable(interactionSource = null, indication = null) {
                         val origins = coordinates.map { it?.takeIf { node -> node.isAttached }?.boundsInRoot() }
-                        onOpen(index, origins[index] ?: Rect.Zero, radiusPx, origins)
+                        onOpen(index, origins[index] ?: Rect.Zero, shape.radiusPx(coordinates[index], density), origins)
                     },
             )
         }

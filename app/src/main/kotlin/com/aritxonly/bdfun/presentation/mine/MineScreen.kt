@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.rememberCardSurfaceShape
 import com.aritxonly.teakui.theme.TeakUiStyle
 
 import androidx.compose.material3.Text
@@ -22,6 +22,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.aritxonly.bdfun.core.model.settings.MineLayout
 import com.aritxonly.bdfun.core.model.settings.MineSection
+import com.aritxonly.bdfun.core.application.prepareEntry
+import com.aritxonly.bdfun.core.domain.PlaybackCollectionSource
 import com.aritxonly.bdfun.feature.mine.application.*
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -57,7 +59,7 @@ private fun MinePage(
 ) {
     val sections = layout.visibleSections(request.showSentHistory)
     val series = remember(shown?.mid, request.sessionRevision) { MineSeriesPages() }
-    val shape = TeakUiStyle.design.cardShape(teakContainerShape(22.dp))
+    val shape = rememberCardSurfaceShape()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
         val statusBarTop = com.aritxonly.bdfun.ui.rememberStatusBarTop()
@@ -123,16 +125,27 @@ private fun MineSectionContent(
         MineSection.Shortcuts -> return MineShortcuts(navigation)
         MineSection.Subscriptions, MineSection.Following -> return MineSubscriptions(section, mid, dependencies, navigation, series)
         MineSection.Likes -> MinePreviewKind.Likes
-        MineSection.Sent -> return MineRecent(TeakUiStyle.design.cardShape(teakContainerShape(22.dp)), recent, navigation)
+        MineSection.Sent -> return MineRecent(rememberCardSurfaceShape(), recent, navigation)
         MineSection.History -> MinePreviewKind.History
         MineSection.Favorites -> MinePreviewKind.Favorites
         MineSection.WatchLater -> MinePreviewKind.WatchLater
     }
     val context = androidx.compose.ui.platform.LocalContext.current
-    MinePreviewCard(kind, previews[kind], navigation, dependencies.playbackQueue::set, {
+    MinePreviewCard(kind, previews[kind], navigation, { items, bvid ->
+        dependencies.playbackQueue.prepareEntry(
+            kind.playbackSource(), items, bvid, "", dependencies.localCollection,
+        )
+    }, {
         val initial = previews[kind].takeIf { it.loaded }?.likes
         com.aritxonly.bdfun.MineListActivity.open(context, section, mid, likes = initial)
     }) { retry(kind) }
+}
+
+private fun MinePreviewKind.playbackSource(): PlaybackCollectionSource = when (this) {
+    MinePreviewKind.Likes -> PlaybackCollectionSource.Likes
+    MinePreviewKind.History -> PlaybackCollectionSource.History
+    MinePreviewKind.Favorites -> PlaybackCollectionSource.Favorites
+    MinePreviewKind.WatchLater -> PlaybackCollectionSource.WatchLater
 }
 
 @Composable
@@ -148,7 +161,7 @@ private fun MineShortcuts(navigation: MineNavigation) {
         Text("常用功能", Modifier.padding(horizontal = if (classic) 16.dp else 7.dp), fontSize = 12.sp,
             color = MiuixTheme.colorScheme.onBackgroundVariant)
         MineQuickActions(
-            TeakUiStyle.design.cardShape(teakContainerShape(22.dp)),
+            rememberCardSurfaceShape(),
             navigation,
         )
     }

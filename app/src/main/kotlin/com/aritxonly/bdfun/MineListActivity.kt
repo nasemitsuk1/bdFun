@@ -87,9 +87,9 @@ private fun MineListPage(section: MineSection, title: String, mid: Long, initial
         if (likes) {
             items(videos.rows, key = { it.bvid }) { video ->
                 val anchor = rememberOneTakeAnchor()
-                SearchResultRow(video, modifier = anchor.modifier, onClick = {
+                SearchResultRow(video, modifier = anchor.modifier, onClick = { radiusPx ->
                     deps.playbackQueue.set(videos.rows.toList(), video.bvid, title)
-                    anchor.open(context, video, 12f * context.resources.displayMetrics.density) {
+                    anchor.open(context, video, radiusPx) {
                         navigateToVideo(context, video)
                     }
                 })

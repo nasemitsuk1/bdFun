@@ -5,6 +5,11 @@ import com.aritxonly.bdfun.infra.bili.biliImage as image
 import com.aritxonly.bdfun.infra.bili.biliAvatar as avatar
 import org.json.JSONObject
 
+internal fun commentPictures(array: org.json.JSONArray?) = array.objects().mapNotNull { pic ->
+    val url = pic.s("img_src").ifBlank { pic.s("url") }
+    if (url.isBlank()) null else image(url, 0)
+}
+
 internal fun parseComment(
     reply: JSONObject,
     upMid: Long,
@@ -23,10 +28,7 @@ internal fun parseComment(
             if (key.isNotBlank() && url.isNotBlank()) emotes[key] = url
         }
     }
-    val pictures = content?.optJSONArray("pictures")?.objects()?.mapNotNull { pic ->
-        val url = pic.s("img_src").ifBlank { pic.s("url") }
-        if (url.isBlank()) null else image(url, 0)
-    }.orEmpty()
+    val pictures = commentPictures(content?.optJSONArray("pictures"))
     // 正文里 @ 的人；官方接口会在 content.members 里给出 mid。
     val mentions = content?.optJSONArray("members")?.objects()?.mapNotNull { m ->
         val name = m.s("uname").ifBlank { m.s("name") }
@@ -59,6 +61,8 @@ internal fun parseComment(
             isVip = member?.optJSONObject("vip")?.optInt("vipStatus", 0) == 1,
             pictures = pictures,
             mentions = mentions,
+            contractDesc = if (member?.optBoolean("is_contractor", false) == true)
+                member.s("contract_desc").ifBlank { "原始粉丝" } else "",
             previewReplies = if (depth < 1) {
             reply.optJSONArray("replies")?.objects()
                 ?.take(3)

@@ -1,6 +1,15 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
+import com.aritxonly.teakui.motion.TeakParticleBurstState
+import com.aritxonly.teakui.motion.TeakParticleBurstLayer
+import com.aritxonly.teakui.motion.TeakParticleRemovalSync
+import com.aritxonly.teakui.motion.rememberTeakParticleBurstState
+import com.aritxonly.teakui.motion.teakParticleAnchor
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teakui.motion.TeakParticleFlow
 import top.yukonga.miuix.kmp.theme.Colors
@@ -33,6 +42,7 @@ internal fun HistoryPillsFlow(
     ) { word ->
         HistoryPill(
             word = word,
+            modifier = Modifier.teakParticleAnchor(LocalHistoryBurst.current, word, colors.surfaceContainerHigh),
             onClick = {
                 if (editing) onToggle?.invoke(word) else onPickKeyword(word)
             },
@@ -41,5 +51,25 @@ internal fun HistoryPillsFlow(
             selected = editing && word in selected,
             showCheck = editing,
         )
+    }
+}
+
+private val LocalHistoryBurst = staticCompositionLocalOf<TeakParticleBurstState?> { null }
+
+/** 清空会移除整个列表项，粒子层必须比 HistoryPillsFlow 活得更久。 */
+@Composable
+internal fun HistoryBurstHost(
+    history: List<String>, resetKey: Int, clear: () -> Unit, content: @Composable (() -> Unit) -> Unit,
+) {
+    val particles = rememberTeakParticleBurstState()
+    TeakParticleRemovalSync(particles, resetKey, history)
+    Box {
+        CompositionLocalProvider(LocalHistoryBurst provides particles) {
+            content {
+                particles.expectRemoval(history)
+                clear()
+            }
+        }
+        TeakParticleBurstLayer(particles)
     }
 }

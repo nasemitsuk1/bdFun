@@ -38,7 +38,7 @@ internal val PanelContentHorizontalInset = 12.dp
 internal val PanelContentVerticalInset = 10.dp
 
 @Composable
-internal fun PanelHeader(title: String, onClose: () -> Unit) {
+internal fun PanelHeader(title: String, onClose: () -> Unit, action: (@Composable () -> Unit)? = null) {
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -51,6 +51,7 @@ internal fun PanelHeader(title: String, onClose: () -> Unit) {
             fontWeight = FontWeight.Medium,
         )
         Spacer(Modifier.weight(1f))
+        action?.invoke()
         Box(
             modifier = Modifier
                 .size(34.dp)

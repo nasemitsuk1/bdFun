@@ -17,5 +17,7 @@ class VideoStateFactory(
     fun detail(related: List<VideoItem>) = VideoDetailStateHolder(videos, related, playback)
     fun interaction() = VideoInteractionStateHolder(actions)
     fun metadata() = VideoMetadataStateHolder(metadata)
+    fun audioPreview() = VideoAudioPreview(videos, playback)
+    fun music() = VideoMusicStateHolder(metadata)
     fun tracking() = PlaybackTrackingStateHolder(history, sponsors)
 }

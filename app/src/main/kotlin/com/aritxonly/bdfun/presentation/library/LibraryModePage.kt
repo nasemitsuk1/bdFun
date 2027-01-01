@@ -246,6 +246,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.libraryGridHead
                 folders = folders,
                 selectedIndex = folderIndex,
                 onSelect = selectFolder,
+                onDeleted = actions.onFoldersDeleted,
             )
         }
     }

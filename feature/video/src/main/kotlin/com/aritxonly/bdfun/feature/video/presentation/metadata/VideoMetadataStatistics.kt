@@ -3,6 +3,14 @@ package com.aritxonly.bdfun.ui
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.bdfun.core.common.formatCount
 import com.aritxonly.bdfun.core.common.formatDateTime
+
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import com.aritxonly.teakui.icons.AppGlyph
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -27,13 +35,14 @@ import androidx.compose.foundation.layout.offset
 val VideoBadgeBackground = Color(0xFFFF8A00).copy(alpha = 0.65f)
 
 @Composable
-internal fun VideoMetadataTitle(content: VideoMetadataContent) {
+internal fun VideoMetadataTitle(content: VideoMetadataContent, slots: VideoMetadataSlots) {
     val colors = MiuixTheme.colorScheme
     val detail = content.detail
     val video = content.video
+    val plainTitle = detail?.title?.takeIf { it.isNotBlank() } ?: video.title
     val title = androidx.compose.ui.text.buildAnnotatedString {
         if (video.isCharge || detail?.isCharge == true) appendInlineContent("charge", "充电")
-        append(detail?.title ?: video.title)
+        append(plainTitle)
     }
     val charge = androidx.compose.foundation.text.InlineTextContent(
         androidx.compose.ui.text.Placeholder(32.sp, 15.sp, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter),
@@ -45,10 +54,12 @@ internal fun VideoMetadataTitle(content: VideoMetadataContent) {
                     .padding(horizontal = 4.dp, vertical = 1.dp))
         }
     }
-    androidx.compose.foundation.text.selection.SelectionContainer {
-        Text(title, inlineContent = mapOf("charge" to charge), color = colors.onBackground,
-            fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
-    }
+    val copyTitle = androidx.compose.runtime.rememberUpdatedState { slots.copyText(plainTitle) }
+    Text(title, inlineContent = mapOf("charge" to charge), color = colors.onBackground,
+        modifier = Modifier.pointerInput(plainTitle) {
+            detectTapGestures(onLongPress = { copyTitle.value() })
+        }.semantics { onLongClick("复制标题") { copyTitle.value(); true } },
+        fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
 }
 
 @Composable

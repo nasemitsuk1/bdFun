@@ -14,6 +14,8 @@ import com.aritxonly.bdfun.core.model.live.LiveFollower
 import com.aritxonly.bdfun.presentation.common.discover.readable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * 首页「直播」段的状态：关注直播 + 分区 + 分区直播流。
@@ -81,27 +83,39 @@ internal class LivePageStateHolder(private val repository: LiveDiscoverRepositor
 
     suspend fun loadMore() {
         if (loading || refreshing || !hasMore) return
-        val next = page + 1
         val current = token
         loading = true
         try {
-            val more = if (selectedKey == 0L) {
-                when (val result = repository.home(next)) {
-                    is Outcome.Success -> result.value.cards
-                    is Outcome.Failure -> return
+            // 全重复页不会改变可见索引，须主动跨页；限制次数以免接口持续重复时无限请求。
+            repeat(3) {
+                currentCoroutineContext().ensureActive()
+                val next = page + 1
+                val result = if (selectedKey == 0L) {
+                    when (val response = repository.home(next)) {
+                        is Outcome.Success -> response.value.cards to response.value.hasMore
+                        is Outcome.Failure -> return
+                    }
+                } else {
+                    when (val response = repository.list(next, selectedParent, selectedSub)) {
+                        is Outcome.Success -> response.value to response.value.isNotEmpty()
+                        is Outcome.Failure -> return
+                    }
                 }
-            } else {
-                when (val result = repository.list(next, selectedParent, selectedSub)) {
-                    is Outcome.Success -> result.value
-                    is Outcome.Failure -> return
+                currentCoroutineContext().ensureActive()
+                if (current != token) return
+                val (more, canContinue) = result
+                if (more.isEmpty()) {
+                    hasMore = false
+                    return
                 }
-            }
-            if (current != token) return
-            if (more.isEmpty()) {
-                hasMore = false
-            } else {
-                cards = cards + more
+                val merged = mergeLiveCards(cards, more)
                 page = next
+                hasMore = canContinue
+                if (merged !== cards) {
+                    cards = merged
+                    return
+                }
+                if (!hasMore) return
             }
         } finally {
             if (current == token) loading = false
@@ -144,7 +158,7 @@ internal class LivePageStateHolder(private val repository: LiveDiscoverRepositor
                 if (cards.isEmpty()) error = failure?.readable() ?: "加载失败"
                 return
             }
-            cards = first
+            cards = mergeLiveCards(emptyList(), first)
             page = 1
             // 推荐 tab 用接口的 has_more；分区列表接口没有该字段，按「这一页非空」继续。
             hasMore = if (selectedKey == 0L) home?.hasMore ?: false else first.isNotEmpty()
@@ -153,4 +167,11 @@ internal class LivePageStateHolder(private val repository: LiveDiscoverRepositor
             if (current == token) loading = false
         }
     }
+}
+
+/** 接口可能在同页或跨页重复推荐房间。保留首个位置和内容，避免已显示的卡片跳动。 */
+internal fun mergeLiveCards(existing: List<LiveCard>, incoming: List<LiveCard>): List<LiveCard> {
+    val seen = existing.mapTo(HashSet()) { it.roomId }
+    val fresh = incoming.filter { seen.add(it.roomId) }
+    return if (fresh.isEmpty()) existing else existing + fresh
 }

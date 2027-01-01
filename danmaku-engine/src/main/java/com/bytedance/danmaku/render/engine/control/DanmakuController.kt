@@ -155,6 +155,8 @@ class DanmakuController(private var mDanmakuView: View): ConfigChangeListener, I
         mDanmakuView.postInvalidateCompat()
     }
 
+    fun clearPendingImmediate() = mDataManager.clearPendingImmediate()
+
     fun seekTimeline(playTime: Long) {
         mDataManager.seekTo(playTime)
         mDanmakuView.postInvalidateCompat()

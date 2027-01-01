@@ -26,7 +26,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -192,7 +191,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cachedVideoItems(
     items(entries, key = { it.id }) { entry ->
         val colors = MiuixTheme.colorScheme
         val oneTake = rememberOneTakeAnchor()
-        val cacheRadiusPx = with(LocalDensity.current) { 10.dp.toPx() }
         val playable = remember(entry.id, entry.coverPath, entry.videoPath, entry.audioPath) { queue.video(entry) }
         CacheRow(
             entry = entry,
@@ -201,7 +199,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.cachedVideoItems(
             video = playable,
             modifier = Modifier.animateItem().then(oneTake.modifier)
                 .teakParticleAnchor(particle, entry.id, colors.surfaceContainerHigh),
-            onOpen = { oneTake.open(context = context, video = playable, radiusPx = cacheRadiusPx) { onOpen(playable) } },
+            onOpen = { cacheRadiusPx -> oneTake.open(context = context, video = playable, radiusPx = cacheRadiusPx) { onOpen(playable) } },
+            onRetry = { queue.retry(entry.id) },
             onDelete = {
                 particle.expectRemoval(listOf(entry.id))
                 scope.launch { queue.delete(entry.id) }

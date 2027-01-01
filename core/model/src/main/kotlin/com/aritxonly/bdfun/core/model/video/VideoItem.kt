@@ -48,16 +48,22 @@ data class VideoItemExtras(
 ) {
     val startPositionMs: Long get() = startPosition.ms
     val startPositionIsExplicit: Boolean get() = startPosition.isExplicit
+    val commentRootRpid: Long get() = startPosition.commentRootRpid
+    val commentTargetRpid: Long get() = startPosition.commentTargetRpid
     /** 仅供投稿封面展示，不参与播放器续播定位。 */
     val submissionProgress: Float? get() = submission.progress
     val lastSubmission: Boolean get() = submission.last
 }
 
-/** 从「我的评论与弹幕」等入口跳转时，进入视频后直接定位到这个时间点。 */
+/** 从「我的评论与弹幕」等入口跳转时，进入视频后直接定位到这个时间点 / 这条评论。 */
 data class VideoStartPosition(
     val ms: Long = 0L,
     /** 预览交接使用显式定位，优先于续播设置和历史记录。 */
     val isExplicit: Boolean = false,
+    /** 进入视频后要定位的根评论 rpid（楼中楼为所属楼，一级评论为自身）；0 表示不定位。 */
+    val commentRootRpid: Long = 0L,
+    /** 进入视频后要定位的目标评论 rpid；0 表示不定位。 */
+    val commentTargetRpid: Long = 0L,
 )
 
 data class VideoSubmission(val progress: Float? = null, val last: Boolean = false)

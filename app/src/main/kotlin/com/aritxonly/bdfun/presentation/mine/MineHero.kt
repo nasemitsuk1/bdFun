@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.design.rememberCardSurfaceShape
 import com.aritxonly.teakui.teakContainerShape
 import com.aritxonly.teakui.theme.TeakUiStyle
 
@@ -29,7 +30,7 @@ internal fun MineHero(profile: UserProfile?, navigation: MineNavigation, wide: B
     val height = if (wide) 208.dp else 250.dp
     val classic = TeakUiStyle.isClassic
     val shape: androidx.compose.ui.graphics.Shape =
-        TeakUiStyle.design.cardShape(teakContainerShape())
+        rememberCardSurfaceShape()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val bannerAspect = maxWidth / height
         Box(Modifier.fillMaxWidth()) {

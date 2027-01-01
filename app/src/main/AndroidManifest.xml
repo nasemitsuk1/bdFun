@@ -101,7 +101,7 @@
         <!-- 旧主题按真实组件名匹配；不设置组件图标，让桌面继承应用图标。 -->
         <activity
             android:name=".TermsActivity"
-            android:enabled="false"
+            android:enabled="true"
             android:exported="true"
             android:screenOrientation="unspecified"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize|density"
@@ -115,7 +115,7 @@
         <activity-alias
             android:name=".LauncherPink"
             android:targetActivity=".MainActivity"
-            android:enabled="true"
+            android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher">
@@ -216,6 +216,9 @@
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ChangelogActivity"
+            android:exported="false" />
+        <activity
+            android:name=".VideoMusicActivity"
             android:exported="false" />
         <activity
             android:name=".HelpActivity"

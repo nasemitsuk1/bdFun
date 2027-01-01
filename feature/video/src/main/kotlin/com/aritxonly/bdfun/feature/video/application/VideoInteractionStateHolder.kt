@@ -10,17 +10,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 data class AuthorRelation(val followed: Boolean = false, val mutual: Boolean = false)
+data class StaffRelationToken(val detailRevision: Long, val members: Map<Long, Long>)
+data class VideoRelations(
+    val author: AuthorRelation = AuthorRelation(),
+    val members: Map<Long, AuthorRelation> = emptyMap(),
+)
 
 data class VideoInteractionState(
     val detail: VideoDetail? = null,
     val liked: Boolean = false, val disliked: Boolean = false, val likeCount: Long = 0,
     val coined: Boolean = false, val coinCount: Long = 0,
     val favorited: Boolean = false, val favoriteCount: Long = 0, val shareCount: Long = 0,
-    val relation: AuthorRelation = AuthorRelation(),
+    val relations: VideoRelations = VideoRelations(),
     val favorites: VideoFavoriteState = VideoFavoriteState(), val busy: Boolean = false,
 ) {
-    val followed get() = relation.followed
-    val mutual get() = relation.mutual
+    val relation get() = relations.author
+    val memberRelations get() = relations.members
+    val followed get() = relations.author.followed
+    val mutual get() = relations.author.mutual
     val season get() = favorites.season
     val seasonFav get() = season.selected
     val seasonFavBusy get() = season.busy
@@ -46,6 +53,7 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
     val state = mutableState.asStateFlow()
     private var revision = 0L
     private var relationRevision = 0L
+    private val staffRelationRevisions = mutableMapOf<Long, Long>()
     private var actionRelationRevision = 0L
     private var favoriteReadRevision = 0L
     private var seasonFavoriteRevision = 0L
@@ -54,12 +62,14 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
         if (mutableState.value.detail?.bvid == detail.bvid) return
         revision++
         relationRevision++
+        staffRelationRevisions.clear()
         actionRelationRevision++
         favoriteReadRevision++
         seasonFavoriteRevision++
         mutableState.value = VideoInteractionState(
             detail, detail.liked, false, detail.like, detail.coined, detail.coin,
-            detail.favorited, detail.favorite, detail.share, AuthorRelation(detail.isFollowed),
+            detail.favorited, detail.favorite, detail.share,
+            VideoRelations(author = AuthorRelation(detail.isFollowed)),
         )
     }
 
@@ -121,8 +131,28 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
     }
 
     fun relationToken(): Long = relationRevision
+    fun staffRelationToken(): StaffRelationToken = StaffRelationToken(revision, staffRelationRevisions.toMap())
+    fun restoreStaffRelations(relations: Map<Long, AuthorRelation>, token: StaffRelationToken) {
+        if (token.detailRevision != revision) return
+        val accepted = relations.filter { (mid, _) ->
+            (staffRelationRevisions[mid] ?: 0L) == (token.members[mid] ?: 0L)
+        }
+        if (accepted.isNotEmpty()) mutableState.update {
+            it.copy(relations = it.relations.copy(members = it.relations.members + accepted))
+        }
+    }
     fun restoreFollowed(value: Boolean, token: Long, mutual: Boolean = false) {
-        if (token == relationRevision) mutableState.update { it.copy(relation = AuthorRelation(value, mutual)) }
+        if (token == relationRevision) mutableState.update {
+            it.copy(relations = it.relations.copy(author = AuthorRelation(value, mutual)))
+        }
+    }
+
+    fun folderCreated(folder: FavoriteFolder) {
+        mutableState.update { state ->
+            val folders = state.folders
+            if (folders.any { it.id == folder.id }) state
+            else state.copy(favorites = state.favorites.copy(folders = folders + folder))
+        }
     }
 
     suspend fun loadFavorites() {
@@ -171,9 +201,21 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
 
     suspend fun toggleFollow(mid: Long): String? {
         relationRevision++
-        return optimistic({ it.copy(relation = it.relation.copy(followed = !it.followed)) },
+        return optimistic({ it.copy(relations = it.relations.copy(author = it.relations.author.copy(followed = !it.followed))) },
             { repository.follow(mid, it.followed) },
             { if (it.followed) "关注成功" else "已取消关注" }, "操作失败")
+    }
+
+    suspend fun toggleStaffFollow(mid: Long): String? {
+        if (mid <= 0) return null
+        staffRelationRevisions[mid] = (staffRelationRevisions[mid] ?: 0L) + 1L
+        val before = mutableState.value.memberRelations[mid] ?: AuthorRelation()
+        return optimistic(
+            { it.copy(relations = it.relations.copy(members = it.relations.members + (mid to before.copy(followed = !before.followed)))) },
+            { repository.follow(mid, it.memberRelations[mid]?.followed == true) },
+            { if (it.memberRelations[mid]?.followed == true) "关注成功" else "已取消关注" },
+            "操作失败",
+        )
     }
 
     private suspend fun optimistic(

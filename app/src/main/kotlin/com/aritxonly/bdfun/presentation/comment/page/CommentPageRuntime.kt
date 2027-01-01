@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.aritxonly.bdfun.core.domain.CommentQuery
 import com.aritxonly.bdfun.core.model.comment.CommentItem
 import com.aritxonly.bdfun.core.model.comment.CommentMention
+import com.aritxonly.bdfun.feature.comment.application.CommentListState
 import com.aritxonly.bdfun.feature.comment.application.CommentListStateHolder
 import com.aritxonly.bdfun.feature.comment.application.localCommentItem
 import com.aritxonly.bdfun.feature.comment.application.CommentActionsStateHolder
@@ -33,6 +34,7 @@ internal class CommentPageRuntime(
     fun localComment(
         text: String, rpid: Long, root: Long = 0L, parent: Long = 0L,
         mentions: List<CommentMention> = emptyList(),
+        picturesPayload: String? = null,
     ): CommentItem =
         localCommentItem(
             rpid = rpid,
@@ -43,6 +45,7 @@ internal class CommentPageRuntime(
             parent = parent,
             nowMs = System.currentTimeMillis(),
             mentions = mentions,
+            pictures = page.dependencies.comments.pictureUrls(picturesPayload),
         )
 
     /** 定位/发送成功后闪一下灰：与设置页按压同款，900ms 后清掉高亮。 */
@@ -72,15 +75,17 @@ internal class CommentPageRuntime(
         showReplySheet(target, focusRpid)
         scope.launch { replies.reset(request.query(target.rpid, sortHot = false)) }
     }
-    suspend fun openMessageThread(root: Long, focus: Long): Boolean {
-        if (ui.replySheetVisible || !actions.isActive) return false
+    suspend fun openMessageThread(root: Long, focus: Long): MessageThreadOpenResult {
+        if (ui.replySheetVisible) return MessageThreadOpenResult.AlreadyOpen
+        if (!actions.isActive) return MessageThreadOpenResult.Inactive
         val query = request.query(root, sortHot = false)
         replies.reset(query)
         val loaded = replies.state.value
-        if (!actions.isActive || ui.replySheetVisible || loaded.query != query) return false
-        val comment = loaded.threadRoot ?: return false
-        showReplySheet(comment, focus)
-        return true
+        val result = classifyMessageThreadOpen(query, loaded, actions.isActive, ui.replySheetVisible)
+        if (result == MessageThreadOpenResult.Opened) {
+            showReplySheet(requireNotNull(loaded.threadRoot), focus)
+        }
+        return result
     }
     private fun showReplySheet(target: CommentItem, focusRpid: Long) {
         threadController?.clearLocal()
@@ -95,6 +100,30 @@ internal class CommentPageRuntime(
         }
     }
 }
+
+internal sealed interface MessageThreadOpenResult {
+    data object Opened : MessageThreadOpenResult
+    data object AlreadyOpen : MessageThreadOpenResult
+    data object Inactive : MessageThreadOpenResult
+    data object NotFound : MessageThreadOpenResult
+    data object Failed : MessageThreadOpenResult
+    data object Superseded : MessageThreadOpenResult
+}
+
+internal fun classifyMessageThreadOpen(
+    expected: CommentQuery,
+    loaded: CommentListState,
+    active: Boolean,
+    sheetVisible: Boolean,
+): MessageThreadOpenResult = when {
+    sheetVisible -> MessageThreadOpenResult.AlreadyOpen
+    !active -> MessageThreadOpenResult.Inactive
+    loaded.query != expected -> MessageThreadOpenResult.Superseded
+    loaded.error != null -> MessageThreadOpenResult.Failed
+    loaded.threadRoot != null -> MessageThreadOpenResult.Opened
+    else -> MessageThreadOpenResult.NotFound
+}
+
 internal fun CommentScreenRequest.query(root: Long = 0L, sortHot: Boolean = true) =
     CommentQuery(commentOid, commentType, upMid, root, sortHot)
 

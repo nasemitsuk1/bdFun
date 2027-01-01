@@ -1,7 +1,8 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.teakContainerShape
-import com.aritxonly.teakui.teakContainerRadius
+import com.aritxonly.bdfun.design.cardSurfaceShape
+import com.aritxonly.bdfun.design.CardBoundary
+import com.aritxonly.bdfun.design.rememberCardShape
 import com.aritxonly.teakui.theme.TeakUiStyle
 
 import androidx.compose.foundation.background
@@ -38,10 +39,10 @@ internal fun FeedCard(
     val context = LocalContext.current
     val settings = LocalSettingsBindings.current
     val classic = TeakUiStyle.isClassic
-    val shape: androidx.compose.ui.graphics.Shape =
-        TeakUiStyle.design.cardShape(teakContainerShape(16.dp))
+    val shape = rememberCardShape()
     val oneTake = rememberOneTakeAnchor()
-    val cardRadiusPx = if (classic) 0f else with(LocalDensity.current) { teakContainerRadius(16.dp).toPx() }
+    val density = LocalDensity.current
+    val cardRadiusPx = { if (flat || classic) 0f else shape.radiusPx(oneTake.coordinates, density) }
     val photo = LocalPhotoViewer.current
     Column(
         modifier = modifier
@@ -49,7 +50,7 @@ internal fun FeedCard(
             // 动态页的顶栏和底栏玻璃会采样卡片正文；静态卡共用离屏层，自动播放时退回原路径。
             .reuseMediaCardLayer(enabled = !presentation.autoPlay, maxPixels = 1_500_000f)
             .fillMaxWidth()
-            .then(if (flat) Modifier else Modifier.clip(shape).background(colors.surfaceContainer))
+            .then(if (flat) Modifier else Modifier.clip(cardSurfaceShape(shape)).background(colors.surfaceContainer))
             .feedCardGestures(item, actions, presentation, context, oneTake, cardRadiusPx)
             .padding(horizontal = if (flat) 12.dp else if (classic) 16.dp else 12.dp, vertical = 12.dp),
     ) {
@@ -60,7 +61,13 @@ internal fun FeedCard(
             onMore = actions.onMore,
         )
         FeedCardText(item, presentation.expanded)
-        FeedCardMedia(item, actions, presentation, photo, oneTake, cardRadiusPx, settings.photoViewerDynamicInfo)
+        if (item.images.isNotEmpty() || item.pgcCover.isNotBlank() || item.video != null ||
+            item.orig != null || item.liveRecommendation != null
+        ) {
+            CardBoundary(shape, enabled = !flat && !classic) {
+                FeedCardMedia(item, actions, presentation, photo, oneTake, cardRadiusPx, settings.photoViewerDynamicInfo)
+            }
+        }
         FeedCardFooter(item, presentation, actions)
     }
 }
@@ -76,7 +83,7 @@ private fun Modifier.feedCardGestures(
     presentation: FeedCardPresentation,
     context: android.content.Context,
     oneTake: OneTakeAnchor,
-    cardRadiusPx: Float,
+    cardRadiusPx: () -> Float,
 ): Modifier {
     val bounds = remember { CardBoundsHolder() }
     val press = remember { CardPressPoint() }
@@ -95,7 +102,7 @@ private fun Modifier.feedCardGestures(
             indication = null,
             onClick = {
                 if (presentation.animatedOpen && item.mid > 0L) {
-                    oneTake.openFeed(context, item, cardRadiusPx) { actions.onOpen() }
+                    oneTake.openFeed(context, item, cardRadiusPx()) { actions.onOpen() }
                 } else {
                     actions.onOpen()
                 }
@@ -119,7 +126,7 @@ private fun FeedCardMedia(
     presentation: FeedCardPresentation,
     photo: PhotoViewerStateHolder,
     oneTake: OneTakeAnchor,
-    cardRadiusPx: Float,
+    cardRadiusPx: () -> Float,
     footerExpandedOnOpen: Boolean,
 ) {
     val context = LocalContext.current
@@ -164,6 +171,6 @@ private fun FeedCardMedia(
         } else actions.onOpen()
     }
     FeedCardAttachments(item, actions, presentation) { video ->
-        oneTake.open(context, video, cardRadiusPx) { actions.onOpenVideo(video) }
+        oneTake.open(context, video, cardRadiusPx()) { actions.onOpenVideo(video) }
     }
 }

@@ -8,13 +8,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.aritxonly.bdfun.core.model.video.VideoItem
 
+enum class HomeCardLayout { Large, TwoColumn, Adaptive }
+
 /** 共享展示/平台能力由壳装配；模块不感知卡片导航实现或进程诊断单例。 */
 @Immutable
 class HomePresentationHost(
     val topBarHeight: Dp,
     val gridCells: (Dp, Dp) -> GridCells,
     val card: @Composable (
-        VideoItem, Boolean, HomeLargeCardAutoPlay, () -> Unit, (Rect) -> Unit, (Rect) -> Unit,
+        VideoItem, HomeCardLayout, HomeLargeCardAutoPlay, () -> Unit, (Rect) -> Unit, (Rect) -> Unit,
         com.aritxonly.teakui.navigation.TeakMorphMenuState?, (() -> Unit)?,
     ) -> Unit,
     val loading: @Composable (Color, Dp) -> Unit,

@@ -24,6 +24,7 @@ internal fun mapFavoriteFolders(data: JSONObject): List<FavoriteFolder> =
             title = folder.s("title"),
             count = folder.optInt("media_count", 0),
             cover = image(folder.s("cover"), 300),
+            canDelete = folder.l("id") > 0L && (folder.optInt("attr") and 2) != 0,
         )
     }
 

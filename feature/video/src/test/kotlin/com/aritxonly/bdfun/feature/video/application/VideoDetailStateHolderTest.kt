@@ -15,13 +15,17 @@ import org.junit.Test
 
 class VideoDetailStateHolderTest {
     private val video = VideoItem("one", 42, "one", "", "UP", "", 7, 0, 0, 0, 0)
-    private val playback = object : VideoPlaybackRepository {
-        override suspend fun playInfo(request: VideoStreamRequest): Outcome<PlayInfo> = Outcome.Failure(AppError.Network("offline"))
+    private class PlaybackFake(
+        var playInfoResult: Outcome<PlayInfo> = Outcome.Failure(AppError.Network("offline")),
+    ) : VideoPlaybackRepository {
+        override suspend fun playInfo(request: VideoStreamRequest): Outcome<PlayInfo> = playInfoResult
         override suspend fun danmaku(cid: Long, durationSec: Int): Outcome<List<DanmakuItem>> = Outcome.Success(emptyList())
         override suspend fun resumePosition(detail: VideoDetail): Outcome<Long> = Outcome.Success(0L)
     }
-    private fun holder(repository: VideoRepository, related: List<VideoItem> = emptyList()) =
-        VideoDetailStateHolder(repository, related, playback)
+    private fun holder(
+        repository: VideoRepository, related: List<VideoItem> = emptyList(),
+        playback: VideoPlaybackRepository = PlaybackFake(),
+    ) = VideoDetailStateHolder(repository, related, playback)
     private class Fake : VideoRepository {
         var relatedResult: Outcome<List<VideoItem>> = Outcome.Success(emptyList())
         var detailResult: Outcome<VideoDetail> = Outcome.Failure(AppError.Network("offline"))
@@ -75,6 +79,23 @@ class VideoDetailStateHolderTest {
                 pages = emptyList(),
             ),
         )
+
+    @Test fun previewRequiresMatchingMvAndIndependentAudio() = runBlocking {
+        val videos = Fake().apply { detailResult = Outcome.Success(sampleDetail()) }
+        val playback = PlaybackFake()
+        val preview = VideoAudioPreview(videos, playback)
+        val mv = VideoMusicMv(bvid = "one", aid = 42, cid = 12)
+        assertNull(preview.resolve(mv.copy(bvid = ""), "auto", "base"))
+        assertTrue(videos.requests.isEmpty())
+        assertNull(preview.resolve(mv, "auto", "base"))
+        val info = PlayInfo(emptyList(), null, "video-only", 1000, emptyList())
+        playback.playInfoResult = Outcome.Success(info)
+        assertNull(preview.resolve(mv, "auto", "base"))
+        playback.playInfoResult = Outcome.Success(info.copy(audioUrl = "audio-only"))
+        assertNull(preview.resolve(mv.copy(cid = 13), "auto", "base"))
+        assertNull(preview.resolve(mv.copy(aid = 43), "auto", "base"))
+        assertEquals("audio-only", preview.resolve(mv, "auto", "base"))
+    }
 
     @Test fun manualTrackUsesAvailableStreamAndFailedChangeKeepsIt() = runBlocking {
         val detail = sampleDetail()
@@ -161,5 +182,37 @@ class VideoDetailStateHolderTest {
         assertEquals(detail, holder.state.value.detail)
         // 详情本身有 bvid，仍会补一次相关推荐；不应再按空 bvid 查详情。
         assertEquals(listOf(detail.bvid), repository.requests)
+    }
+
+    @Test fun failedSourceSwitchDropsPendingContinuation() = runBlocking {
+        val detail = sampleDetail()
+        val holder = holder(Fake())
+        holder.restore(detail, null, emptyList(), emptyList())
+        holder.continuation.request(12L)
+        holder.switchStream(VideoStreamRequest(detail, 64), reloadDanmaku = false)
+        assertNotNull(holder.state.value.playError)
+        assertFalse(holder.continuation.consume(12L))
+    }
+
+    @Test fun successfulSourceSwitchLeavesContinuationForSourcePreparation() = runBlocking {
+        val detail = sampleDetail()
+        val quality = Quality(64, "720P", 1280, 720, "30", "avc", "test")
+        val info = PlayInfo(listOf(quality), null, null, 1000L, listOf(64))
+        val holder = holder(Fake(), playback = PlaybackFake(Outcome.Success(info)))
+        holder.restore(detail, null, emptyList(), emptyList())
+        holder.continuation.request(12L)
+        assertTrue(holder.switchStream(VideoStreamRequest(detail, 64), reloadDanmaku = false))
+        assertEquals(info, holder.state.value.playInfo)
+        assertTrue(holder.continuation.consume(12L))
+    }
+
+    @Test fun failedEpisodeSwitchDropsPendingContinuation() = runBlocking {
+        val repository = Fake().apply { detailResult = Outcome.Failure(AppError.Network("offline")) }
+        val detail = sampleDetail()
+        val holder = holder(repository)
+        holder.restore(detail, null, emptyList(), emptyList())
+        holder.continuation.request(13L)
+        assertFalse(holder.switchEpisode("two", VideoStreamRequest(detail, 64, cid = 13L), onDetail = {}))
+        assertFalse(holder.continuation.consume(13L))
     }
 }

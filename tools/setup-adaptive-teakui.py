@@ -28,15 +28,24 @@ def migrate_preblur_cache():
 def apply_component_patches():
     """同步固定组件库的交互、图标、玻璃采样和宿主色板补丁。"""
     command = ['git', '-C', TARGET, 'apply', '--ignore-space-change']
+    quality = ROOT / 'gradle/adaptive-teakui/material-quality.patch'
+    # 分档补丁继续修改了共享补丁中的普通模糊分支，已安装时只跳过这个重叠文件。
+    installed = subprocess.run(command + ['--reverse', '--check', quality], stderr=subprocess.DEVNULL).returncode == 0
     for name in (
+        'chip-long-click.patch',
         'selected-chip-drag.patch', 'settings-glyph-shape.patch', 'shared-glass.patch', 'provided-palette.patch',
-        'stable-status-bar-insets.patch',
+        'stable-status-bar-insets.patch', 'sheet-finger-back.patch', 'top-bar-shadow-alpha.patch',
     ):
         patch = ROOT / 'gradle/adaptive-teakui' / name
-        if subprocess.run(command + ['--reverse', '--check', patch], stderr=subprocess.DEVNULL).returncode:
+        apply = command
+        if installed and name == 'shared-glass.patch':
+            apply = command + ['--exclude=*/GlassMaterialModifier.kt']
+        if subprocess.run(apply + ['--reverse', '--check', patch], stderr=subprocess.DEVNULL).returncode:
             if name == 'shared-glass.patch':
                 migrate_preblur_cache()
-            subprocess.run(command + [patch], check=True)
+            subprocess.run(apply + [patch], check=True)
+    if not installed:
+        subprocess.run(command + [quality], check=True)
 
     # 自动采样只接到固定版本的公共材质入口，应用页面不依赖补丁类。
     for source in sorted((ROOT / 'gradle/adaptive-teakui/glass').glob('*.kt')):

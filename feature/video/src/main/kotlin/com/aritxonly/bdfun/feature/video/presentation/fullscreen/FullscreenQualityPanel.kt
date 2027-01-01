@@ -42,7 +42,10 @@ internal fun QualityPanel(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            AutomaticQualityRow(playback.autoQuality, actions, onClose, accentColor, Modifier.height(OptionRowHeight))
+            AutomaticQualityRow(
+                playback.autoQuality, playback.actualQualityLabel, actions, onClose, accentColor,
+                Modifier.height(OptionRowHeight),
+            )
             qualities.forEach { item ->
                 val active = !item.vipLocked && !playback.autoQuality && item.id == playback.qualityId
                 QualityOptionRow(item, active, actions, onClose, accentColor, Modifier.height(OptionRowHeight))
@@ -54,12 +57,13 @@ internal fun QualityPanel(
 @Composable
 private fun AutomaticQualityRow(
     active: Boolean,
+    actualQualityLabel: String?,
     actions: FullscreenActions,
     onClose: () -> Unit,
     accentColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    // 自动：按当前网速挑一档；选中后画质标签显示「自动」。
+    // 自动：按当前网速挑一档；面板里的括号跟随 Media3 实际选中的视频轨。
     OptionRow(
         active = active,
         accentColor = accentColor,
@@ -70,7 +74,7 @@ private fun AutomaticQualityRow(
         },
     ) {
         Text(
-            text = "自动",
+            text = if (active && actualQualityLabel != null) "自动（$actualQualityLabel）" else "自动",
             color = if (active) accentColor else Color.White,
             fontSize = 16.sp,
             fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,

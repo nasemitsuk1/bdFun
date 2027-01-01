@@ -21,6 +21,7 @@ class VideoDetailPlayerActionBindings(
     transport = VideoTransportActions(
         onPlayStateChanged = { playing = it },
         onPageSelected = { actions.switchPage(it) },
+        onContinueToPage = { actions.continuePlaybackTo(it) },
         onSubtitleSelected = { track -> scope.launch { metadataController.selectSubtitle(track) } },
         onRetrySubtitles = { scope.launch { metadataController.retrySubtitles() } },
         onQualitySelected = { actions.switchQuality(it) },
@@ -42,6 +43,7 @@ class VideoDetailPlayerActionBindings(
         onCommandFollow = { actions.followFromDanmaku() },
         onCommandCoin = { actions.giveCoin() },
         onCommandFavorite = { actions.toggleFavorite() },
+        onCreateFolder = { ui.createFolderSheet.value = true },
         onToggleFolder = { actions.toggleFolder(it) },
         onRequestFavorites = { actions.ensureFavoritesLoaded() },
         onAddWatchLater = { actions.addWatchLater() },

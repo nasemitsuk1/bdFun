@@ -108,6 +108,16 @@ internal class SpaceContentActions(private val runtime: SpaceScreenRuntime, priv
         else if (!followBusy) scope.launch { controller.toggleFollow()?.let { context.showToast(it) } }
     }
 
+    fun contract() {
+        if (isSelf) return
+        if (!loggedIn) { context.showToast("请先登录"); return }
+        scope.launch { controller.openContract()?.let { context.showToast(it) } }
+    }
+    fun contractSign() {
+        scope.launch { controller.signContract()?.let { context.showToast(it) } }
+    }
+    fun contractClose() { controller.closeContract() }
+
     /** 动态 Tab 的点赞：和首页动态一致，由 state holder 做乐观更新与回滚。 */
     fun like(item: com.aritxonly.bdfun.core.model.feed.FeedItem) {
         if (!loggedIn) { context.showToast("请先登录"); return }

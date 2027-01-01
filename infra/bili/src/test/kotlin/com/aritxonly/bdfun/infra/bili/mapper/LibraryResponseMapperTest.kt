@@ -131,4 +131,12 @@ class LibraryResponseMapperTest {
         assertEquals(2, page.nextPage)
         assertNull(mapGroupMembers(rows, 40, 2).nextPage)
     }
+
+    @Test fun contractLabelOnlyForContractorRows() {
+        fun row(info: String) = JSONObject("{\"contract_info\":$info}")
+        assertEquals("原始粉丝", contractLabel(row("{\"is_contractor\":true}")))
+        assertEquals("老粉", contractLabel(row("{\"is_contractor\":true,\"user_attr\":1}")))
+        assertEquals("", contractLabel(row("{\"is_contract\":true,\"user_attr\":1}")))
+        assertEquals("", contractLabel(JSONObject()))
+    }
 }

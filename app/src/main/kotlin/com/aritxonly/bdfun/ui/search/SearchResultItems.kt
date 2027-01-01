@@ -21,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.data.SearchUser
@@ -31,7 +30,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import coil.compose.AsyncImage
@@ -120,8 +118,7 @@ internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.videoResultRows
             }
         } else null
         val itemContext = LocalContext.current
-        val cardRadiusPx = with(LocalDensity.current) { com.aritxonly.teakui.teakContainerRadius(10.dp).toPx() }
-        val open = {
+        val open = { cardRadiusPx: Float ->
             onBeforeOpen?.invoke(video)
             if (enableOneTake) {
                 oneTake.open(itemContext, video, cardRadiusPx) { onOpenVideo(video) }

@@ -61,13 +61,17 @@ internal fun SettingsBrowserPane(session: SettingsBrowserSession, values: Map<St
         val local = session.copy(navigation = session.navigation.copy(searching = searching))
         val search = rememberSettingsSearchMotion(searching, runtime.settings.animationsEnabled)
         val categories = pane == SettingsPane.Categories || pane == SettingsPane.Single && session.selected == null
-        val detail = session.navigation.detail?.takeIf { pane != SettingsPane.Categories }?.let { SettingsDestination.valueOf(it) }
-        val title = if (detail != null) settingsDetailTitle(detail) else if (categories) "设置" else session.selected?.name ?: "设置"
+        val detail = session.navigation.detail?.takeIf { pane != SettingsPane.Categories }
+        val title = when (detail) {
+            MaterialQualityKey -> controller.index.settings.getValue(detail).title
+            null -> if (categories) "设置" else session.selected?.name ?: "设置"
+            else -> settingsDetailTitle(SettingsDestination.valueOf(detail))
+        }
         val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
         val back = {
             if (pane == SettingsPane.Categories) {
                 if (searching) session.browser.closeSearch() else runtime.navigation.onBack()
-            } else if (detail == SettingsDestination.Update && dispatcher != null) {
+            } else if (detail == SettingsDestination.Update.name && dispatcher != null) {
                 dispatcher.onBackPressed()
             } else if (!session.browser.back()) runtime.navigation.onBack()
         }
@@ -96,7 +100,8 @@ internal fun SettingsBrowserPane(session: SettingsBrowserSession, values: Map<St
                 if (detail != null) {
                     // 宽屏右栏可能远宽于 680dp；详情页仍按阅读宽度居中，和独立 Activity 保持一致。
                     Box(Modifier.fillMaxSize().centeredListWidth(maxWidth = 680.dp)) {
-                        SettingsDetailContent(detail, back)
+                        if (detail == MaterialQualityKey) MaterialQualityPage(controller, localRuntime)
+                        else SettingsDetailContent(SettingsDestination.valueOf(detail), back)
                     }
                 } else SettingsPaneBody(local, values, localRuntime, controller, categories, search)
                 if (categories) SettingsLogoutDialog(session.browser, runtime.navigation.onLogout)
@@ -106,12 +111,13 @@ internal fun SettingsBrowserPane(session: SettingsBrowserSession, values: Map<St
 }
 
 /** 设置页搜索的一条时间线：列表、吸顶大标题和顶栏 chrome 共用。 */
-private class SettingsSearchMotion(
+internal class SettingsSearchMotion(
     val progress: State<Float>,
     val alpha: State<Float>,
     val searching: Boolean,
 ) {
-    val hasSearchTitle by derivedStateOf { searching || alpha.value > 0.001f }
+    // alpha 是原列表的不透明度，常态为 1。只在搜索及退出动画中保留搜索顶栏。
+    val hasSearchTitle by derivedStateOf { searching || progress.value > 0f }
     val titleProgress by derivedStateOf {
         if (!searching) progress.value else if (progress.value >= 0.999f) 1f else 0f
     }

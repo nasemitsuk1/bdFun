@@ -9,10 +9,6 @@ import androidx.compose.runtime.Composable
 import com.aritxonly.teakui.chrome.TeakPageSourceBox
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.aritxonly.teakui.material.LocalTeakBackdrop
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
@@ -36,9 +32,8 @@ internal fun MainSearchLayer(settings: SettingsBindings, shell: MainShellState, 
         input.changeSubmitted(word)
         keyboard?.hide()
     }
-    var openTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(input.active) {
-        if (input.active) openTick++ else {
+        if (!input.active) {
             val transition = if (bottomSearch) shell.bottom.searchEditTransition else shell.ui.searchEditTransition
             transition.move(shell.navigation.scope, false, false)
         }
@@ -73,7 +68,7 @@ internal fun MainSearchLayer(settings: SettingsBindings, shell: MainShellState, 
                     onOpenVideo = { navigateToVideo(context, it) },
                     onOpenUser = { navigateToSpace(context, it.mid) },
                     landingEntry = SearchLandingEntry(
-                        resetKey = openTick,
+                        resetKey = input.openTick,
                         retainedSubmitted = input.returnTarget?.second,
                     ),
                     modifier = Modifier.fillMaxSize(),

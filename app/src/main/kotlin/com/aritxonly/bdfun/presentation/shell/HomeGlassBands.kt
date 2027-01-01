@@ -44,7 +44,7 @@ internal fun BoxScope.HomeGlassSources(settings: SettingsBindings, shell: MainSh
     val pager = shell.navigation.pager
     if (!compareBands || LocalTeakThemeMode.current != ThemeMode.Hyper ||
         TeakStyle.fromStoredValue(settings.interfaceStyle) != TeakStyle.HyperOs4 ||
-        !settings.blurEnabled || !settings.refractionEnabled || shell.backdrops.wideNavigation ||
+        settings.materialQuality != 2 || shell.backdrops.wideNavigation ||
         pager.settledPage != 0 || pager.isScrollInProgress || shell.ui.homeSection != 0 ||
         shell.ui.showSearch || shell.bottom.showBottomSearch || shell.bottom.bottomTabBarProgress.isRunning
     ) return null

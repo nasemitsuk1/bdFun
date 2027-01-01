@@ -10,7 +10,10 @@ import com.aritxonly.bdfun.core.application.PlaybackVideoTarget
 import com.aritxonly.bdfun.core.application.buildPlaybackDashSource
 import com.aritxonly.bdfun.core.domain.isDolbyVisionQuality
 import com.aritxonly.bdfun.core.domain.resolvePlaybackSourceUrls
+import com.aritxonly.bdfun.core.domain.shouldAutoStartPlayback
+import com.aritxonly.bdfun.core.model.video.PlayInfo
 import com.aritxonly.bdfun.core.model.video.Quality
+import com.aritxonly.bdfun.feature.video.application.PlaybackContinuationStateHolder
 import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -24,6 +27,7 @@ fun BindPlayerSource(
     presentation: VideoPlayerPresentation,
     ui: VideoPlayerUiStateHolder, diagnostics: PlayerDiagnostics, autoPlay: () -> Boolean,
     progress: com.aritxonly.bdfun.core.domain.PlaybackProgressRepository, resumePlayback: () -> Boolean,
+    continuation: PlaybackContinuationStateHolder,
 ) {
     val slot = LocalPortraitSlot.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -35,19 +39,12 @@ fun BindPlayerSource(
     val usingOriginal by ui.usingOriginal
     val audioOnly by ui.fsAudioOnly
     val speed by ui.speed
-    val mediaKey = "$bvid:${presentation.fullscreenInfo.currentCid}"
+    val currentCid = presentation.fullscreenInfo.currentCid
+    val mediaKey = "$bvid:$currentCid"
     // audioOnly 进 key：退出听视频时要按当时的档位重新起播（听视频期间被跳过的档位切换会在这里补上）。
     LaunchedEffect(mediaKey, info, quality, usingFallback, usingOriginal, audioOnly) {
         val source = resolvePlaybackSourceUrls(quality, info, usingOriginal, usingFallback) ?: run {
-            diagnostics.log(
-                "PLAYER",
-                "no-source bvid=$bvid q=${quality?.id} hasInfo=${info != null} " +
-                    "qualities=${info?.qualities?.size ?: 0} " +
-                    "usingOriginal=$usingOriginal usingFallback=$usingFallback",
-            )
-            if (info != null && info.qualities.isEmpty() && info.fallbackUrl.isNullOrBlank()) {
-                diagnostics.toast("播放地址为空，已记录日志")
-            }
+            reportNoSource(diagnostics, bvid, info, quality, usingOriginal, usingFallback, continuation, currentCid)
             return@LaunchedEffect
         }
         val url = source.videoUrl
@@ -69,6 +66,7 @@ fun BindPlayerSource(
             ui.preparedVideoUrl.value == url && ui.preparedAudioUrl.value == audioUrl
         }
         if (unchanged) {
+            continuation.cancel(currentCid)
             diagnostics.log("PLAYER", "source-keep bvid=$bvid q=${quality?.id} audioOnly=$audioOnly")
             return@LaunchedEffect
         }
@@ -90,7 +88,8 @@ fun BindPlayerSource(
         ui.preparedMediaKey.value = mediaKey
         ui.preparedVideoUrl.value = url
         ui.preparedAudioUrl.value = audioUrl
-        val startAutomatically = autoPlay()
+        val continuing = continuation.consume(currentCid)
+        val startAutomatically = shouldAutoStartPlayback(autoPlay(), continuing)
         if (previousKey != mediaKey) ui.waitingForPlay.value = mediaKey.takeUnless { startAutomatically }
         val next = PlaybackSource(
             videoUrl = url, audioUrl = audioUrl, mediaKey = mediaKey,
@@ -101,6 +100,24 @@ fun BindPlayerSource(
             dash = dash, videoTarget = quality?.videoTarget(),
         )
         if (slot != null) slot.prepare(next) else playback.prepare(next)
+    }
+}
+
+/** 已有播放信息却解析不出地址时，本次续播不会发生，清掉许可以免之后被手动播放误消费。 */
+private fun reportNoSource(
+    diagnostics: PlayerDiagnostics, bvid: String, info: PlayInfo?, quality: Quality?,
+    usingOriginal: Boolean, usingFallback: Boolean, continuation: PlaybackContinuationStateHolder,
+    currentCid: Long,
+) {
+    if (info != null) continuation.cancel(currentCid)
+    diagnostics.log(
+        "PLAYER",
+        "no-source bvid=$bvid q=${quality?.id} hasInfo=${info != null} " +
+            "qualities=${info?.qualities?.size ?: 0} " +
+            "usingOriginal=$usingOriginal usingFallback=$usingFallback",
+    )
+    if (info != null && info.qualities.isEmpty() && info.fallbackUrl.isNullOrBlank()) {
+        diagnostics.toast("播放地址为空，已记录日志")
     }
 }
 

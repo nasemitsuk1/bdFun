@@ -42,9 +42,9 @@ internal fun RowScope.CommentRowMetadata(
         .removePrefix("IP:")
         .trim()
     val metaText = if (showIp && ipText.isNotEmpty()) {
-        "${formatDate(item.ctime)}  $ipText"
+        "${com.aritxonly.bdfun.core.common.formatRelativeTime(item.ctime)}  $ipText"
     } else {
-        formatDate(item.ctime)
+        com.aritxonly.bdfun.core.common.formatRelativeTime(item.ctime)
     }
 
     Row(modifier = Modifier.weight(1f)) {

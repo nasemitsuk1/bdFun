@@ -18,7 +18,7 @@ import kotlinx.coroutines.delay
 fun BindPlayerContinuation(
     playback: PlaybackController,
     fullscreenInfo: FullscreenPlayerInfo,
-    onPageSelected: (com.aritxonly.bdfun.core.model.video.VideoPage) -> Unit,
+    onContinueToPage: (com.aritxonly.bdfun.core.model.video.VideoPage) -> Unit,
     ui: VideoPlayerUiStateHolder, page: PlayerPageHost,
     queue: kotlinx.coroutines.flow.StateFlow<com.aritxonly.bdfun.core.application.PlaybackQueueState>, toast: (String) -> Unit,
 ): Boolean {
@@ -61,13 +61,13 @@ fun BindPlayerContinuation(
                 playback.play()
                 playback.acknowledgeEnd()
             }
-            PlaybackContinuation.NextPage -> onPageSelected(
+            PlaybackContinuation.NextPage -> onContinueToPage(
                 fullscreenInfo.pages[
                     (fullscreenInfo.pages.indexOfFirst { it.cid == fullscreenInfo.currentCid } + 1)
                         .coerceAtMost(fullscreenInfo.pages.lastIndex)
                 ],
             )
-            PlaybackContinuation.RestartCollection -> onPageSelected(fullscreenInfo.pages[fsCollectionStart])
+            PlaybackContinuation.RestartCollection -> onContinueToPage(fullscreenInfo.pages[fsCollectionStart])
             PlaybackContinuation.NextInQueue -> {
                 playback.acknowledgeEnd()
                 page.requestAutoNext()

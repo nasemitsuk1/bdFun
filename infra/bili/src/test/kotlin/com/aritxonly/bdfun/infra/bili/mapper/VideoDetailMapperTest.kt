@@ -111,6 +111,68 @@ class VideoDetailMapperTest {
         assertEquals(3690985378810373L, mention.mid)
     }
 
+    @Test fun contentDeclarationFlowsFromArgueInfo() {
+        // 真实样本：video-detail-1/3 的 argue_info.argue_msg 为「含AI生成内容」，2 为空。
+        assertEquals("含AI生成内容", detail("video-detail-1.json").argueMsg)
+        assertEquals("含AI生成内容", detail("video-detail-3.json").argueMsg)
+        assertEquals("", detail("video-detail-2.json").argueMsg)
+        assertEquals("", detail("video-detail-1.json").argueLink)
+        val linked = mapVideoDetail(
+            readVideoDetail(
+                JSONObject(
+                    """{"argue_info":{"argue_msg":"危险行为，请勿模仿","argue_type":1,""" +
+                        """"argue_link":"https://www.bilibili.com/blackboard/help.html"}}""",
+                ),
+            ),
+        ) { it }
+        assertEquals("危险行为，请勿模仿", linked.argueMsg)
+        assertEquals("https://www.bilibili.com/blackboard/help.html", linked.argueLink)
+        assertEquals("", mapVideoDetail(readVideoDetail(JSONObject())) { it }.argueMsg)
+    }
+
+    @Test fun realJointSubmissionStaffRetainsMembersInOrder() {
+        val video = detail("video-detail-1.json")
+        assertEquals(listOf(2283296L, 326115L, 3460558L), video.staff.map { it.mid })
+        assertEquals(
+            listOf("小猪P_", "弱智鬼才M4", "苏叔叔数素数输粟叔叔"),
+            video.staff.map { it.name },
+        )
+        assertEquals(listOf("UP主", "手工制作", "手工制作"), video.staff.map { it.title })
+        assertTrue(video.staff.all { it.face.endsWith("@96w_96h_1c.webp") })
+        // 真实 staff 包含投稿 UP 主本人，顺序与接口一致。
+        assertEquals(video.ownerMid, video.staff.first().mid)
+        assertEquals(video.ownerName, video.staff.first().name)
+    }
+
+    @Test fun absentStaffFieldsStayCompatible() {
+        // 真实样本 2/3 不含 staff 字段；空对象和空数组是合成边界。
+        assertTrue(detail("video-detail-2.json").staff.isEmpty())
+        assertTrue(detail("video-detail-3.json").staff.isEmpty())
+        assertTrue(mapVideoDetail(readVideoDetail(JSONObject()), { it }).staff.isEmpty())
+        assertTrue(mapVideoDetail(readVideoDetail(JSONObject("""{"staff":[]}""")), { it }).staff.isEmpty())
+    }
+
+    @Test fun invalidStaffEntriesAreDroppedButOptionalFieldsSurvive() {
+        // 合成边界：无效 mid/空名字应丢弃，缺失头像或角色不应丢掉仍可导航的成员。
+        val video = mapVideoDetail(
+            readVideoDetail(
+                JSONObject(
+                    """{"staff":[
+                        {"mid":0,"name":"缺少 mid","face":"https://i0.hdslb.com/a.jpg","title":"UP主"},
+                        {"mid":11,"name":"   ","face":"https://i0.hdslb.com/b.jpg","title":"手工制作"},
+                        {"name":"缺少 mid 字段","face":"https://i0.hdslb.com/c.jpg"},
+                        {"mid":12,"name":"保留成员","title":""}
+                    ]}""",
+                ),
+            ),
+        ) { it }
+        val member = video.staff.single()
+        assertEquals(12L, member.mid)
+        assertEquals("保留成员", member.name)
+        assertEquals("", member.face)
+        assertEquals("", member.title)
+    }
+
     @Test fun feedVideoUsesRealRelatedItemAndRejectsMissingBvid() {
         val first = sample("related.json").getJSONArray("data").getJSONObject(0)
         val dto = readFeedVideo(first)!!

@@ -6,7 +6,7 @@ import org.junit.Test
 
 class LauncherIconTest {
     @Test fun systemUsesDefaultEntryAndManualModesUseStableAlias() {
-        assertEquals("com.aritxonly.bdfun.LauncherPink", launcherAliasName("pink"))
+        assertEquals("com.aritxonly.bdfun.TermsActivity", launcherAliasName("pink"))
         assertEquals("com.aritxonly.bdfun.LauncherBlue", launcherAliasName("blue"))
         assertEquals("com.aritxonly.bdfun.LauncherOrange", launcherAliasName("orange"))
         assertEquals("com.aritxonly.bdfun.LauncherGreen", launcherAliasName("green"))

@@ -87,6 +87,28 @@ internal class LibraryStateHolder(
     }
 
     /** 移动/复制/删除只影响收藏夹数量：只换收藏夹列表，不动当前列表与滚动位置。 */
+    fun folderCreated(id: Long, title: String) {
+        if (!isActive) return
+        mutable.update { state ->
+            val current = state.favorites
+            if (current.folders.any { it.id == id }) return@update state
+            state.copy(favorites = current.copy(folders = current.folders + FavoriteFolder(id, title, 0, "", canDelete = true), ready = true),
+                errors = state.errors - 0)
+        }
+    }
+
+    suspend fun foldersDeleted(ids: Set<Long>) {
+        if (!isActive || ids.isEmpty()) return
+        val current = mutable.value.favorites
+        val remaining = current.folders.filterNot { it.canDelete && it.id in ids }
+        if (remaining.size == current.folders.size) return
+        val index = remaining.indexOfFirst { it.id == current.folders.getOrNull(current.index)?.id }
+        val next = if (index >= 0) current.copy(folders = remaining, index = index)
+            else FavoriteUiState(folders = remaining, ready = true, revision = current.revision + 1)
+        mutable.update { it.copy(favorites = next) }
+        if (index < 0 && remaining.isNotEmpty()) loadFolder(0)
+    }
+
     suspend fun refreshFolderCounts() {
         if (!isActive) return
         when (val result = request { repository.folders() }) {

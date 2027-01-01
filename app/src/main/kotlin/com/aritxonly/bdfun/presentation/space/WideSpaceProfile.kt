@@ -1,6 +1,6 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.rememberRoundedContentCardShape
 import com.aritxonly.bdfun.openInAppWebPage
 
 import com.aritxonly.bdfun.navigation.createRouteIntent
@@ -57,20 +57,27 @@ internal fun WideSpaceProfile(
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FollowCapsule(isSelf = isSelf, followed = followed, mutual = content.snapshot.profile.mutual, busy = busy, modifier = Modifier.weight(1f), onClick = actions.onFollow)
+                FollowCapsule(mid = content.mid,isSelf = isSelf, followed = followed, mutual = content.snapshot.profile.mutual, busy = busy, modifier = Modifier.weight(1f), onClick = actions.onFollow)
                 if (!isSelf) MessageCircleButton {
                     context.startActivity(createRouteIntent(context,
                         com.aritxonly.bdfun.core.navigation.Route.PrivateChat(mid, name = profile?.name.orEmpty(),
                             avatar = profile?.face.orEmpty())))
                 }
             }
+            SpaceContractCard(content, actions)
             Text(profile?.sign.orEmpty().ifBlank { "这个人很神秘，什么都没有写" }, color = colors.onBackgroundVariant,
-                modifier = Modifier.fillMaxWidth().clip(teakContainerShape(18.dp)).background(colors.surfaceContainer).padding(16.dp), fontSize = 13.sp)
+                modifier = Modifier.fillMaxWidth().clip(rememberRoundedContentCardShape()).background(colors.surfaceContainer).padding(16.dp), fontSize = 13.sp)
             if (!profile?.officialTitle.isNullOrBlank()) Text(profile?.officialTitle.orEmpty(), color = colors.onBackgroundVariant, fontSize = 12.sp)
             if (!profile?.officialDesc.isNullOrBlank()) Text(profile?.officialDesc.orEmpty(), color = colors.onBackgroundVariant, fontSize = 12.sp)
-            Text("UID：$mid", color = colors.onBackgroundVariant, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
+            SpaceProfileMetaLine(
+                mid = mid,
+                ipLocation = profile?.ipLocation.orEmpty(),
+                color = colors.onBackgroundVariant,
+                fontSize = 12.sp,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Text("充电 · ${formatCountNoDecimal(profile?.chargingCount ?: 0)}人已为其充电", color = colors.onBackgroundVariant,
-                fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clip(teakContainerShape(18.dp))
+                fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clip(rememberRoundedContentCardShape())
                     .background(colors.surfaceContainer).clickable {
                         runCatching { openInAppWebPage(context, "https://space.bilibili.com/$mid/upower/rank") }
                             .onFailure { context.showToast("无法打开充电页") }

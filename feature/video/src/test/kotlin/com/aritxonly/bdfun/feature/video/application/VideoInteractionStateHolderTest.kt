@@ -165,6 +165,39 @@ class VideoInteractionStateHolderTest {
         assertTrue(holder.state.value.followed)
     }
 
+    @Test fun staffFollowIsIndependentFromOwner() = runBlocking {
+        val holder = holder()
+        val token = holder.staffRelationToken()
+        holder.restoreStaffRelations(mapOf(8L to AuthorRelation(followed = true)), token)
+        assertTrue(holder.state.value.memberRelations.getValue(8L).followed)
+        assertEquals("已取消关注", holder.toggleStaffFollow(8))
+        assertFalse(holder.state.value.memberRelations.getValue(8L).followed)
+        assertFalse(holder.state.value.followed)
+        holder.restoreStaffRelations(mapOf(8L to AuthorRelation(followed = true)), token)
+        assertFalse(holder.state.value.memberRelations.getValue(8L).followed)
+    }
+
+    @Test fun staffFollowOnlyInvalidatesTouchedMember() = runBlocking {
+        val holder = holder()
+        val token = holder.staffRelationToken()
+        holder.toggleStaffFollow(8)
+        holder.restoreStaffRelations(
+            mapOf(8L to AuthorRelation(followed = false), 9L to AuthorRelation(followed = true)),
+            token,
+        )
+        assertTrue(holder.state.value.memberRelations.getValue(8L).followed)
+        assertTrue(holder.state.value.memberRelations.getValue(9L).followed)
+    }
+
+    @Test fun creatingFolderKeepsSavedSelectionUntilConfirmation() = runBlocking {
+        val holder = holder(Fake())
+        holder.loadFavorites()
+        val newFolder = FavoriteFolder(57L, "稍后整理", 0, "")
+        repeat(2) { holder.folderCreated(newFolder) }
+        assertEquals(1, holder.state.value.folders.count { it.id == 57L })
+        assertEquals(setOf(1L), holder.state.value.folderIds)
+    }
+
     @Test fun rejectedFolderWriteKeepsSelectionAndReleasesPending() = runBlocking {
         val fake = Fake().apply { favoriteAction = { Outcome.Success(false) } }
         val holder = holder(fake)

@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.teakui.chrome.teakClassicBarGlass
@@ -38,8 +40,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 
 /** 第一项之前还有 3 项左右时认为已经离开顶部，足够避免刚打开就闪出按钮。 */
-private fun scrolledEnough(index: Int, offset: Int): Boolean =
-    index >= 3 || (index == 2 && offset > 0)
+internal fun scrolledEnough(index: Int, offset: Int, firstItemThresholdPx: Int? = null): Boolean =
+    if (firstItemThresholdPx == null) index >= 3 || (index == 2 && offset > 0)
+    else index > 0 || offset >= firstItemThresholdPx
 
 @Composable
 fun BoxScope.ScrollTopButton(
@@ -107,8 +110,9 @@ fun BoxScope.ScrollTopButton(
 }
 
 @Composable
-fun RegisterScrollTop(state: LazyListState, page: String) {
+fun RegisterScrollTop(state: LazyListState, page: String, firstItemThreshold: Dp? = null) {
     val ScrollTopBus = LocalPageChromeState.current
+    val thresholdPx = firstItemThreshold?.let { with(LocalDensity.current) { it.roundToPx().coerceAtLeast(1) } }
 
     val scope = rememberCoroutineScope()
     val action: () -> Unit = {
@@ -126,9 +130,9 @@ fun RegisterScrollTop(state: LazyListState, page: String) {
             }
         }
     }
-    LaunchedEffect(state, page) {
+    LaunchedEffect(state, page, thresholdPx) {
         snapshotFlow {
-            scrolledEnough(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset)
+            scrolledEnough(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset, thresholdPx)
         }.collect { ScrollTopBus.scrolled = it }
     }
 }

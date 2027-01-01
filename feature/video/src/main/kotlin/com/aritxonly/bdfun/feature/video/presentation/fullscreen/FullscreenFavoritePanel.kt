@@ -38,7 +38,10 @@ internal fun FavoritePanel(
 ) {
 
     Column(modifier = Modifier.fillMaxSize()) {
-        PanelHeader("选择收藏夹", onClose)
+        PanelHeader("选择收藏夹", onClose) {
+            if (info.loggedIn) Text("新建收藏夹", color = accentColor, fontSize = 13.sp,
+                modifier = Modifier.clickable(onClick = actions.social.onCreateFolder).padding(8.dp))
+        }
         Spacer(Modifier.height(14.dp))
         if (info.folders.isEmpty()) {
             Text(

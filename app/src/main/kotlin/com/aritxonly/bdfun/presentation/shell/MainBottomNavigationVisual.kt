@@ -12,13 +12,13 @@ import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
 import com.aritxonly.teakui.theme.TeakUiStyle
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.ui.UiSwapDurationMs
-import com.aritxonly.bdfun.ui.rememberManualProgress
+import com.aritxonly.bdfun.ui.rememberManualProgressState
 import com.aritxonly.bdfun.ui.rememberSpringFloat
 import com.aritxonly.bdfun.ui.BackgroundPlayback
 import com.aritxonly.bdfun.ui.rememberDiscPlacement
 
 internal data class MainBottomNavigationVisual(
-    val tabBarCovered: Boolean, val tabBarAlpha: Float, val barSelectedColor: Color,
+    val tabBarCovered: Boolean, val tabBarAlpha: androidx.compose.runtime.FloatState, val barSelectedColor: Color,
     val discSlot: Float, val discShift: androidx.compose.ui.unit.Dp,
     val discEndPadding: androidx.compose.ui.unit.Dp, val discBottomOffset: androidx.compose.ui.unit.Dp,
     /** 宽屏下唱片画在右下角搜索键的位置（B 站布局）或搜索键上方（HyperOS 4）。 */
@@ -31,7 +31,7 @@ internal fun rememberMainBottomNavigationVisual(
 ): MainBottomNavigationVisual {
     // 视频详情页隐藏底栏，避免遮挡播放器控件
     val tabBarCovered = searchVisible
-    val tabBarAlpha = rememberManualProgress(
+    val tabBarAlpha = rememberManualProgressState(
         if (tabBarCovered) 0f else 1f,
         UiSwapDurationMs,
     )

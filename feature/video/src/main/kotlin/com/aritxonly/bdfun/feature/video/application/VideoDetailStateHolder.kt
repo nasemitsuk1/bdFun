@@ -36,6 +36,8 @@ class VideoDetailStateHolder(
 ) {
     private val mutableState = MutableStateFlow(VideoDetailReadState(related = initialRelated.toList()))
     val state = mutableState.asStateFlow()
+    /** 播完自动续播的一次性起播许可；取源失败或用户主动选集时在这里取消。 */
+    val continuation = PlaybackContinuationStateHolder()
     private var revision = 0L
     private var streamRevision = 0L
     private var qualityRevision = 0L
@@ -94,7 +96,10 @@ class VideoDetailStateHolder(
         is Outcome.Failure -> emptyList()
     }
 
-    suspend fun resumePosition(detail: VideoDetail): Long = playback.resumePosition(detail).valueOr(0L)
+    suspend fun resumePosition(detail: VideoDetail): Long {
+        val position = playback.resumePosition(detail).valueOr(0L)
+        return normalizeResumePositionMs(position, detail.duration * 1000L)
+    }
 
     /**
      * 选集缓存用：解析某一集的详情和指定清晰度的播放信息。
@@ -183,12 +188,19 @@ class VideoDetailStateHolder(
         }
     }
 
+    /** 切换分 P 时先丢弃上一集的播放源，避免新 cid 在地址回来前绑定旧地址。 */
+    fun clearPageSource() {
+        streamRevision++
+        publish { it.copy(playInfo = null, playError = null) }
+    }
+
     /** 清晰度只换播放源；分 P 保持原先先换源、再加载弹幕的顺序。 */
     suspend fun switchStream(request: VideoStreamRequest, reloadDanmaku: Boolean): Boolean {
         val version = ++streamRevision
         val commentsVersion = if (reloadDanmaku) ++danmakuRevision else danmakuRevision
         val source = playback.playInfo(request)
         if (version != streamRevision) return false
+        if (source is Outcome.Failure) continuation.cancel(request.cid)
         publish { it.copy(playInfo = source.valueOr(null), playError = (source as? Outcome.Failure)?.error) }
         if (reloadDanmaku) {
             val comments = playback.danmaku(request.cid, request.durationSec).valueOr(emptyList())
@@ -203,8 +215,13 @@ class VideoDetailStateHolder(
         streamRevision++
         danmakuRevision++
         val result = repository.videoDetail(bvid)
-        if (selection != revision || result !is Outcome.Success) return false
+        if (selection != revision) return false
+        if (result !is Outcome.Success) {
+            continuation.cancel(request.cid)
+            return false
+        }
         val detail = result.value
+        clearPageSource()
         restoreDetail(detail)
         onDetail(detail)
         if (!switchStream(request.copy(detail = detail), reloadDanmaku = true)) return false
@@ -229,8 +246,13 @@ class VideoDetailStateHolder(
         streamRevision++
         danmakuRevision++
         val result = repository.pgcEpisode(epId)
-        if (selection != revision || result !is Outcome.Success) return false
+        if (selection != revision) return false
+        if (result !is Outcome.Success) {
+            continuation.cancel(request.cid)
+            return false
+        }
         val detail = result.value
+        clearPageSource()
         restoreDetail(detail)
         onDetail(detail)
         if (!switchStream(request.copy(detail = detail), reloadDanmaku = true)) return false

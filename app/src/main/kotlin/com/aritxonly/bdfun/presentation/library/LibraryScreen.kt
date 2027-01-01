@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import kotlinx.coroutines.flow.filterNot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.aritxonly.bdfun.core.application.prepareEntry
 import com.aritxonly.bdfun.feature.library.application.*
 
 @Composable
@@ -103,13 +104,18 @@ internal fun LibraryPagerPage(
         actions = LibraryModeActions(runtime.data, runtime::selectMode, runtime.interaction::toggleSelected,
             runtime::selectFolder, runtime.navigation.onOpenVideo, { runtime.loadMore(mode) },
             { items, bvid, title ->
-                runtime.dependencies.localCollection.clear()
-                runtime.dependencies.playbackQueue.set(items, bvid, title, libraryAutoContinue(context, mode))
+                runtime.dependencies.playbackQueue.prepareEntry(
+                    libraryPlaybackSource(mode), items, bvid, title,
+                    runtime.dependencies.localCollection, libraryAutoContinue(context, mode),
+                )
             },
+            onFoldersDeleted = runtime.data::foldersDeleted,
             onHistoryCategory = runtime.interaction::setHistoryCategory,
             onPrepareCollection = { items, bvid, title ->
-                runtime.dependencies.playbackQueue.set(items, bvid, title, libraryAutoContinue(context, mode))
-                runtime.dependencies.localCollection.set(bvid, items, title)
+                runtime.dependencies.playbackQueue.prepareEntry(
+                    libraryPlaybackSource(mode), items, bvid, title,
+                    runtime.dependencies.localCollection, libraryAutoContinue(context, mode),
+                )
                 if (mode == 0) runtime.completeFavoritePlaylist(bvid, title)
             },
         ),
@@ -168,9 +174,10 @@ internal fun LibrarySearchOverlay(
                 2 -> data.watchLater.map { it.toVideoItem() }
                 else -> results
             }
-            runtime.dependencies.playbackQueue.set(queue, video.bvid, title, libraryAutoContinue(context, mode))
-            if (title.isNotEmpty()) runtime.dependencies.localCollection.set(video.bvid, queue, title)
-            else runtime.dependencies.localCollection.clear()
+            runtime.dependencies.playbackQueue.prepareEntry(
+                libraryPlaybackSource(mode), queue, video.bvid, title,
+                runtime.dependencies.localCollection, libraryAutoContinue(context, mode),
+            )
             if (mode == 0) runtime.completeFavoritePlaylist(video.bvid, title)
             runtime.navigation.onOpenVideo(video)
         },
@@ -188,6 +195,7 @@ internal fun LibraryTransferSheet(runtime: LibraryRuntime, data: LibraryUiState,
     // 移动 / 复制：与视频页点「收藏」后弹出的收藏夹菜单同一套底部面板。
     val activeTransfer = ui.transferMode
     val sourceId = folders.getOrNull(folderIndex)?.id
+    val creating = remember(activeTransfer) { androidx.compose.runtime.mutableStateOf(false) }
     val targets = folders.filter { it.id != sourceId }
     com.aritxonly.bdfun.feature.library.presentation.FavoriteFolderSheet(
         show = activeTransfer != null,
@@ -201,7 +209,9 @@ internal fun LibraryTransferSheet(runtime: LibraryRuntime, data: LibraryUiState,
             },
             emptyMessage = "没有其他可用的收藏夹",
         ),
+        onCreate = { creating.value = true },
         onDismiss = runtime.interaction::dismissTransfer,
         onSelect = { id -> targets.firstOrNull { it.id == id }?.let { runtime.transfer(activeTransfer ?: 2, it) } },
     )
+    CreateCollectionSheet(creating.value, group = false, onDismiss = { creating.value = false }, onCreated = runtime.data::folderCreated)
 }

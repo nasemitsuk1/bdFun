@@ -30,8 +30,8 @@ private fun appearanceBindings(repository: SettingsRepository) = mapOf(
         { repository.appearance.designStyle = (it as SettingValue.Number).value }),
     "interface_style" to IndexedSettingBinding({ SettingValue.Number(repository.appearance.interfaceStyle) },
         { repository.appearance.interfaceStyle = (it as SettingValue.Number).value }),
-    "blur" to IndexedSettingBinding({ SettingValue.Flag(repository.appearance.blurEnabled) },
-        { repository.appearance.blurEnabled = (it as SettingValue.Flag).value }),
+    "material_quality" to IndexedSettingBinding({ SettingValue.Number(repository.appearance.materialQuality) },
+        { repository.appearance.materialQuality = (it as SettingValue.Number).value }),
     "vibration" to IndexedSettingBinding({ SettingValue.Flag(repository.appearance.vibrationEnabled) },
         { repository.appearance.vibrationEnabled = (it as SettingValue.Flag).value }),
     "animations_enabled" to IndexedSettingBinding({ SettingValue.Flag(repository.appearance.animationsEnabled) },
@@ -136,6 +136,11 @@ private fun playbackBindings(repository: SettingsRepository) = mapOf(
 )
 
 private fun otherBindings(repository: SettingsRepository) = mapOf(
+    "pip_play_pause_action" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.pipPlayPauseAction) },
+        { repository.playback.pipPlayPauseAction = (it as SettingValue.Flag).value }),
+    "show_video_music" to IndexedSettingBinding({ SettingValue.Flag(repository.playback.showVideoMusic) },
+        { repository.playback.showVideoMusic = (it as SettingValue.Flag).value }),
+
     "recommend_web" to IndexedSettingBinding({ SettingValue.Flag(repository.general.recommendWeb) },
         { repository.general.recommendWeb = (it as SettingValue.Flag).value }),
     "smart_refresh" to IndexedSettingBinding({ SettingValue.Flag(repository.general.smartRefresh) },
@@ -144,6 +149,8 @@ private fun otherBindings(repository: SettingsRepository) = mapOf(
         { repository.general.showViewerCount = (it as SettingValue.Flag).value }),
     "show_ip_location" to IndexedSettingBinding({ SettingValue.Flag(repository.message.showIpLocation) },
         { repository.message.showIpLocation = (it as SettingValue.Flag).value }),
+    "show_contract_badge" to IndexedSettingBinding({ SettingValue.Flag(repository.message.showContractBadge) },
+        { repository.message.showContractBadge = (it as SettingValue.Flag).value }),
     "dm_quick_select" to IndexedSettingBinding({ SettingValue.Flag(repository.danmaku.danmakuQuickSelect) },
         { repository.danmaku.danmakuQuickSelect = (it as SettingValue.Flag).value }),
     "hot_danmaku" to IndexedSettingBinding({ SettingValue.Flag(repository.danmaku.hotDanmakuEnabled) },

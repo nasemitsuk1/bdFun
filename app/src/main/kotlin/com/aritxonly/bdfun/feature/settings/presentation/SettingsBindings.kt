@@ -24,6 +24,7 @@ open class SettingsBindings internal constructor(
     val state get() = controller.state
     private val projection = SettingsPresentationStateHolder(scope, state) { TeakMotion.enabled = controller.animationsEnabled }
     override var previewNoticeAcked: Boolean by projection.property("previewAckState", { controller.previewNoticeAcked }, { controller.previewNoticeAcked = it })
+    override var materialQuality: Int by projection.property("materialQualityState", { controller.materialQuality }, { controller.materialQuality = it })
     override var refractionEnabled: Boolean by projection.property("refractionState", { controller.refractionEnabled }, { controller.refractionEnabled = it })
     override var smartRefresh: Boolean by projection.property("smartRefreshState", { controller.smartRefresh }, { controller.smartRefresh = it })
     override var tabClickRefresh: Boolean by projection.property("tabClickRefreshState", { controller.tabClickRefresh }, { controller.tabClickRefresh = it })
@@ -134,6 +135,8 @@ open class SettingsBindings internal constructor(
     override var bluetoothLatencyEnabled: Boolean by projection.property("btLatencyEnabledState", { controller.bluetoothLatencyEnabled }, { controller.bluetoothLatencyEnabled = it })
     override var recommendWeb: Boolean by projection.property("recommendWebState", { controller.recommendWeb }, { controller.recommendWeb = it })
     override var showIpLocation: Boolean by projection.property("showIpLocationState", { controller.showIpLocation }, { controller.showIpLocation = it })
+    override var showContractBadge: Boolean by projection.property("showContractBadgeState", { controller.showContractBadge }, { controller.showContractBadge = it })
+    override var pipPlayPauseAction: Boolean by projection.property("pipPlayPauseActionState", { controller.pipPlayPauseAction }, { controller.pipPlayPauseAction = it })
     override var showViewerCount: Boolean by projection.property("showViewerCountState", { controller.showViewerCount }, { controller.showViewerCount = it })
     override var showHotSearch: Boolean by projection.property("showHotSearchState", { controller.showHotSearch }, { controller.showHotSearch = it })
     override var showSearchHistory: Boolean by projection.property("showSearchHistoryState", { controller.showSearchHistory }, { controller.showSearchHistory = it })
@@ -151,6 +154,7 @@ open class SettingsBindings internal constructor(
     override var customFontPath: String by projection.property("customFontPathState", { controller.customFontPath }, { controller.customFontPath = it })
     override var customFontName: String by projection.property("customFontNameState", { controller.customFontName }, { controller.customFontName = it })
     override var loudnessEq: Boolean by projection.property("loudnessEqState", { controller.loudnessEq }, { controller.loudnessEq = it })
+    override var showVideoMusic: Boolean by projection.property("showVideoMusicState", { controller.showVideoMusic }, { controller.showVideoMusic = it })
     override var resumePlayback: Boolean by projection.property("resumePlaybackState", { controller.resumePlayback }, { controller.resumePlayback = it })
     override var backgroundPip: Boolean by projection.property("backgroundPipState", { controller.backgroundPip }, { controller.backgroundPip = it })
     override var continueAfterVideoExit: Boolean by projection.property("showDiscAfterVideoState", { controller.showDiscAfterVideo }, { controller.showDiscAfterVideo = it })

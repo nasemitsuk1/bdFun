@@ -11,6 +11,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -38,6 +39,9 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
 ) : StateHolder<HomeFeedUiState> {
     private val mutable = MutableStateFlow(HomeFeedUiState())
     override val state: StateFlow<HomeFeedUiState> = mutable.asStateFlow()
+    /** 首屏缓存可用或首个当前请求已结算；模式切换只清 loading，不能代替这个状态。 */
+    private val mutableFirstScreenReady = MutableStateFlow(false)
+    val firstScreenReady: StateFlow<Boolean> = mutableFirstScreenReady.asStateFlow()
     private val firstLoad = Mutex()
     private val exclusions = RecommendationExclusions()
     private var page = 1
@@ -147,7 +151,10 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
         try {
             if (mutable.value.videos.isEmpty()) {
                 val saved = (cache?.read() as? Outcome.Success)?.value.orEmpty().filter(exclusions::accepts)
-                if (current(ticket, mode) && saved.isNotEmpty()) mutable.update { it.copy(videos = saved.take(refreshLimit), loading = false) }
+                if (current(ticket, mode) && saved.isNotEmpty()) {
+                    mutable.update { it.copy(videos = saved.take(refreshLimit), loading = false) }
+                    mutableFirstScreenReady.value = true
+                }
             }
             when (val result = recommendations(1)) {
                 is Outcome.Failure -> if (current(ticket, mode)) mutable.update { it.copy(error = result.error) }
@@ -158,13 +165,19 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
                         val same = old.size == distinct.size && old.indices.all { old[it].bvid == distinct[it].bvid }
                         page = 1
                         started = true
-                        mutable.update { it.copy(videos = if (same) old else distinct, endReached = false) }
+                        mutable.update {
+                            it.copy(videos = if (same) old else distinct, endReached = false)
+                        }
+                        mutableFirstScreenReady.value = true
                         cache?.write(distinct)
                     } else mutable.update { it.copy(empty = it.videos.isEmpty()) }
                 }
             }
         } finally {
-            if (current(ticket, mode)) mutable.update { it.copy(loading = false, refreshing = false) }
+            if (current(ticket, mode)) {
+                mutable.update { it.copy(loading = false, refreshing = false) }
+                if (currentCoroutineContext().isActive) mutableFirstScreenReady.value = true
+            }
         }
     }
 
@@ -203,12 +216,16 @@ internal class HomeFeedStateHolder(private val feed: FeedRepository, private val
                                 endReached = if (fresh.isNotEmpty()) false else old.endReached,
                                 scrollRevision = old.scrollRevision + 1)
                         }
+                        mutableFirstScreenReady.value = true
                         if (items.isNotEmpty()) cache?.write(items)
                     } else mutable.update { it.copy(empty = it.videos.isEmpty()) }
                 }
             }
         } finally {
-            if (current(ticket, mode)) mutable.update { it.copy(refreshing = false) }
+            if (current(ticket, mode)) {
+                mutable.update { it.copy(refreshing = false) }
+                if (currentCoroutineContext().isActive) mutableFirstScreenReady.value = true
+            }
         }
     }
 

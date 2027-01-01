@@ -27,7 +27,7 @@ internal class RelationFeedStateHolder(private val repository: RelationRepositor
     val loading get() = state.value.loading
     val error get() = state.value.error
     val nextPage get() = state.value.nextPage
-    private val ownFollowing get() = !fans && owner == mid && mid > 0 && current() && isLoggedIn()
+    val ownFollowing get() = !fans && owner == mid && mid > 0 && current() && isLoggedIn()
     private var group: FollowingGroup? = null
 
     suspend fun groups(): List<FollowingGroup>? {

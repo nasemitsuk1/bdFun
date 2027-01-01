@@ -10,6 +10,32 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LibraryStateHolderTest {
+    @Test fun deletingFoldersKeepsTheActiveIdAndFallsBackOnlyWhenRemoved() = runBlocking {
+        val holder = LibraryStateHolder(Fake().apply { videos = listOf(video(1)) })
+        holder.loadFavorites()
+        holder.folderCreated(3, "第三个")
+        holder.folderCreated(4, "第四个")
+        holder.loadFolder(3)
+        holder.foldersDeleted(setOf(1L, 3L))
+        val after = holder.state.value.favorites
+        assertEquals(listOf(1L, 2L, 4L), after.folders.map { it.id })
+        assertEquals(2, after.index)
+        holder.foldersDeleted(setOf(4L))
+        assertEquals(0, holder.state.value.favorites.index)
+        assertEquals(listOf(video(1)), holder.state.value.favorites.videos)
+    }
+
+    @Test fun creatingFolderPreservesOpenFolderAndVideos() = runBlocking {
+        val holder = LibraryStateHolder(Fake().apply { videos = listOf(video(1)) })
+        holder.loadFavorites()
+        val before = holder.state.value.favorites
+        repeat(2) { holder.folderCreated(999L, "新收藏夹") }
+        val after = holder.state.value.favorites
+        assertEquals(before.folders.size + 1, after.folders.size)
+        assertEquals(before.index, after.index)
+        assertEquals(before.videos, after.videos)
+    }
+
     private fun video(id: Long) = VideoItem("BV$id", id, "标题", "", "UP", "", 1, 0, 0, 1, 0)
     private fun history(id: Long, business: String = "") = HistoryItem("BV$id", "标题", "", "UP", 0, 0, 10,
         source = com.aritxonly.bdfun.core.model.library.HistoryItemSource(aid = id, business = business))

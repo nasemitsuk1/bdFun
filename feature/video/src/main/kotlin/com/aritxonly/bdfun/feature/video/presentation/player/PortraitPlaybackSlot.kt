@@ -73,7 +73,11 @@ class PortraitPlaybackSlot(
     @Composable
     internal fun DrawOutput(ui: VideoPlayerUiStateHolder) {
         val view = output
-        SideEffect { ui.playerViewRef.value = view }
+        val mirror = ui.fsMirror.value
+        SideEffect {
+            ui.playerViewRef.value = view
+            view?.mirrored = mirror
+        }
         Box(Modifier.fillMaxSize().drawBehind {
             val video = layer ?: return@drawBehind
             val extent = video.size

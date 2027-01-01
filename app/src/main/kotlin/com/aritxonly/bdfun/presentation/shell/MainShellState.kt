@@ -23,6 +23,8 @@ internal class MainShellUiStateHolder {
     fun cancelTabTransition() { tabTransition?.cancel() }
 
     var showSearch by mutableStateOf(false)
+    var searchOpenTick by mutableIntStateOf(0)
+        private set
     var searchQuery by mutableStateOf("")
     var searchReturnTarget by mutableStateOf<Pair<String, String>?>(null)
     var searchHadResults by mutableStateOf(false)
@@ -50,6 +52,11 @@ internal class MainShellUiStateHolder {
      */
     val dynamicUpProgress = mutableFloatStateOf(0f)
     val dynamicTabPosition = mutableFloatStateOf(0f)
+
+    fun openSearch() {
+        searchOpenTick++
+        showSearch = true
+    }
 
     /**
      * 只关页面，不立即清空输入/结果状态：收起动画期间查询内容还要继续绘制，

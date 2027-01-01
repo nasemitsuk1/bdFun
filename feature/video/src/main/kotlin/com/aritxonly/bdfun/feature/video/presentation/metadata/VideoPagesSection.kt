@@ -17,7 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.CardLevel
+import com.aritxonly.bdfun.design.rememberCardShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -222,7 +223,7 @@ private fun VideoPageRow(
             .then(
                 if (active) {
                     Modifier
-                        .clip(teakContainerShape(12.dp))
+                        .clip(rememberCardShape())
                         .background(colors.primary.copy(alpha = 0.10f))
                 } else Modifier,
             )
@@ -235,7 +236,7 @@ private fun VideoPageRow(
             Modifier
                 .width(112.dp)
                 .height(63.dp)
-                .clip(teakContainerShape(8.dp)),
+                .clip(rememberCardShape(CardLevel.Inner)),
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {

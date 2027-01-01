@@ -24,6 +24,7 @@ interface VideoPlaybackPlatform : PlaybackController {
 interface VideoOutput {
     val view: View
     var resizeMode: Int
+    var mirrored: Boolean
 
     /** 只有纹理输出能抓帧；直通表面返回 null，调用方按“没有背景图”处理。 */
     fun captureThirdSize(): Bitmap?

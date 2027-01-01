@@ -26,10 +26,28 @@ internal class Media3VideoOutput(
     private val decoderMode: Int = 0,
 ) : VideoOutput, Media3VideoHandoffOutput {
     override val view = FrameLayout(context)
-    private val blur = (com.aritxonly.bdfun.TeakOneTake.findActivity(context) as? com.aritxonly.bdfun.VideoActivity)?.videoBlur
+    private val owner = com.aritxonly.bdfun.TeakOneTake.findActivity(context) as? com.aritxonly.bdfun.VideoActivity
+    private val blur = owner?.videoBlur
     private var visible: PlayerView? = null
     private var sizeListener: Player.Listener? = null
     private var visibleMode = PlaybackVideoOutputMode.Standard
+
+    override var mirrored: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            val current = visible ?: return
+            val player = current.player ?: return
+            if (visibleMode == PlaybackVideoOutputMode.DolbyVision) return
+            if (decoderMode == 2) {
+                current.videoSurfaceView?.scaleX = if (value) -1f else 1f
+            } else {
+                // SurfaceView 的视频由系统单独合成。只在镜像期间使用可变换的纹理，
+                // 复用同一播放器和播放进度，关闭后恢复 SurfaceView 的直通色彩。
+                remove(current)
+                visible = newView(player, visibleMode).also { view.addView(it, size()) }
+            }
+        }
 
     override var resizeMode: Int = 0
         set(value) {
@@ -46,6 +64,13 @@ internal class Media3VideoOutput(
         remove(visible)
         visibleMode = mode
         visible = newView(player, mode).also { view.addView(it, size()) }
+        owner?.closingOutput = java.lang.ref.WeakReference(this)
+    }
+
+    fun clearClosingSurface() {
+        val output = visible ?: return
+        val surface = output.videoSurfaceView as? SurfaceView ?: return
+        if (surface.isAttachedToWindow) output.player?.clearVideoSurfaceView(surface)
     }
 
     override fun captureThirdSize(): Bitmap? {
@@ -78,6 +103,7 @@ internal class Media3VideoOutput(
     }
 
     override fun release() {
+        if (owner?.closingOutput?.get() === this) owner.closingOutput = null
         controller.detachVideoOutput(this)
         remove(visible)
         visible = null
@@ -90,7 +116,7 @@ internal class Media3VideoOutput(
         // 黑位抬升、整体发白过曝，见 issue #248。
         // 例外：「只用软件解码」时 c2.android 的 YUV buffer 不带 dataspace，
         // SurfaceView 的合成器会把它当错格式处理（绿屏），这条路径保留纹理表面。
-        val layout = if (decoderMode == 2 && mode != PlaybackVideoOutputMode.DolbyVision) {
+        val layout = if ((decoderMode == 2 || mirrored) && mode != PlaybackVideoOutputMode.DolbyVision) {
             R.layout.teak_player_view
         } else R.layout.teak_player_view_surface
         return (LayoutInflater.from(view.context).inflate(layout, view, false) as PlayerView).apply {
@@ -122,6 +148,7 @@ internal class Media3VideoOutput(
                 player.addListener(listener)
                 listener.onVideoSizeChanged(player.videoSize)
             }
+            if (mirrored && videoSurfaceView is TextureView) videoSurfaceView?.scaleX = -1f
             this.player = player
         }
     }

@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloat
+import com.aritxonly.bdfun.design.CardLevel
+import com.aritxonly.bdfun.design.rememberRoundedContentCardShape
 import com.aritxonly.bdfun.design.TextFoldEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -61,7 +63,7 @@ internal fun ReplyBlock(item: CommentItem, actions: CommentPreviewActions) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(com.aritxonly.teakui.teakContainerShape())
+            .clip(rememberRoundedContentCardShape(level = CardLevel.Inner))
             // 非面板入口沿用分组底色，和详情合集保持一致，避免透明叠色随父背景变化。
             .background(replyBackground)
             .padding(horizontal = 10.dp, vertical = 10.dp),

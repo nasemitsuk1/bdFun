@@ -22,6 +22,7 @@ internal class SettingsStateHolder private constructor(private val groups: Setti
             // 历史版本的脏数据不应该让 App 每次冷启动都崩在首帧之前：迁移失败就跳过。
             // 应用层不引用平台日志实现，失败静默忽略即可（设置本身会退回默认值）。
             runCatching {
+                migrateMaterialQuality(prefs)
                 migrateSettings0(prefs)
                 migrateSettings1(prefs)
                 migrateSettings2(prefs)

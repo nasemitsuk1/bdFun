@@ -5,4 +5,5 @@ data class FavoriteFolder(
     val title: String,
     val count: Int,
     val cover: String,
+    val canDelete: Boolean = false,
 )

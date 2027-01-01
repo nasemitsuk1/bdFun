@@ -20,7 +20,8 @@ internal fun androidx.compose.foundation.layout.BoxScope.VideoScreenPager(
             onOpenSpace = {
                 page.pauseAll()
                 navigateToSpace(context, content.read.detail?.ownerMid ?: content.video.ownerMid)
-            }),
+            },
+            toggleMemberFollow = actions::toggleMemberFollow),
         onPage = actions::switchPage,
         onRelated = onRelated,
         onToggleSeasonFavorite = actions::toggleSeasonFavorite,

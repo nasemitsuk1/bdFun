@@ -67,7 +67,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
             .graphicsLayer {
-                alpha = visual.tabBarAlpha
+                alpha = visual.tabBarAlpha.floatValue
                 translationX = -visual.discSlot * visual.discShift.toPx()
             }
             .blockTouches(visual.tabBarCovered)

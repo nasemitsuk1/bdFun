@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import androidx.compose.ui.draw.clip
+import com.aritxonly.bdfun.design.rememberMediaCardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -14,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,17 +27,22 @@ import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun FeedCardPgc(item: FeedItem, onOpen: () -> Unit, onOpenVideo: (() -> Unit)? = null) {
+internal fun FeedCardPgc(
+    item: FeedItem,
+    onOpen: () -> Unit,
+    onOpenVideo: (() -> Unit)? = null,
+) {
     val colors = MiuixTheme.colorScheme
     val open = if (item.pgcSeasonId > 0L && onOpenVideo != null) onOpenVideo else onOpen
     if (item.pgcCover.isNotBlank()) {
+        val shape = rememberMediaCardShape()
         Spacer(Modifier.height(10.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
                 .reuseMediaCardLayer()
-                .clip(com.aritxonly.teakui.teakContainerShape())
+                .clip(shape)
                 .background(colors.surfaceContainerHigh)
                 .clickable(interactionSource = null, indication = null, onClick = open),
         ) {

@@ -35,6 +35,7 @@ internal fun buildPlayer(
         .configureVideoDecoder(decoderMode)
     val loadControl = StrategyLoadControl(buffering, diagnosticLog, network)
     return ExoPlayer.Builder(context, renderers)
+        .setLooper(android.os.Looper.getMainLooper())
         .setLoadControl(loadControl)
         // 前台服务不保证锁屏后 CPU/Wi-Fi 持续工作；由播放器随播放状态管理锁。
         .setWakeMode(androidx.media3.common.C.WAKE_MODE_NETWORK)

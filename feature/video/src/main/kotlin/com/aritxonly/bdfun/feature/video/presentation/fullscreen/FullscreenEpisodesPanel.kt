@@ -16,7 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.rememberCardShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,7 +69,7 @@ internal fun EpisodesPanel(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(teakContainerShape(12.dp))
+                        .clip(rememberCardShape())
                         .background(
                             if (active) accentColor.copy(alpha = 0.18f) else Color.Transparent,
                         )

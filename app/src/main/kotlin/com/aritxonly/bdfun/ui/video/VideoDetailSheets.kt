@@ -16,6 +16,12 @@ internal fun VideoDetailSheets(
     interaction: com.aritxonly.bdfun.feature.video.application.VideoInteractionState,
     actions: VideoDetailViewActions,
 ) {
+    // 首次打开弹层前不创建输入框和收藏夹列表。用过后保留组合，让退场动画正常结束。
+    var mounted by remember { mutableStateOf(false) }
+    if (!mounted) {
+        if (!ui.coinSheet.value && !ui.favSheet.value && !ui.createFolderSheet.value) return
+        androidx.compose.runtime.SideEffect { mounted = true }
+    }
     // 投币用 PiliPlus 的整页投币界面（硬币箱 / 角色 / 余额 / 同时点赞）。
     val page = LocalVideoPageState.current
     val session = page.dependencies.comments.session
@@ -34,6 +40,7 @@ internal fun VideoDetailSheets(
     )
 
     // 收藏夹勾选只在面板内暂存：点「完成」才一次提交，取消/关闭不写服务器。
+    var creating by ui.createFolderSheet
     var stagedFolders by remember { mutableStateOf<Set<Long>>(emptySet()) }
     LaunchedEffect(ui.favSheet.value) {
         if (ui.favSheet.value) stagedFolders = interaction.folderIds
@@ -56,7 +63,12 @@ internal fun VideoDetailSheets(
                 stagedFolders = if (id in stagedFolders) stagedFolders - id else stagedFolders + id
             }
         },
+        onCreate = { creating = true },
         onConfirm = { actions.applyFolders(stagedFolders) },
         maxBodyHeight = sheetMaxHeight,
     )
+    CreateCollectionSheet(creating, group = false, onDismiss = { creating = false }) { id, name ->
+        actions.folderCreated(id, name)
+        if (ui.favSheet.value) stagedFolders = stagedFolders + id
+    }
 }

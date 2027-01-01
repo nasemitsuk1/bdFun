@@ -12,8 +12,10 @@ import kotlinx.coroutines.launch
 
 /** 换稿、分 P 或清晰度时取消旧请求，避免把前一条视频投给电视。 */
 @Composable
-internal fun rememberCastRequest(media: VideoMediaInput, cid: Long, ui: VideoPlayerUiStateHolder): () -> Unit =
-    key(media.bvid, cid, media.info, media.quality, ui) {
+internal fun rememberCastRequest(media: VideoMediaInput, cid: Long, ui: VideoPlayerUiStateHolder): () -> Unit {
+    // remember 按原有相等语义比较，避免每次重组都对全部清晰度和音视频地址求哈希。
+    val streamKey = remember(media.info, media.quality) { Any() }
+    return key(media.bvid, cid, streamKey, ui) {
         val context = LocalContext.current
         val preloader = LocalVideoPageState.current.dependencies.portrait.preloader
         val scope = rememberCoroutineScope()
@@ -50,3 +52,4 @@ internal fun rememberCastRequest(media: VideoMediaInput, cid: Long, ui: VideoPla
         }
         cast
     }
+}

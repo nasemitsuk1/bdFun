@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026, compose-miuix-ui contributors. SPDX-License-Identifier: Apache-2.0
+     MiuixIcons.Symbol.DislikeFill at 036bd0b8a3b4918fe108209c2c31c1aca8f1bffd, converted to VectorDrawable (wght 430). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="1330" android:viewportHeight="1330">
+    <path android:fillColor="#FF000000" android:pathData="M653.8,1185.4Q693.8,1185.4 720.2,1163.9Q746.6,1142.4 756.9,1107.6Q767.2,1072.8 759.9,1031.9L741.8,926.7Q740.8,923.9 742.95,922Q745.1,920.1 747.9,920.1L1049.8,920.1Q1097.5,920.1 1135.05,892.6Q1172.6,865.1 1188.05,821.7Q1203.5,778.3 1189.6,732.6L1078.6,374.6Q1056.8,305.1 999.15,262Q941.5,218.9 869.8,218.9L437.7,218.9Q432.1,218.9 428.9,222.05Q425.7,225.2 425.7,230.9L425.7,790Q426.4,794.1 427.2,798.7L527.2,1089Q542.8,1133.1 575.95,1159.25Q609.1,1185.4 653.8,1185.4ZM322.3,801.1Q327.9,801.1 331.1,797.55Q334.3,794 334.3,788.4L334.3,230.9Q334.3,225.2 331.1,222.05Q327.9,218.9 322.3,218.9L237.2,218.9Q196.9,218.9 168,247.7Q139.1,276.5 139.1,317L139.1,702Q139.1,728.9 152.3,751.4Q165.5,773.9 188.25,787.5Q211,801.1 237.2,801.1Z" />
+</vector>

@@ -21,8 +21,17 @@ fun rememberManualProgress(
     target: Float,
     durationMs: Float = 160f,
     easing: androidx.compose.animation.core.Easing = FastOutSlowInEasing,
-): Float {
-    var value by remember { mutableFloatStateOf(target) }
+): Float = rememberManualProgressState(target, durationMs, easing).floatValue
+
+/** 逐帧透明度由绘制节点读取，组合阶段只订阅显隐阈值。 */
+@Composable
+internal fun rememberManualProgressState(
+    target: Float,
+    durationMs: Float,
+    easing: androidx.compose.animation.core.Easing = FastOutSlowInEasing,
+): androidx.compose.runtime.FloatState {
+    val state = remember { mutableFloatStateOf(target) }
+    var value by state
     LaunchedEffect(target) {
         val from = value
         if (from == target) return@LaunchedEffect
@@ -43,7 +52,7 @@ fun rememberManualProgress(
         }
         value = target
     }
-    return value
+    return state
 }
 
 /** 常用时长：页面/颜色切换统一走这个，保证各处速率一致。 */

@@ -101,3 +101,7 @@ bdFun 根目录已包含 GPL-3.0 的 `LICENSE`。由于直接包含 GPL-3.0 的 
 - Deadliner modal wrappers: MIT, Copyright (c) 2024 Aritx Zhou; license retained at `AdaptiveTeakUI/components/third_party/deadliner/LICENSE`.
 - The vendored Sheet layout and overlay adapter derive from compose-miuix-ui, Copyright 2025 compose-miuix-ui contributors, Apache-2.0. License retained at `AdaptiveTeakUI/components/third_party/miuix/LICENSE`; original source headers retained.
 - Source snapshots and integration adaptations: `docs/deadliner-modal-migration.md`.
+
+## Material quality previews
+
+The nine dock thumbnails in `app/src/main/res/drawable-nodpi/dock_*.webp` are crops of bdFun screenshots. The background is [Aerial view of ocean waves](https://unsplash.com/photos/aerial-view-of-ocean-waves-MPyd0skrRtQ) by [Griffin Wooldridge](https://unsplash.com/@dzngriffin), used under the [Unsplash License](https://unsplash.com/license).

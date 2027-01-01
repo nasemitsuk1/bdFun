@@ -47,7 +47,11 @@ internal fun RelationFeedList(runtime: RelationScreenRuntime) {
                     val all = order.allCount?.let { "全部（$it）" } ?: "全部"
                     listOf(TeakChip("all", all)) + order.groups.map { TeakChip(it.id, "${it.name}（${it.count}）") }
                 }
-                LibraryChipRow(chips, order.selected?.id ?: "all",
+                val groupsRepository = LocalCollectionDependencies.current.groups
+                EditableCollectionChips(chips, order.selected?.id ?: "all",
+                    eligible = order.groups.map { it.id }.filter { it > 0 }.toSet(),
+                    group = true, delete = groupsRepository::deleteGroup,
+                    onDeleted = { ids -> order.updateGroups(order.groups.filterNot { it.id in ids }) },
                     onSelect = { chip -> order.selected = order.groups.firstOrNull { it.id == chip.key } },
                     inset = TeakUiStyle.design.contentInset(16.dp))
                 Spacer(Modifier.height(6.dp))

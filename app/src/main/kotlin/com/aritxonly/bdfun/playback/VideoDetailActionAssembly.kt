@@ -25,7 +25,7 @@ private class AndroidVideoDetailActionHost(
         val root = activity?.getSystemService(android.app.ActivityManager::class.java)?.appTasks
             ?.mapNotNull { it.taskInfo }?.firstOrNull { it.taskId == activity.taskId }?.baseActivity
         val target = if (root?.className == com.aritxonly.bdfun.TermsActivity::class.java.name &&
-            com.aritxonly.bdfun.di.launcherComponentEnabled(context.packageManager, root, false))
+            com.aritxonly.bdfun.di.launcherComponentEnabled(context.packageManager, root, true))
             com.aritxonly.bdfun.TermsActivity::class.java else MainActivity::class.java
         context.startActivity(
             Intent(context, target).addFlags(

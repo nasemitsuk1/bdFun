@@ -85,7 +85,7 @@ fun VideoPlayerLayout(
         )
         androidx.compose.runtime.CompositionLocalProvider(LocalPortraitActions provides actions) {
             PlayerFullscreenOverlay(
-                media, presentation, ui, fsActions, playing, positionMs, durationMs, bufferedMs, ports,
+                media, presentation, ui, fsActions, playing, positionMs, durationMs, bufferedMs, ports, actualQualityLabel = actualPlaybackQualityLabel(media.info, observed.videoTrack.value),
                 chromeVisible = chromeVisible,
             )
         }

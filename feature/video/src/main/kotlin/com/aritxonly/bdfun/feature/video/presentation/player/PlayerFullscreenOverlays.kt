@@ -49,6 +49,7 @@ internal fun PlayerFullscreenOverlay(
     ui: VideoPlayerUiStateHolder,
     fsActions: FullscreenActions,
     playing: Boolean, positionMs: Long, durationMs: Long, bufferedMs: Long, ports: PlayerRenderPorts,
+    actualQualityLabel: String? = null,
     chromeVisible: Boolean = rememberFullscreenChromeVisible(
         presentation.fullscreen, ui.controlsVisible.value, LocalPortraitMode.current?.active == true, ui.fsAudioOnly.value,
     ),
@@ -93,7 +94,9 @@ internal fun PlayerFullscreenOverlay(
         FullscreenPlayerChrome(
             visibility = FullscreenChromeVisibility(scrubOnly = fsScrubbing, headerVisible = chromeVisible && !fsInputOpen),
             info = fullscreenInfo,
-            playback = fullscreenPlaybackProjection(media, ui, playing, positionMs, durationMs, bufferedMs, chrome, qualities, story),
+            playback = fullscreenPlaybackProjection(
+                media, ui, playing, positionMs, durationMs, bufferedMs, chrome, qualities, story, actualQualityLabel,
+            ),
             actions = fsActions,
             panel = fsPanel,
             onPanelChanged = { fsPanel = it },
@@ -167,6 +170,7 @@ private fun fullscreenPlaybackProjection(
     playing: Boolean, positionMs: Long, durationMs: Long, bufferedMs: Long,
     settings: PlayerFullscreenVisuals,
     qualityMenu: List<PlaybackQualityOption>, story: Boolean,
+    actualQualityLabel: String?,
 ): FullscreenPlaybackState {
     val info = media.info
     val quality = media.quality
@@ -185,6 +189,7 @@ private fun fullscreenPlaybackProjection(
     val fsScrubbing by ui.fsScrubbing
     return FullscreenPlaybackState(
         qualityMenu = qualityMenu,
+        actualQualityLabel = actualQualityLabel,
         chapterProgress = FullscreenChapterProgress(settings.chapterProgressAlwaysVisible, settings.onChapterProgressAlwaysVisibleChanged),
         transport = FullscreenTransport(
             playing = playing,

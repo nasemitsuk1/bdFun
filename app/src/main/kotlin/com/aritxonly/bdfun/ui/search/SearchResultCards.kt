@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.presentation.common.card.rememberCoverClip
+import com.aritxonly.bdfun.presentation.common.card.CoverClip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -111,7 +113,7 @@ internal data class SearchCoverOptions(
 @Composable
 internal fun SearchResultRow(
     video: VideoItem,
-    onClick: () -> Unit,
+    onClick: (coverRadiusPx: Float) -> Unit,
     modifier: Modifier = Modifier,
     /** 收藏/历史/稍后再看复用这一行时，长按弹同款操作面板。 */
     onLongClick: (() -> Unit)? = null,
@@ -130,6 +132,7 @@ internal fun SearchResultRow(
     /** 封面加载完成后回调它的平均色：删除爆炸的碎屑颜色跟着封面走。 */
     coverOptions: SearchCoverOptions = SearchCoverOptions(),
 ) {
+    val cover = rememberCoverClip()
     val coverWidth = 150.dp
     val coverHeight = coverWidth * 9f / 16f
     val view = LocalView.current
@@ -152,12 +155,12 @@ internal fun SearchResultRow(
                     }
                 }
             })
-            .searchRowClicks(onClick, onLongClick, morph.longPress, bounds, pressPosition)
+            .searchRowClicks({ onClick(cover.radiusPx()) }, onLongClick, morph.longPress, bounds, pressPosition)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.Top,
     ) {
         SearchVideoCover(
-            video, coverWidth, coverHeight, coverOptions.onColor, coverOptions.history,
+            video, coverWidth, coverHeight, cover, coverOptions.onColor, coverOptions.history,
             submissionProgress = video.extras.submissionProgress.takeIf { coverOptions.isSubmission },
         )
         Spacer(Modifier.width(10.dp))
@@ -306,6 +309,7 @@ internal fun SearchVideoCover(
     video: VideoItem,
     coverWidth: androidx.compose.ui.unit.Dp,
     coverHeight: androidx.compose.ui.unit.Dp,
+    cover: CoverClip,
     onCoverColor: ((Color) -> Unit)? = null,
     historyProgress: com.aritxonly.bdfun.feature.library.application.HistoryProgress? = null,
     submissionProgress: Float? = null,
@@ -318,7 +322,7 @@ internal fun SearchVideoCover(
         modifier = Modifier
             .width(coverWidth)
             .height(coverHeight)
-            .clip(com.aritxonly.teakui.teakContainerShape(10.dp))
+            .then(cover.modifier)
             .background(colors.surfaceContainerHigh),
     ) {
         AsyncImage(

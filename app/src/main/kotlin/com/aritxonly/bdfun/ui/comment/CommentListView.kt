@@ -66,7 +66,7 @@ internal data class CommentListViewState(
 internal data class CommentListViewLayout(
     val bare: Boolean, val title: String, val topInset: androidx.compose.ui.unit.Dp,
     val bottomPadding: androidx.compose.ui.unit.Dp, val showLoading: Boolean,
-    val header: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)?,
+    val header: CommentScreenHeader?,
     val flatList: Boolean = false,
     /** 视频详情竖屏主评论区用更紧的标题上下留白。 */
     val compactHeaderSpacing: Boolean = false,
@@ -166,7 +166,9 @@ private fun CommentListBody(
                 bottom = layout.bottomPadding,
             ),
         ) {
-            layout.header?.invoke(this)
+            layout.header?.items?.forEach { header ->
+                item(key = header.key, content = header.content)
+            }
             item(key = "comment-count") {
                 CommentSortRow(
                     total = state.total.takeIf { layout.showCommentCount },

@@ -29,4 +29,6 @@ class BiliSpaceRepository(private val backend: BiliBackend) : SpaceRepository {
     override suspend fun shop(mid: Long) = biliOutcome { backend.spaceShop(mid) }
     override suspend fun collection(mid: Long, collection: SpaceSeason) = biliOutcome { backend.spaceCollectionArchives(mid, collection) }
     override suspend fun follow(mid: Long, followed: Boolean) = biliOutcome { backend.followUser(mid, followed) }
+    override suspend fun contractLayer(mid: Long) = biliOutcome { backend.contractLayer(mid) }
+    override suspend fun addContract(mid: Long) = biliOutcome { backend.addContract(mid) }
 }

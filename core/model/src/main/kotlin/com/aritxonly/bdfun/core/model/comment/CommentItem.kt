@@ -24,6 +24,7 @@ data class CommentItem(
     val isVip get() = extras.isVip
     val pictures get() = extras.pictures
     val mentions get() = extras.mentions
+    val contractDesc get() = extras.contractDesc
 }
 
 data class CommentExtras(
@@ -43,4 +44,6 @@ data class CommentExtras(
     val pictures: List<String> = emptyList(),
     /** 评论里 @ 到的人（content.members），用来染色并跳到对方主页。 */
     val mentions: List<CommentMention> = emptyList(),
+    /** 原始粉丝 / 老粉铭牌文案（member.is_contractor 时的 contract_desc）。 */
+    val contractDesc: String = "",
 )

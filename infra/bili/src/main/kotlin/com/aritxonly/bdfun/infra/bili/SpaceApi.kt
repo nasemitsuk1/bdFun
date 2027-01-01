@@ -158,7 +158,7 @@ internal suspend fun BiliApiContext.space(mid: Long): SpaceInfo = withContext(Di
     val likes = resolveSpaceLikes(info, nav) {
         readSpaceLikeCount(dataRequest("/x/space/upstat", mapOf("mid" to mid.toString())))
     }
-    return@withContext mapSpaceInfo(SpacePayloadsDto(info, stat, null, nav, appSpace),
+    mapSpaceInfo(SpacePayloadsDto(info, stat, null, nav, appSpace),
         likes, this@space::parseSpaceVideo)
 }
 

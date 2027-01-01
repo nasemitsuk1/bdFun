@@ -101,7 +101,8 @@ private fun HelpFeedbackRow() {
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             HelpFeedbackLink("Telegram 群组") { open("https://t.me/+tQrDYf-hb702ZjM1") }
-            HelpFeedbackLink("QQ 群组") { openSettingsQqGroup(context) }
+            HelpFeedbackLink("QQ 群组 1 号") { openSettingsQqGroup(context, "852442572") }
+            HelpFeedbackLink("QQ 群组 2 号") { openSettingsQqGroup(context) }
             HelpFeedbackLink("GitHub Issue") { open("https://github.com/QxTeak/bdFun/issues") }
         }
     }

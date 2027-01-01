@@ -24,6 +24,8 @@ internal class PlaybackSettingsStateHolder(
     // 默认清晰度按网络类型分两档；旧 quality 键由迁移一次性写入，之后只读它做兼容。
     // 三份存储拆到 PlaybackQualitySettings，避免本文件超过 400 行的尺寸门槛。
     private val qualitySettings = PlaybackQualitySettings(prefs) { key, initial -> stateCell(key, initial) }
+    private val videoFeatures = VideoFeatureSettings(prefs) { key, initial -> stateCell(key, initial) }
+    override var pipPlayPauseAction: Boolean by videoFeatures.pipPlayPause
     private val lowPowerState = stateCell("lowPowerState", prefs.getBoolean("low_power", false))
     private val autoRotateState = stateCell("autoRotateState", prefs.getBoolean("auto_rotate", true))
     private val defaultVideoCommentsState = stateCell("defaultVideoCommentsState", prefs.getBoolean("default_video_comments", false))
@@ -63,22 +65,19 @@ internal class PlaybackSettingsStateHolder(
     private val autoExitFullscreenState = stateCell("autoExitFullscreenState", prefs.getBoolean("auto_exit_fullscreen", false))
     /** 播放结束后是否自动连播（默认开，需记住用户关闭状态）。 */
     private val autoPlayNextState = stateCell("autoPlayNextState", prefs.getBoolean("auto_play_next", true))
-
     /** 全屏循环播放：0 不循环 / 1 单集循环 / 2 列表循环。 */
     private val loopModeState = stateCell("loopModeState", prefs.getInt("loop_mode", 0))
-
     /** 动态页视频滚到屏幕中心附近时是否自动静音预览播放。 */
     private val dynamicAutoPlayState = stateCell("dynamicAutoPlayState", prefs.getBoolean("dynamic_auto_play", true))
-
     /** 动态视频自动播放时是否静音（默认静音）。 */
     private val dynamicAutoPlayMutedState =
         stateCell("dynamicAutoPlayMutedState", prefs.getBoolean("dynamic_auto_play_muted", true))
-
     /** 动态视频自动播放清晰度，默认 720P（64）。 */
     private val dynamicAutoPlayQualityState =
         stateCell("dynamicAutoPlayQualityState", prefs.getInt("dynamic_auto_play_quality", 64))
     private val btLatencyEnabledState = stateCell("btLatencyEnabledState", prefs.getBoolean("bt_latency_enabled", false))
     private val loudnessEqState = stateCell("loudnessEqState", prefs.getBoolean("loudness_eq", false))
+    private val showVideoMusicState = stateCell("showVideoMusicState", prefs.getBoolean("show_video_music", true))
     private val resumePlaybackState = stateCell("resumePlaybackState", prefs.getBoolean("resume_playback", true))
     private val gestureBrightnessVolumeState =
         stateCell("gestureBrightnessVolumeState", prefs.getBoolean("gesture_brightness_volume", true))
@@ -109,7 +108,6 @@ internal class PlaybackSettingsStateHolder(
         }
     private val sponsorSkipModeState = stateCell("sponsorSkipModeState", prefs.getInt("sponsor_skip_mode", 1))
     private val btLatencyMsState = stateCell("btLatencyMsState", prefs.getInt("bt_latency_ms", 100))
-
     /** 「我的」页底部「我的评论与弹幕」入口是否显示（默认显示）。 */
 
     override var qualityPreference: Int by qualitySettings.legacy
@@ -129,7 +127,6 @@ internal class PlaybackSettingsStateHolder(
             autoRotateState.value = value
             prefs.edit().putBoolean("auto_rotate", value).apply()
         }
-
     /** 视频页沉浸状态栏：视频画面延伸到状态栏下方，默认关闭。 */
 
     override var videoImmersiveStatusBar: Boolean
@@ -156,17 +153,14 @@ internal class PlaybackSettingsStateHolder(
     override var backgroundPip: Boolean
         get() = backgroundPipState.value
         set(value) { backgroundPipState.value = value; prefs.edit().putBoolean("background_pip", value).apply() }
-
     /** 旧停止选项：只做「继续播放」的反向别名，避免两套开关同时存在。 */
     override var stopOnVideoPageExit: Boolean
         get() = !showDiscAfterVideo
         set(value) { showDiscAfterVideo = !value }
-
     /** 退出视频页后是否继续播放；开始页和设置页共用。 */
     override var continueAfterVideoExit: Boolean
         get() = showDiscAfterVideo
         set(value) { showDiscAfterVideo = value }
-
     /** 退出视频后是否继续播放（显示唱片或进入画中画）。 */
 
     override var showDiscAfterVideo: Boolean
@@ -175,7 +169,6 @@ internal class PlaybackSettingsStateHolder(
             showDiscAfterVideoState.value = value
             prefs.edit().putBoolean("show_disc_after_video", value).apply()
         }
-
     /** 退出视频后使用哪种控件：0 = 画中画，1 = 唱片（默认）。 */
 
     override var exitVideoControl: Int
@@ -184,7 +177,6 @@ internal class PlaybackSettingsStateHolder(
             exitVideoControlState.value = value
             prefs.edit().putInt("exit_video_control", value).apply()
         }
-
     /** 唱片呼吸灯。 */
 
     override var discBreathEnabled: Boolean
@@ -193,7 +185,6 @@ internal class PlaybackSettingsStateHolder(
             discBreathEnabledState.value = value
             prefs.edit().putBoolean("disc_breath_enabled", value).apply()
         }
-
     /** 呼吸灯颜色是否跟随封面取色（关闭时默认白色）。 */
 
     override var discBreathCoverColor: Boolean
@@ -266,7 +257,6 @@ internal class PlaybackSettingsStateHolder(
             btLatencyEnabledState.value = value
             prefs.edit().putBoolean("bt_latency_enabled", value).apply()
         }
-
     /** 首页推荐：true = Web 端推荐，false = App 端推荐。 */
 
     override var loudnessEq: Boolean
@@ -275,6 +265,10 @@ internal class PlaybackSettingsStateHolder(
             loudnessEqState.value = value
             prefs.edit().putBoolean("loudness_eq", value).apply()
         }
+
+    override var showVideoMusic: Boolean
+        get() = showVideoMusicState.value
+        set(value) { showVideoMusicState.value = value; prefs.edit().putBoolean("show_video_music", value).apply() }
 
     override var resumePlayback: Boolean
         get() = resumePlaybackState.value
@@ -289,7 +283,6 @@ internal class PlaybackSettingsStateHolder(
             gestureBrightnessVolumeState.value = value
             prefs.edit().putBoolean("gesture_brightness_volume", value).apply()
         }
-
     /** 在画面中间上下划动切换全屏。 */
 
     override var gestureCenterFullscreen: Boolean
@@ -298,7 +291,6 @@ internal class PlaybackSettingsStateHolder(
             gestureCenterFullscreenState.value = value
             prefs.edit().putBoolean("gesture_center_fullscreen", value).apply()
         }
-
     /** 长按加速时左右滑动调节倍速。 */
 
     override var gestureBoostSwipe: Boolean
@@ -307,7 +299,6 @@ internal class PlaybackSettingsStateHolder(
             gestureBoostSwipeState.value = value
             prefs.edit().putBoolean("gesture_boost_swipe", value).apply()
         }
-
     /** 打开视频时的默认倍速，默认 1 倍。 */
 
     override var defaultPlaybackSpeed: Float
@@ -318,7 +309,6 @@ internal class PlaybackSettingsStateHolder(
                 .putFloat("default_playback_speed", defaultPlaybackSpeedState.value)
                 .apply()
         }
-
     /** 长按加速的默认倍率。 */
 
     override var boostDefaultSpeed: Float
@@ -346,7 +336,6 @@ internal class PlaybackSettingsStateHolder(
             showFullscreenActionsState.value = value
             prefs.edit().putBoolean("show_fullscreen_actions", value).apply()
         }
-
     /** 进度条常显：0 关闭 / 1 仅半屏 / 2 仅全屏 / 3 永久。 */
     override var progressBarMode: Int
         get() = progressBarModeState.value.coerceIn(0, 3)
@@ -374,7 +363,6 @@ internal class PlaybackSettingsStateHolder(
             decoderState.value = value.coerceIn(0, 3)
             prefs.edit().putInt("decoder_mode", decoderState.value).apply()
         }
-
     /** 首选视频编码：auto / avc / hevc / av1 / dvh1。 */
 
     override var codecPreference: String
@@ -383,7 +371,6 @@ internal class PlaybackSettingsStateHolder(
             codecPreferenceState.value = value
             prefs.edit().putString("codec_preference", value).apply()
         }
-
     /** 视频 CDN 服务 id；auto 表示自动测速选择，base 表示不替换。 */
 
     override var cdnService: String
@@ -392,7 +379,6 @@ internal class PlaybackSettingsStateHolder(
             cdnServiceState.value = value
             prefs.edit().putString("cdn_service", value).apply()
         }
-
     /**
      * 搜索历史用 JSON 数组保存，保证顺序。
      * 旧版本用 StringSet 存，首次读取时兼容迁移一次。

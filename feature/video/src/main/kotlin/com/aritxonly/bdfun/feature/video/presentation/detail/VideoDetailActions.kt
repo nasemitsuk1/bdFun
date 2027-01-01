@@ -66,6 +66,11 @@ class VideoDetailViewActions(
         val mid = detail?.ownerMid ?: video.ownerMid
         if (mid > 0) performInteraction { interactionController.toggleFollow(mid) }
     }
+    fun toggleMemberFollow(mid: Long) {
+        val ownerMid = detail?.ownerMid ?: video.ownerMid
+        if (mid == ownerMid) toggleFollow()
+        else if (mid > 0) performInteraction { interactionController.toggleStaffFollow(mid) }
+    }
     fun toggleSeasonFavorite() = performInteraction { interactionController.toggleSeasonFavorite() }
     fun toggleLike() = performInteraction { interactionController.toggleLike() }
     fun toggleDislike() = performInteraction { interactionController.toggleDislike() }
@@ -96,6 +101,9 @@ class VideoDetailViewActions(
             }
         }
     }
+    fun folderCreated(id: Long, title: String) =
+        interactionController.folderCreated(com.aritxonly.bdfun.core.model.library.FavoriteFolder(id, title, 0, ""))
+
     fun toggleFolder(folderId: Long) = performInteraction { interactionController.toggleFolder(folderId) }
 
     /** 视频页收藏夹面板：勾选只在本地，点「完成」时一次提交。 */
@@ -110,6 +118,7 @@ class VideoDetailViewActions(
     }
 
     fun switchQuality(id: Int) {
+        detailController.continuation.cancel()
         val d = detail ?: return
         val cid = currentCid
         val request = VideoStreamRequest(d, id, cid, d.duration, settings.codecPreference, settings.cdnService)
@@ -121,10 +130,28 @@ class VideoDetailViewActions(
         }
     }
 
+    /** 用户主动选集：先清掉尚未消费的续播许可，之后按进页自动播放设置起播。 */
+    fun switchPage(page: VideoPage) {
+        detailController.continuation.cancel()
+        openPage(page)
+    }
+
+    /** 播完自动续播切页：只让目标分 P 的下一份播放源强制起播一次。 */
+    fun continuePlaybackTo(page: VideoPage) {
+        detailController.continuation.request(page.cid)
+        openPage(page)
+    }
+
     /** 切到多 P 视频的某一集：换 cid、重置进度、重新拉播放流。 */
-    fun switchPage(page: com.aritxonly.bdfun.core.model.video.VideoPage) {
-        val d = detail ?: return
-        if (page.cid == currentCid) return
+    private fun openPage(page: VideoPage) {
+        val d = detail ?: run {
+            detailController.continuation.cancel()
+            return
+        }
+        if (page.cid == currentCid) {
+            detailController.continuation.cancel()
+            return
+        }
         // 合集里的跨 bvid 单集：在当前播放器内切换，不跳新 Activity
         val episode = d.episodes.firstOrNull { it.cid == page.cid }
         if (d.isPgc && episode != null && episode.epId > 0L) {
@@ -158,6 +185,7 @@ class VideoDetailViewActions(
             }
             return
         }
+        detailController.clearPageSource()
         selectionController.selectPage(page.cid)
         host.progressMs = 0L
         scope.launch {

@@ -3,6 +3,7 @@ package com.aritxonly.bdfun.ui
 import com.aritxonly.bdfun.design.themedAccent
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -92,10 +93,10 @@ private fun FullscreenVideoTitle(title: String, modifier: Modifier) {
             fontWeight = FontWeight.Normal,
             maxLines = 1,
             softWrap = false,
-            modifier = modifier.basicMarquee(
+            modifier = modifier.fadingMarquee(Modifier.basicMarquee(
                 iterations = Int.MAX_VALUE, initialDelayMillis = 1200,
                 repeatDelayMillis = 1200, velocity = 36.dp,
-            ),
+            )),
         )
     }
 }
@@ -184,9 +185,8 @@ internal fun FullscreenHeaderActions(info: FullscreenPlayerInfo, actions: Fullsc
             count = info.likeCount,
             active = info.liked,
             animatePress = true,
-            glyphScale = 0.92f,
-            glyphYOffset = (-1).dp,
-            yOffset = (-7).dp,
+            glyphYOffset = 1.dp,
+            yOffset = (-8).dp,
             xOffset = (-7).dp,
             countYOffset = 8.dp,
             onClick = actions.onLike,
@@ -266,7 +266,7 @@ internal fun BoxScope.FullscreenAuthor(
             Spacer(Modifier.height(10.dp))
         }
         UpFollowChip(
-            authorFace = info.authorFace,
+            authorFace = info.authorFace, mid = info.video.authorMid,
             followed = info.followed, mutual = info.interaction.relation.mutual,
             avatar = slots.avatar,
             consistentColors = true,
@@ -286,8 +286,10 @@ fun UpFollowChip(
     avatar: @Composable (String, Modifier) -> Unit,
     consistentColors: Boolean = false,
     mutual: Boolean = false,
+    mid: Long = 0,
     onClick: () -> Unit = {},
 ) {
+    val menu = if (mid > 0) com.aritxonly.bdfun.design.LocalFollowMenu.current?.invoke(mid, followed, onClick) else null
     val colors = MiuixTheme.colorScheme
     val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
     Row(
@@ -297,7 +299,8 @@ fun UpFollowChip(
             .clip(Capsule())
             // 已关注也要保持半透明，不能是一块实色底盖在视频上。
             .background(if (followed && !consistentColors) colors.surfaceContainerHigh.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.3f))
-            .clickable(interactionSource = null, indication = null) { tapFeedback(); onClick() },
+            .combinedClickable(interactionSource = null, indication = null, onLongClick = menu,
+                onLongClickLabel = "关注选项", onClick = { tapFeedback(); onClick() }),
     ) {
         avatar(
             authorFace,

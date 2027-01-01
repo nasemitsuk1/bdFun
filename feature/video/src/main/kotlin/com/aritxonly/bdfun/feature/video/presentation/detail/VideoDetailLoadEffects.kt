@@ -156,14 +156,19 @@ fun BindVideoAuthor(
     }
 
     // UP 粉丝数 / 投稿数 / 当前关注状态
-    LaunchedEffect(detail?.ownerMid) {
+    LaunchedEffect(detail?.bvid, detail?.ownerMid, loggedIn, detail?.staff?.map { it.mid }) {
         if (prepared) return@LaunchedEffect
         val mid = detail?.ownerMid ?: 0L
         if (mid <= 0) return@LaunchedEffect
         val relationToken = interactionController.relationToken()
-        metadataController.loadAuthor(mid, loggedIn, detail?.isFollowed == true) { followed, mutual ->
+        val staffRelationToken = interactionController.staffRelationToken()
+        val memberRelations = metadataController.loadAuthor(
+            mid, loggedIn, detail?.isFollowed == true,
+            staffMids = detail?.staff.orEmpty().map { it.mid },
+        ) { followed, mutual ->
             interactionController.restoreFollowed(followed, relationToken, mutual)
         }
+        interactionController.restoreStaffRelations(memberRelations, staffRelationToken)
         ui.metaReady.value = true
     }
 

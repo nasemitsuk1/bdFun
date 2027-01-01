@@ -1,0 +1,15 @@
+# 保守的应用入口种子；真实热点需以设备采样结果更新。
+Lcom/aritxonly/bdfun/MainActivity;
+HSPLcom/aritxonly/bdfun/MainActivity;->onCreate(Landroid/os/Bundle;)V
+Lcom/aritxonly/bdfun/AppGraph;
+HSPLcom/aritxonly/bdfun/AppKt;->**(**)**
+HSPLcom/aritxonly/bdfun/MainScaffoldKt;->**(**)**
+HLcom/aritxonly/bdfun/MainPageScrollKt;->**(**)**
+HLcom/aritxonly/bdfun/MainBottomNavigationKt;->**(**)**
+HLcom/aritxonly/bdfun/ui/SettingsScreenKt;->**(**)**
+HLcom/aritxonly/bdfun/ui/VideoDetailSheetsKt;->**(**)**
+HLcom/aritxonly/teakui/material/GlassMaterialModifierKt;->**(**)**
+HLcom/aritxonly/teakui/material/GlassSamplingRegistry;->update(**)**
+HLcom/aritxonly/teakui/material/GlassReader;->drawBackdrop(**)**
+HLcom/aritxonly/teakui/origin/liquid/LiquidBottomTabsKt;->LiquidBottomTabs-*(**)**
+HLcom/aritxonly/teakui/color/CouiBlurKt;->**(**)**

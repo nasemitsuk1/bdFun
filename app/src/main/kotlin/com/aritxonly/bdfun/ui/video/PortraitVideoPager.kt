@@ -49,6 +49,7 @@ internal fun PortraitVideoPager(
     var shown by remember { mutableIntStateOf(0) }
     val pager = rememberPagerState { maxOf(1, items.size + if (mode.active && !pip) 1 else 0) }
     val active = mode.active && !pip
+    DisposableEffect(mode) { onDispose { mode.onLeavePortrait() } }
     var retry by remember { mutableIntStateOf(0) }
     var appendFailed by remember { mutableStateOf(false) }
     LaunchedEffect(active, mode.failedVideo, shown, items.size) {
@@ -79,7 +80,7 @@ internal fun PortraitVideoPager(
             if (shown != page) {
                 val target = items.getOrNull(page) ?: return@LaunchedEffect
                 mode.foreground?.pause()
-                mode.manualPause = false
+                mode.onVideoSwitched()
                 mode.selected = mode.prepared[target.bvid]?.takeIf { it.playable }
                 browsing.replaceCurrent(target)
                 shown = page

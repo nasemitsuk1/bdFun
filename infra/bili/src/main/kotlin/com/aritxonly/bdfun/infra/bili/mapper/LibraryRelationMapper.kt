@@ -25,7 +25,8 @@ internal fun mapRelationPage(data: JSONObject, relations: JSONObject?, isLoggedI
             else -> relations.optJSONObject(id.toString())?.optInt("attribute", 0) ?: 0
         }
         RelationUser(id, item.s("uname"), avatar(item.s("face"), 160), item.s("sign"), attribute,
-            vip = com.aritxonly.bdfun.infra.bili.activeMembership(item))
+            vip = com.aritxonly.bdfun.infra.bili.activeMembership(item),
+            contractLabel = contractLabel(item))
     }
     val total = data.optInt("total", 0)
     return RelationPage(items, total, relationNextPage(page, raw.size, total))
@@ -56,4 +57,14 @@ internal fun mapGroupMembers(rows: org.json.JSONArray, total: Int, page: Int): R
     // 分组接口的 attribute 可能全为 0，交给关系列表按页批量查询当前账号的实际关系。
     val data = JSONObject().put("list", rows).put("total", total)
     return mapRelationPage(data, null, { true }, page)
+}
+
+/**
+ * contract_info：is_contractor 表示这一行的人是列表主人的契约者，user_attr=1 是老粉、
+ * 否则原始粉丝。is_contract 是反方向（主人是对方的契约者），不能把徽章挂到这一行。
+ */
+internal fun contractLabel(item: JSONObject): String {
+    val info = item.optJSONObject("contract_info") ?: return ""
+    if (!info.optBoolean("is_contractor", false)) return ""
+    return if (info.optInt("user_attr", 0) == 1) "老粉" else "原始粉丝"
 }

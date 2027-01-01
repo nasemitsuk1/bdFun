@@ -1,15 +1,14 @@
 package com.aritxonly.bdfun.di
 
 import android.content.Context
-import com.aritxonly.bdfun.feature.feed.application.FeedStateHolder
 import com.aritxonly.bdfun.feature.feed.presentation.FeedState
 import com.aritxonly.bdfun.infra.bili.BiliFeedPageRepository
 import com.aritxonly.bdfun.infra.bili.BiliRecommendationActionsRepository
 import com.aritxonly.bdfun.feature.home.presentation.HomeFeedState
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import com.aritxonly.bdfun.core.domain.*
+import com.aritxonly.bdfun.core.application.HomeFirstScreenReadiness
 import com.aritxonly.bdfun.core.application.SessionResourceSlot
 import com.aritxonly.bdfun.core.application.identity
 import com.aritxonly.bdfun.infra.bili.BiliAccountRepository
@@ -37,7 +36,7 @@ internal class AppContainer(
             com.aritxonly.bdfun.infra.storage.AndroidVideoCacheStorage(app),
             com.aritxonly.bdfun.infra.bili.BiliVideoCacheTransfer(),
             CoroutineScope(SupervisorJob() + Dispatchers.IO), Dispatchers.Main.immediate,
-            { CacheService.start(app) }).also { it.initialize() }
+            { CacheService.start(app) }, refreshSource = this::refreshCacheSource).also { it.initialize() }
     }
     val loginStatus: LoginStatus = LoginStatus { api.isLoggedIn }
     /** 视频页「回到首页」需要跨 Activity 通知主壳切回推荐页。 */
@@ -63,6 +62,7 @@ internal class AppContainer(
         com.aritxonly.bdfun.feature.live.application.LiveRoomStateHolder(id, liveFallbackRoom(),
             liveReads, connection, playback, scope,
             { if (loginStatus.isLoggedIn()) session.value?.mid ?: 0L else 0L }, log = { LogCollector.record("LIVE", it) })
+    val collectionDependencies = createCollectionDependencies(api)
     val accountRepository: AccountRepository = BiliAccountRepository(api::nav, api::qrGenerate, api::qrPoll, api::logout)
     fun relationFeedStateHolder(mid: Long, fans: Boolean, frequent: Boolean): com.aritxonly.bdfun.feature.relations.application.RelationFeedStateHolder {
         val identity = sessionController.identity
@@ -97,15 +97,7 @@ internal class AppContainer(
         api::danmaku,
         { detail -> api.cloudResumePositionMs(detail.aid, detail.cid, detail.duration) },
     )
-    private val bufferHistory by lazy { com.aritxonly.bdfun.infra.storage.AndroidBufferHistoryStore(requireNotNull(context)) }
-    fun createPlaybackController(context: Context, decoderMode: Int): com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform = com.aritxonly.bdfun.playback.AndroidVideoPlaybackPlatform(
-            com.aritxonly.bdfun.infra.playback.Media3PlaybackController(context.applicationContext, decoderMode,
-                com.aritxonly.bdfun.core.domain.buffering.BufferSession(bufferHistory),
-                { (sessionController.identity.mid?.takeIf { it > 0 }?.toString().orEmpty()) to settings.adaptiveBuffering },
-                settings.loudnessEq,
-                if (BuildConfig.DEBUG) { message -> LogCollector.record("PLAYBACK_TRACE", message) } else null,
-                settings.state.map { settings.repository.playback.allowConcurrentPlayback }.distinctUntilChanged(),
-            ), mediaControls, decoderMode)
+    val videoPlayers = VideoPlaybackFactory(this, context, presentationScope)
     val recommendationOptimizer = createRecommendationOptimizer(context, presentationScope) {
         val identity = sessionController.identity
         (identity.mid?.takeIf { it > 0 }?.toString().orEmpty()) to identity.revision
@@ -150,6 +142,8 @@ internal class AppContainer(
         { offset -> api.dynamicPage("all", offset) },
     )
     private data class HomeSlot(val job: Job, val view: HomeFeedState)
+    private val homeFirstScreenReadiness = HomeFirstScreenReadiness()
+    val homeFirstScreenReady = homeFirstScreenReadiness.state
     /** 首页推荐与视频页「相关推荐」共用同一份反馈实现。 */
     val recommendationActions: com.aritxonly.bdfun.core.domain.RecommendationActionsRepository =
         BiliRecommendationActionsRepository(
@@ -164,8 +158,9 @@ internal class AppContainer(
             optimizer = recommendationOptimizer,
             cache = context?.let { createHomeRecommendationCache(it, sessionController.state.value.user?.mid ?: 0L, settings.recommendWeb, recommendationOptimizer, api::prefetchVideoDimensions) },
             blockUser = { mid -> commentContentRepository.block(mid) })
+        homeFirstScreenReadiness.bind(view.firstScreenReady, scope)
         HomeSlot(job, view)
-    }, { it.view.close(); it.job.cancel() })
+    }, { slot -> homeFirstScreenReadiness.clear(); slot.view.close(); slot.job.cancel() })
     val homeFeedState: HomeFeedState get() = homeSlot.get().view
     // 首页「直播」「番剧」两段：与推荐页同一套壳，状态在各自 feature 下，接口走 infra 仓储。
     val livePageState by lazy {
@@ -235,11 +230,6 @@ internal class AppContainer(
         com.aritxonly.bdfun.feature.feed.application.InlineVideoStateHolder(inlineVideoRepository, bvid) {
             InlineVideoPreferences(quality, settings.codecPreference, settings.cdnService)
         }
-    fun createInlinePlayback(context: Context, bvid: String, muted: Boolean): com.aritxonly.bdfun.ui.InlinePlaybackRuntime {
-        val controller = com.aritxonly.bdfun.infra.playback.Media3InlinePlaybackController(context, muted, BiliApi.UA,
-            mapOf("Referer" to "https://www.bilibili.com/video/$bvid/"))
-        return com.aritxonly.bdfun.ui.InlinePlaybackRuntime(controller, controller::bindSurface)
-    }
     private val dynamicDetailRepository by lazy {
         com.aritxonly.bdfun.infra.bili.BiliFeedDetailRepository(api)
     }
@@ -311,7 +301,7 @@ internal class AppContainer(
             com.aritxonly.bdfun.feature.mine.application.MinePreviewStateHolder(
                 com.aritxonly.bdfun.infra.bili.BiliLibraryRepository(api), { api.recentLikes(requireNotNull(profile).mid, 1) },
                 { !closed && sessionController.identity == identity && identity.mid == profile?.mid })
-        }, playbackQueue, api::subscriptions, api::firstSeasonVideo, api::followingPage, api::recentLikes)
+        }, playbackQueue, localVideoCollection, api::subscriptions, api::firstSeasonVideo, api::followingPage, api::recentLikes)
     }
     val libraryDependencies by lazy {
         com.aritxonly.bdfun.ui.LibraryDependencies(::libraryStateHolder, { scope, historyScope ->
@@ -351,14 +341,22 @@ internal class AppContainer(
             com.aritxonly.bdfun.ui.PortraitDependencies(portraitPreloader), playbackProgress,
             { checkNotNull(videoCache) { "视频下载存储尚未初始化" } },
             { checkNotNull(sentHistory) { "发送记录存储尚未初始化" } },
-            backgroundPlayback, playbackQueue, localVideoCollection, ::createPlaybackController, LogCollector::record,
-            com.aritxonly.bdfun.ui.CommentDependencies(
+            backgroundPlayback, playbackQueue, localVideoCollection, videoPlayers::createPlaybackController, LogCollector::record,
+            com.aritxonly.bdfun.ui.CommentDependencies(commentImageRepository::pictureUrls,
                 com.aritxonly.bdfun.feature.comment.application.CommentStateFactory(
                     commentContentRepository, commentImageRepository, commentLikesStore, ::commentAiBlockConfig),
                 session, commentLikes, commentLikesStore.generationState, { keyword -> searchRepository.mentionUsers(keyword) }, { keyword -> searchRepository.users(keyword) }),
             danmakuSegmentFeed)
     }
-    fun close() { closed = true; homeSlot.close(); dynamicFeedSlots.close(); videoReadCache.close(); settings.close(); presentationScope.cancel() }
+    fun close() {
+        closed = true
+        homeSlot.close()
+        dynamicFeedSlots.close()
+        videoReadCache.close()
+        settings.close()
+        presentationScope.cancel()
+        videoPlayers.close()
+    }
     fun refreshRemoteSettings() = Unit
     /** 评论屏蔽设置每次拉取时现读，用户改完下一次刷新/翻页就生效。 */
     private fun commentAiBlockConfig() = com.aritxonly.bdfun.core.domain.CommentAiBlockConfig(

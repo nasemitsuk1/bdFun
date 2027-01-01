@@ -72,9 +72,9 @@ internal fun migrateSettings0(prefs: SettingsPreferences) {
 
 internal fun migrateSettings1(prefs: SettingsPreferences) {
         if (!prefs.getBoolean("blur_cpu_v1", false)) {
-            prefs.edit()
-                .putBoolean("blur", true)
-                .putBoolean("blur_pending", false)
+            val editor = prefs.edit()
+            if (!prefs.contains("blur")) editor.putBoolean("blur", true)
+            editor.putBoolean("blur_pending", false)
                 .putBoolean("blur_cpu_v1", true)
                 .apply()
         }
@@ -101,4 +101,19 @@ internal fun migrateSettings3(prefs: SettingsPreferences) {
     if (prefs.getString("launcher_icon_mode", null) == "system") {
         prefs.edit().putString("launcher_icon_mode", LauncherIconModes.PINK).apply()
     }
+}
+
+/** 在旧 blur 初始化前读取已有偏好；新安装默认均衡。 */
+internal fun migrateMaterialQuality(prefs: SettingsPreferences) {
+    if (prefs.contains("material_quality")) return
+    val quality = when {
+        !prefs.contains("blur") -> 1
+        else -> materialLevel(prefs.getBoolean("blur", true), prefs.getBoolean("refraction", true))
+    }
+    val editor = prefs.edit().putInt("material_quality", quality)
+    // 新安装没有旧偏好，给回退版本也留下与均衡对应的折射值。
+    if (!prefs.contains("blur") && !prefs.contains("refraction")) {
+        editor.putBoolean("refraction", false)
+    }
+    editor.apply()
 }

@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun
 
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Bundle
@@ -25,8 +26,52 @@ abstract class BdFunActivity : ComponentActivity() {
     protected open val managesOrientationOnConfigurationChange: Boolean = false
     private var foldPosture: FoldingFeature.State? = null
 
+    // 同一个来源窗口同一时刻只能有一段退场动画写入它的内容层。
+    internal var slideTail: ActivitySlideTail? = null
+
+    internal var activitySlide: ActivitySlide? = null
+        private set
+
+    override fun startActivity(intent: Intent) = startActivity(intent, null)
+
+    override fun startActivity(intent: Intent, options: Bundle?) {
+        if (options != null || !launchSlide(intent, ::launchNow)) super.startActivity(intent, options)
+    }
+
+    private fun launchNow(intent: Intent, slide: Boolean) {
+        super.startActivity(intent, null)
+        if (slide) overridePendingTransition(0, 0)
+    }
+
+    override fun finish() {
+        if (activitySlide?.close(::finishSlide) != true) super.finish()
+    }
+
+    private fun finishSlide() {
+        super.finish()
+        overridePendingTransition(0, 0)
+    }
+
+    override fun onDestroy() {
+        slideTail?.stop()
+        activitySlide?.dispose()
+        activitySlide = null
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            activitySlide = ActivitySlide.consume(this)?.also { slide ->
+                // 最先注册，内容中的搜索、弹层和二级导航优先获得返回事件。
+                val handler = com.aritxonly.bdfun.ui.FingerBackCallback(
+                    { window.decorView.width }, slide::preview, slide::cancelPreview, ::finish,
+                )
+                handler.isBackEnabled = true
+                navigationEventDispatcher.addHandler(handler)
+                slide.open()
+            }
+        }
         applyIdleOrientation()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

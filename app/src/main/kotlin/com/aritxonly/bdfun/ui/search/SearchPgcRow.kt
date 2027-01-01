@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.presentation.common.card.rememberCoverClip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,7 +24,6 @@ import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.model.pgc.SearchPgcItem
 import com.aritxonly.bdfun.presentation.pgc.BangumiVipBadge
 import com.aritxonly.bdfun.presentation.pgc.openBangumi
-import com.aritxonly.teakui.teakContainerShape
 import com.kyant.shapes.Capsule
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -34,12 +34,13 @@ internal val BangumiRowCoverWidth = 95.dp
 internal fun SearchPgcRow(item: SearchPgcItem) {
     val context = LocalContext.current
     val anchor = rememberOneTakeAnchor()
+    val cover = rememberCoverClip()
     val colors = MiuixTheme.colorScheme
-    val open = { anchor.openSeason(context, item.seasonId) { openBangumi(context, item.seasonId) } }
+    val open = { anchor.openSeason(context, item.seasonId, cover.radiusPx()) { openBangumi(context, item.seasonId) } }
     Row(Modifier.fillMaxWidth().then(anchor.modifier).reuseMediaCardLayer()
         .clickable(interactionSource = null, indication = null) { open() }.padding(vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.width(BangumiRowCoverWidth).aspectRatio(3f / 4f).clip(teakContainerShape()).background(colors.surfaceContainerHigh)) {
+        Box(Modifier.width(BangumiRowCoverWidth).aspectRatio(3f / 4f).then(cover.modifier).background(colors.surfaceContainerHigh)) {
             AsyncImage(rememberImageRequest(item.cover), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             if (item.badge == "大会员") BangumiVipBadge()
         }

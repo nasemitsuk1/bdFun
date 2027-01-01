@@ -27,7 +27,11 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainBottomNavigation(
     val visual = rememberMainBottomNavigationVisual(settings, dark, wideNavigation, searchVisible, tabItems.size)
     val heightAdjustment = if (!wideNavigation && !TeakUiStyle.current.layout.edgeNavigation) -6.dp else 0.dp
     CompositionLocalProvider(LocalTeakDockHeightAdjustment provides heightAdjustment) {
-        if (visual.tabBarAlpha > 0.01f) {
+        val opacity = visual.tabBarAlpha
+        val visible = androidx.compose.runtime.remember(opacity) {
+            androidx.compose.runtime.derivedStateOf { opacity.floatValue > 0.01f }
+        }
+        if (visible.value) {
             MainBottomNavigationShade(settings, wideNavigation, visual.tabBarAlpha)
             if (wideNavigation) {
                 if (TeakUiStyle.current.layout.edgeNavigation) {
@@ -41,7 +45,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainBottomNavigation(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
-                            .graphicsLayer { alpha = visual.tabBarAlpha }
+                            .graphicsLayer { alpha = visual.tabBarAlpha.floatValue }
                             .blockTouches(visual.tabBarCovered),
                     )
                 } else {
@@ -58,7 +62,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainBottomNavigation(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .graphicsLayer { alpha = visual.tabBarAlpha }
+                        .graphicsLayer { alpha = visual.tabBarAlpha.floatValue }
                         .blockTouches(visual.tabBarCovered),
                 )
             } else {

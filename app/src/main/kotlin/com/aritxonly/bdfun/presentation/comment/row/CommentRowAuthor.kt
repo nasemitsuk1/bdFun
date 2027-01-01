@@ -50,6 +50,12 @@ internal fun CommentRowAuthor(item: CommentItem) {
             Spacer(Modifier.width(4.dp))
             UpBadge()
         }
+        if (item.contractDesc.isNotBlank() &&
+            com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.showContractBadge
+        ) {
+            Spacer(Modifier.width(4.dp))
+            RoleBadge(item.contractDesc)
+        }
         Spacer(Modifier.width(4.dp))
         Image(
             painter = androidx.compose.ui.res.painterResource(

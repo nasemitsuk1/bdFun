@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 
 /** 楼中楼面板在页面里的矩形（px）。 */
 internal data class CommentThreadPanelRect(
@@ -61,13 +60,16 @@ internal fun rememberCommentThreadPanelRect(
     containerHeightPx: Int,
 ): CommentThreadPanelRect {
     val density = LocalDensity.current
-    val playerBottomPx = layout.playerBottomDp?.let { with(density) { it.toPx() } }
-        ?: LocalVideoPageState.current.playerBottomPx
-    val safeRightPx = WindowInsets.safeDrawing.getRight(density, LayoutDirection.Ltr)
+    // 动态分栏复用评论区的逻辑末端和整数顶边。视频页沿用播放器的浮点坐标。
+    val playerBottomPx = layout.playerBottomDp?.let { bottom ->
+        with(density) { if (layout.paneEnd != null) bottom.roundToPx().toFloat() else bottom.toPx() }
+    } ?: LocalVideoPageState.current.playerBottomPx
+    val safeRightPx = layout.paneEnd?.let { with(density) { it.roundToPx() } }
+        ?: WindowInsets.safeDrawing.getRight(density, LayoutDirection.Ltr)
     // 与播放器底边不再重叠：半屏常显进度条就画在画面最底部 2dp，
     // 保留重叠会把那条进度条盖掉（只在边缘留一条让位，不改变面板其他几何）。
     val overlapPx = 0f
-    return remember(layout, containerWidthPx, containerHeightPx, playerBottomPx, safeRightPx) {
+    return remember(layout, density, containerWidthPx, containerHeightPx, playerBottomPx, safeRightPx) {
         resolveCommentThreadPanelRect(
             containerWidthPx = containerWidthPx,
             containerHeightPx = containerHeightPx,

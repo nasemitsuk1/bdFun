@@ -161,7 +161,10 @@ internal class AppearanceSettingsStateHolder(
         prefs.migrateScrollTopPages { scrollTopPagesState.value = it }
     }
 
-    private val blurState = stateCell("blurState", prefs.getBoolean("blur", true))
+    private val material = MaterialSettingsStateHolder(prefs, values)
+    override var materialQuality by material::materialQuality
+    override var blurEnabled by material::blurEnabled
+    override var refractionEnabled by material::refractionEnabled
 
     private val vibrationState = stateCell("vibrationState", prefs.getBoolean("vibration", true))
 
@@ -181,18 +184,7 @@ internal class AppearanceSettingsStateHolder(
     private val animationsEnabledState = stateCell("animationsEnabledState", prefs.getBoolean("animations_enabled", true))
 
     /** 预测性返回默认关闭：不跟手预览，返回仍保持原有离散提交。 */
-    private val predictiveBackEnabledState = stateCell("predictiveBackEnabledState", prefs.getBoolean("predictive_back", false))
-
-    private val refractionState = stateCell("refractionState", prefs.getBoolean("refraction", true))
-
-    /** 玻璃折射（边缘弯折 + 色散），关闭后只保留模糊。 */
-
-    override var refractionEnabled: Boolean
-        get() = refractionState.value
-        set(value) {
-            refractionState.value = value
-            prefs.edit().putBoolean("refraction", value).apply()
-        }
+    private val predictiveBackEnabledState = stateCell("predictiveBackEnabledState", prefs.getBoolean("predictive_back", true))
 
     override var bottomBarRaise: Boolean
         get() = bottomBarRaiseState.value
@@ -320,21 +312,6 @@ internal class AppearanceSettingsStateHolder(
             scrollTopPagesState.value = value
             prefs.edit().putStringSet("scroll_top_pages", value).apply()
         }
-
-    override var blurEnabled: Boolean
-        get() = blurState.value
-        set(value) {
-            blurState.value = value
-            prefs.edit()
-                .putBoolean("blur", value)
-                .putBoolean("blur_pending", false)
-                .apply()
-        }
-
-    /**
-     * If the previous process died while blur was armed, disable blur before
-     * the first frame so a driver/shader crash cannot brick the app.
-     */
 
     override var vibrationEnabled: Boolean
         get() = vibrationState.value

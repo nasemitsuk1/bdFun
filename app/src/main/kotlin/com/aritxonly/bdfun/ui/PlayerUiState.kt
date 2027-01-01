@@ -94,6 +94,7 @@ internal class VideoPagePresentationState(
             ),
         ) }
     override var replyAuxiliary by mutableStateOf(false)
+    override var replyBackProgress by mutableStateOf<Float?>(null)
     override var replyEditing: Boolean
         get() = snapshot.replyEditing
         set(value) = update { it.copy(

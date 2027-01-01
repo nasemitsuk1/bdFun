@@ -1,9 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.runBlocking
+import androidx.navigationevent.NavigationEvent
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -13,20 +10,22 @@ class PlaybackInteractionTest {
         listOf(1, 25, 1440).forEach { assertEquals(it, customTimerMinutes(it.toString())) }
     }
 
-    @Test fun backRestoresOnCommitAndCancellation() = runBlocking {
+    @Test fun backRestoresOnCommitAndCancellation() {
         val events = mutableListOf<String>()
-        val target = object : OneTakeBackTarget {
-            override fun previewBack(progress: Float) { events.add(progress.toString()) }
-            override fun stopPreview() { events.add("reset") }
-        }
-        runOneTakeBack(target, flowOf(.2f, .9f)) { events.add("back") }
+        val handler = FingerBackCallback({ 1000 }, { events.add(it.toString()) },
+            { events.add("reset") }, { events.add("back"); events.add("reset") })
+        fun event(x: Float) = NavigationEvent(swipeEdge = NavigationEvent.EDGE_LEFT,
+            touchX = x, touchY = 50f, progress = 1f)
+        handler.onBackStarted(event(4f))
+        handler.onBackProgressed(event(204f))
+        handler.onBackProgressed(event(904f))
+        handler.onBackCompleted()
         assertEquals(listOf("0.2", "0.9", "back", "reset"), events)
         events.clear()
-        try {
-            runOneTakeBack(target, flow { emit(.4f); throw CancellationException() }) { fail() }
-            fail()
-        } catch (_: CancellationException) {
-            assertEquals(listOf("0.4", "reset"), events)
-        }
+        handler.onBackStarted(event(4f))
+        handler.onBackProgressed(event(404f))
+        handler.onBackCancelled()
+        handler.onBackProgressed(event(904f))
+        assertEquals(listOf("0.4", "reset"), events)
     }
 }

@@ -38,11 +38,16 @@ internal fun LibraryFolderBar(
     folders: List<FavoriteFolder>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
+    onDeleted: suspend (Set<Long>) -> Unit,
 ) {
     val selectedId = folders.getOrNull(selectedIndex)?.id
     // 稳定 chips 列表，避免每次重组都让 TeakSlidingChipRow 重新量文字。
     val chips = remember(folders) { folders.map { TeakChip(it.id, "${it.title} ${it.count}") } }
-    LibraryChipRow(
+    val foldersRepository = LocalCollectionDependencies.current.folders
+    EditableCollectionChips(
+        eligible = folders.filter { it.canDelete }.map { it.id }.toSet(),
+        delete = { id -> foldersRepository.deleteFolder(folders.first { it.id == id }) },
+        onDeleted = onDeleted,
         selectedKey = selectedId,
         onSelect = { chip ->
             folders.indexOfFirst { it.id == chip.key }.takeIf { it >= 0 }?.let(onSelect)
@@ -80,11 +85,15 @@ internal fun LibraryChipRow(
     selectedKey: Any?,
     onSelect: (TeakChip) -> Unit,
     inset: androidx.compose.ui.unit.Dp = LibraryGridInset,
+    onLongClick: ((TeakChip) -> Unit)? = null,
+    particles: com.aritxonly.teakui.motion.TeakParticleBurstState? = null,
+    badge: (@Composable androidx.compose.foundation.layout.BoxScope.(TeakChip) -> Unit)? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val fullWidth = maxWidth + inset * 2
         TeakSlidingChipRow(
             elasticTravel = true,
+            onLongClick = onLongClick, particles = particles, badge = badge,
             chips = chips,
             selectedKey = selectedKey,
             onSelect = onSelect,

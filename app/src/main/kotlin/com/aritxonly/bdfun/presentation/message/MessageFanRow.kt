@@ -1,7 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,6 +58,7 @@ internal fun FanRow(
         }
         Spacer(Modifier.width(10.dp))
         FollowBackCapsule(
+            mid = item.userMid,
             followed = followed,
             busy = busy,
             onClick = onFollow,
@@ -66,8 +67,9 @@ internal fun FanRow(
 }
 
 @Composable
-internal fun FollowBackCapsule(followed: Boolean, busy: Boolean, onClick: () -> Unit) {
+internal fun FollowBackCapsule(mid: Long, followed: Boolean, busy: Boolean, onClick: () -> Unit) {
     val colors = MiuixTheme.colorScheme
+    val menu = if (mid > 0) followMenu(mid, followed, onClick) else null
     val shape = com.kyant.shapes.Capsule()
     Box(
         modifier = Modifier
@@ -75,7 +77,8 @@ internal fun FollowBackCapsule(followed: Boolean, busy: Boolean, onClick: () -> 
             .height(30.dp)
             .clip(shape)
             .background(if (followed) colors.surfaceContainerHigh else AppAccent)
-            .clickable(interactionSource = null, indication = null, onClick = onClick),
+            .combinedClickable(interactionSource = null, indication = null, enabled = !busy,
+                onLongClick = menu, onLongClickLabel = "关注选项", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(

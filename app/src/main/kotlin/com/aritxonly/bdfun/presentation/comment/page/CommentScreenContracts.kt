@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -25,6 +24,6 @@ internal data class CommentScreenLayout(
     val scrollTop: Boolean = false,
     /** 动态详情这类沉浸页：列表滚到状态栏后面，而不是被状态栏高度截断。 */
     val immersiveStatusBar: Boolean = false,
+    val threadPaneEnd: Dp? = null,
 )
-internal typealias CommentScreenHeader = LazyListScope.() -> Unit
 

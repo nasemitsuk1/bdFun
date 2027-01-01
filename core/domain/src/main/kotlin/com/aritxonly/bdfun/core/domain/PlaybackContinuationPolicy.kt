@@ -48,3 +48,11 @@ fun playbackContinuation(
     loopMode == 2 && hasCollection -> PlaybackContinuation.RestartCollection
     else -> PlaybackContinuation.Stop
 }
+
+/**
+ * 播放源准备好后是否自动起播。
+ *
+ * 进页自动播放设置只约束首次进入；播完自动续播触发的切换必须起播一次，不受该设置影响。
+ */
+fun shouldAutoStartPlayback(entryAutoPlay: Boolean, continuing: Boolean): Boolean =
+    entryAutoPlay || continuing

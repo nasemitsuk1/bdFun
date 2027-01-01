@@ -30,8 +30,6 @@ import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.navigation.createRouteIntent
 import com.aritxonly.bdfun.ui.showToast
 import com.aritxonly.teakui.icons.AppGlyph
-import com.aritxonly.teakui.icons.TeakIcons
-import com.aritxonly.teakui.icons.lucide.Award
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -70,10 +68,12 @@ internal fun SpaceProfileDetails(
 
         Spacer(Modifier.height(8.dp))
         SpaceProfileCharge(content, actions)
+        SpaceContractCard(content, actions)
 
         Spacer(Modifier.height(4.dp))
-        Text(
-            text = "UID：$mid",
+        SpaceProfileMetaLine(
+            mid = mid,
+            ipLocation = profile?.ipLocation.orEmpty(),
             color = colors.onBackgroundVariant,
             fontSize = 10.5.sp,
         )
@@ -108,7 +108,7 @@ internal fun SpaceProfileNameActions(
                     )
                 },
             )
-            FollowCapsule(
+            FollowCapsule(mid = content.mid,
                 isSelf = isSelf,
                 followed = followed, mutual = content.snapshot.profile.mutual,
                 busy = followBusy,
@@ -131,7 +131,7 @@ internal fun SpaceOfficialProfile(
     if (verify.isNotBlank()) {
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppGlyph(TeakIcons.Award, size = 13.dp, tint = Color(0xFFB8860B))
+            AppGlyph(com.aritxonly.bdfun.R.drawable.miuix_app_permission_management, size = 13.dp, tint = Color(0xFFB8860B))
             Spacer(Modifier.width(4.dp))
             Text(
                 text = verify,

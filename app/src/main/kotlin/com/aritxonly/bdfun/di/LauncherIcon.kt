@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 import kotlin.system.exitProcess
 
 private val launcherAliases = listOf(
-    LauncherIconModes.PINK to "com.aritxonly.bdfun.LauncherPink",
+    LauncherIconModes.PINK to "com.aritxonly.bdfun.TermsActivity",
     LauncherIconModes.BLUE to "com.aritxonly.bdfun.LauncherBlue",
     LauncherIconModes.ORANGE to "com.aritxonly.bdfun.LauncherOrange",
     LauncherIconModes.GREEN to "com.aritxonly.bdfun.LauncherGreen",
@@ -23,7 +23,7 @@ private val launcherAliases = listOf(
     LauncherIconModes.LEGACY to "com.aritxonly.bdfun.LauncherLegacy",
 )
 
-/** 返回模式对应的固定图标别名。 */
+/** 默认粉色使用继承应用图标的真实入口，其他模式使用别名。 */
 internal fun launcherAliasName(mode: String): String? =
     launcherAliases.firstOrNull { it.first == LauncherIconModes.normalize(mode) }?.second
 
@@ -56,16 +56,17 @@ private fun syncLauncherIcon(context: Context, mode: String) {
     val selected = LauncherIconModes.normalize(mode)
     val pm = context.packageManager
     // 清单相对类名按 namespace 展开，安装包名可能带 .debug 后缀或由 -Ppkg 改写。
-    val entries = listOf(
-        ComponentName(context, com.aritxonly.bdfun.TermsActivity::class.java) to
-            false,
-    ) + launcherAliases.map { (aliasMode, className) ->
-        ComponentName(context, className) to (aliasMode != null && aliasMode == selected)
-    }
+    // 保留旧粉色别名以便升级时能启动，再与真实入口一次性切换，避免重复图标。
+    val entries = launcherAliases + ("" to "com.aritxonly.bdfun.LauncherPink")
     try {
-        val changes = entries.mapNotNull { (component, enabled) ->
-            val desired = if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        val changes = entries.mapNotNull { (entryMode, className) ->
+            val component = ComponentName(context, className)
+            val desired = when {
+                selected == LauncherIconModes.PINK -> PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+                entryMode == selected -> PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                entryMode == LauncherIconModes.PINK -> PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                else -> PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+            }
             if (pm.getComponentEnabledSetting(component) == desired) null
             else PackageManager.ComponentEnabledSetting(component, desired, PackageManager.DONT_KILL_APP)
         }

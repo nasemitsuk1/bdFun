@@ -39,6 +39,7 @@ kotlin-compiler-embeddable = { module = "org.jetbrains.kotlin:kotlin-compiler-em
 coil-core = { module = "io.coil-kt:coil", version.ref = "coil" }
 androidx-browser = { module = "androidx.browser:browser", version = "1.8.0" }
 androidx-core = { module = "androidx.core:core", version.ref = "androidxCore" }
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version = "1.4.1" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidxAnnotation" }
 androidx-arch-core-common = { module = "androidx.arch.core:core-common", version.ref = "archCore" }
 androidx-collection = { module = "androidx.collection:collection", version.ref = "androidxCollection" }

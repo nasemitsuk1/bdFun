@@ -17,7 +17,7 @@ internal fun StartupUpdateDialog(release: UpdateRelease?, onDismiss: () -> Unit,
             TextButton(onClick = {
                 onDismiss()
                 onOpenUpdate()
-            }, miuixText = "查看更新") { Text("查看更新") }
+            }, miuixText = "查看更新", primary = true) { Text("查看更新") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, miuixText = "稍后") { Text("稍后") }

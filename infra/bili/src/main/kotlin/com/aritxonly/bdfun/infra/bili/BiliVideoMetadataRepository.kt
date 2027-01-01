@@ -11,10 +11,15 @@ class BiliVideoMetadataRepository(private val backend: BiliBackend) : VideoMetad
         backend.api.likeDanmaku(cid, id, like)
     }
     override suspend fun relation(mid: Long) = biliOutcome { backend.relation(mid) }
+    override suspend fun relations(mids: List<Long>) = biliOutcome { backend.relations(mids) }
     override suspend fun followers(mid: Long) = biliOutcome { backend.relationStat(mid).second }
     override suspend fun videoCount(mid: Long) = biliOutcome { backend.upVideoCount(mid) }
     override suspend fun online(aid: Long, cid: Long) = biliOutcome { backend.onlineTotal(aid, cid) }
     override suspend fun tags(bvid: String) = biliOutcome { backend.videoTags(bvid) }
+    override suspend fun music(aid: Long, cid: Long) = biliOutcome { backend.api.videoMusic(aid, cid) }
+    override suspend fun musicDetail(musicId: String, aid: Long, cid: Long) = biliOutcome { backend.api.videoMusicDetail(musicId, aid, cid) }
+    override suspend fun updateMusicWish(musicId: String, wish: Boolean) = biliOutcome { backend.api.updateVideoMusicWish(musicId, wish) }
+    override suspend fun musicVideos(musicId: String) = biliOutcome { backend.api.videoMusicVideos(musicId) }
     override suspend fun chapters(aid: Long, cid: Long) = biliOutcome { backend.api.chapters(aid, cid) }
     override suspend fun subtitles(page: SubtitlePage) = biliOutcome { backend.subtitles(page) }
     override suspend fun subtitleCues(url: String) = biliOutcome { backend.subtitleCues(url) }

@@ -93,11 +93,16 @@
         "title": "界面效果",
         "settings": [
           {
-            "pref_name": "blur",
-            "type": "switch",
+            "pref_name": "material_quality",
+            "type": "dropdown",
             "title": "高级材质",
-            "subtitle": "Deadliner 自研玻璃渲染管线，如使用时卡顿可尝试关闭",
-            "default": true
+            "subtitle": "调整玻璃材质的效果与性能",
+            "default": 1,
+            "options": [
+              { "title": "流畅", "value": 0 },
+              { "title": "均衡", "value": 1 },
+              { "title": "精美", "value": 2 }
+            ]
           },
           {
             "pref_name": "animations_enabled",
@@ -110,7 +115,7 @@
             "pref_name": "predictive_back",
             "type": "switch",
             "title": "预测性返回",
-            "default": false
+            "default": true
           },
           {
             "pref_name": "smart_refresh",
@@ -468,6 +473,12 @@
             ]
           },
           {
+            "pref_name": "show_video_music",
+            "type": "switch",
+            "title": "视频详情显示发现音乐",
+            "default": true
+          },
+          {
             "pref_name": "resume_playback",
             "type": "switch",
             "title": "播放进度记忆",
@@ -585,6 +596,13 @@
             "visible_when": "background_play"
           },
           {
+            "pref_name": "pip_play_pause_action",
+            "type": "switch",
+            "title": "画中画播放/暂停按钮",
+            "subtitle": "在画中画小窗显示播放/暂停按钮",
+            "default": true
+          },
+          {
             "pref_name": "show_disc_after_video",
             "type": "switch",
             "title": "退出视频页后继续播放",
@@ -662,6 +680,13 @@
             "pref_name": "show_ip_location",
             "type": "switch",
             "title": "显示评论 IP 属地",
+            "default": true
+          },
+          {
+            "pref_name": "show_contract_badge",
+            "type": "switch",
+            "title": "显示原始粉丝徽章",
+            "subtitle": "在粉丝列表和评论区显示原始粉丝 / 老粉徽章",
             "default": true
           }
         ]
@@ -1091,6 +1116,27 @@
             "pref_name": "contributor_maochenyu",
             "type": "developer",
             "title": "maochenyu-me",
+            "storage": "none",
+            "default": ""
+          },
+          {
+            "pref_name": "contributor_huocai250",
+            "type": "developer",
+            "title": "huocai250",
+            "storage": "none",
+            "default": ""
+          },
+          {
+            "pref_name": "contributor_fantasy529",
+            "type": "developer",
+            "title": "Fantasy529",
+            "storage": "none",
+            "default": ""
+          },
+          {
+            "pref_name": "contributor_headcode_k",
+            "type": "developer",
+            "title": "HeadCode-K",
             "storage": "none",
             "default": ""
           }

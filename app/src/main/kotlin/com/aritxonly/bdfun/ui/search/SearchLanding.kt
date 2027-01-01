@@ -57,46 +57,48 @@ internal fun SearchLanding(
     LaunchedEffect(resetKey, hot.size, discovery.size, history.size) {
         listState.scrollToItem(0)
     }
-    TeakScrollContainer(listState, Modifier.fillMaxSize()) {
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = TeakUiStyle.design.contentInset(16.dp),
-            // 顶栏高度放进列表留白：列表本身铺满窗口，滚上去的内容由顶栏做渐进模糊。
-            // 媒体库搜索的输入栏是页面里真实占位的一行，不再额外留顶栏高度，
-            // 搜索记录紧贴输入框下方（只留 6dp）。
-            top = statusTop + style.topContentPadding + if (style.includeStatusBar) 14.dp else 6.dp,
-            end = TeakUiStyle.design.contentInset(16.dp),
-            bottom = 32.dp,
-        ),
-    ) {
-        // 有关键词时优先给联想；联想还没回来/为空时继续显示搜索记录，
-        // 不能把整页留白，否则从结果页返回会像“什么都没有”。
-        if (style.suggestionsOnly || (query.isNotBlank() && suggestions.isNotEmpty())) {
-            searchSuggestionItems(suggestions, colors, onPickKeyword)
-            return@LazyColumn
-        }
-        // 顺序固定：热搜 → 搜索记录 → 搜索发现。
-        searchHotItems(hot, colors, onPickKeyword)
-        searchHistoryItems(
-            // 只有编辑态才用草稿：非编辑态直接读落盘的列表，外部新增记录不会漏。
-            history = if (historyEdit?.editing == true) historyEdit.visible else history,
-            colors = colors,
-            onPickKeyword = onPickKeyword,
-            onClearHistory = onClearHistory,
-            flat = style.flatHistory,
-            roomy = style.roomyHistory,
-            editing = historyEdit?.editing == true,
-            onBeginEdit = historyEdit?.onBegin,
-            selected = historyEdit?.selected.orEmpty(),
-            onToggle = historyEdit?.onToggle,
-            onDelete = historyEdit?.onDelete,
-            onCancelEdit = historyEdit?.onCancel ?: {},
-        )
-        searchDiscoveryItems(discovery, colors, onPickKeyword)
+    HistoryBurstHost(history, resetKey, onClearHistory) { clear ->
+        TeakScrollContainer(listState, Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = TeakUiStyle.design.contentInset(16.dp),
+                    // 顶栏高度放进列表留白：列表本身铺满窗口，滚上去的内容由顶栏做渐进模糊。
+                    // 媒体库搜索的输入栏是页面里真实占位的一行，不再额外留顶栏高度，
+                    // 搜索记录紧贴输入框下方（只留 6dp）。
+                    top = statusTop + style.topContentPadding + if (style.includeStatusBar) 14.dp else 6.dp,
+                    end = TeakUiStyle.design.contentInset(16.dp),
+                    bottom = 32.dp,
+                ),
+            ) {
+                // 有关键词时优先给联想；联想还没回来/为空时继续显示搜索记录，
+                // 不能把整页留白，否则从结果页返回会像“什么都没有”。
+                if (style.suggestionsOnly || (query.isNotBlank() && suggestions.isNotEmpty())) {
+                    searchSuggestionItems(suggestions, colors, onPickKeyword)
+                    return@LazyColumn
+                }
+                // 顺序固定：热搜 → 搜索记录 → 搜索发现。
+                searchHotItems(hot, colors, onPickKeyword)
+                searchHistoryItems(
+                    // 只有编辑态才用草稿：非编辑态直接读落盘的列表，外部新增记录不会漏。
+                    history = if (historyEdit?.editing == true) historyEdit.visible else history,
+                    colors = colors,
+                    onPickKeyword = onPickKeyword,
+                    onClearHistory = clear,
+                    flat = style.flatHistory,
+                    roomy = style.roomyHistory,
+                    editing = historyEdit?.editing == true,
+                    onBeginEdit = historyEdit?.onBegin,
+                    selected = historyEdit?.selected.orEmpty(),
+                    onToggle = historyEdit?.onToggle,
+                    onDelete = historyEdit?.onDelete,
+                    onCancelEdit = historyEdit?.onCancel ?: {},
+                )
+                searchDiscoveryItems(discovery, colors, onPickKeyword)
 
-    }
+            }
+        }
     }
 }
 

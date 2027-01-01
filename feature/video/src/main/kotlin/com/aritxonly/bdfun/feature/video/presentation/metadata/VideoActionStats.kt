@@ -44,7 +44,10 @@ internal fun ActionStat(
     VideoActionVisual(
         modifier, label, value, icon, { tapFeedback(); onClick() }, state, animatedTint, waveAnchor,
         tripleEnabled = onLongPress != null,
-        iconSize = if (kind == ActionKind.Share) 28.dp else 27.dp,
+        iconSize = when (kind) {
+            ActionKind.ThumbUp, ActionKind.ThumbDown, ActionKind.Share -> 28.dp
+            else -> 27.dp
+        },
     )
 }
 

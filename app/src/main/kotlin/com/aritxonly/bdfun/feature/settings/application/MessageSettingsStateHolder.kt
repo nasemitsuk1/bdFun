@@ -10,6 +10,9 @@ internal class MessageSettingsStateHolder(
 ) : SettingsGroupStateHolder(prefs, values, floats, codec), MessageSettings {
     private val showIpLocationState = stateCell("showIpLocationState", prefs.getBoolean("show_ip_location", true))
 
+    private val showContractBadgeState =
+        stateCell("showContractBadgeState", prefs.getBoolean("show_contract_badge", true))
+
     private val sentHistoryEntryState =
         stateCell("sentHistoryEntryState", prefs.getBoolean("sent_history_entry", true))
 
@@ -30,6 +33,13 @@ internal class MessageSettingsStateHolder(
         set(value) {
             showIpLocationState.value = value
             prefs.edit().putBoolean("show_ip_location", value).apply()
+        }
+
+    override var showContractBadge: Boolean
+        get() = showContractBadgeState.value
+        set(value) {
+            showContractBadgeState.value = value
+            prefs.edit().putBoolean("show_contract_badge", value).apply()
         }
 
     override var sentHistoryEntry: Boolean

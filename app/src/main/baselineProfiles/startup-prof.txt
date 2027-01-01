@@ -1,0 +1,6 @@
+# 仅启动路径；交互路径留在 baseline profile。
+Lcom/aritxonly/bdfun/MainActivity;
+HSPLcom/aritxonly/bdfun/MainActivity;->onCreate(Landroid/os/Bundle;)V
+Lcom/aritxonly/bdfun/AppGraph;
+HSPLcom/aritxonly/bdfun/AppKt;->BdFunApp(Lcom/aritxonly/bdfun/data/SettingsStore;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+HSPLcom/aritxonly/bdfun/MainScaffoldKt;->MainScaffold-Bx497Mc(Lcom/aritxonly/bdfun/feature/settings/presentation/SettingsBindings;Lcom/aritxonly/bdfun/MainShellState;ZJLandroidx/compose/runtime/Composer;I)V

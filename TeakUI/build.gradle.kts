@@ -33,6 +33,7 @@ kotlin {
 
 dependencies {
     implementation(libs.adaptive.teakui)
+    implementation(libs.kyant.shapes)
     implementation(libs.material.color.utilities)
     testImplementation(libs.junit)
 }

@@ -143,8 +143,8 @@ open class MainActivity : BdFunActivity() {
      */
     private fun installScrollToTopDispatcher() {
         val content = findViewById<android.view.ViewGroup>(android.R.id.content) ?: return
-        if (content.findViewWithTag<android.view.View>("scroll-top-dispatcher") != null) return
-        val dispatcher = ScrollToTopDispatcherGroup(this).apply { tag = "scroll-top-dispatcher" }
+        if (content.findViewWithTag<android.view.View>(SCROLL_TO_TOP_DISPATCHER_TAG) != null) return
+        val dispatcher = ScrollToTopDispatcherGroup(this).apply { tag = SCROLL_TO_TOP_DISPATCHER_TAG }
         content.addView(
             dispatcher,
             0,
@@ -255,4 +255,11 @@ open class MainActivity : BdFunActivity() {
         /** 进程级：自动进入竖屏只做一次，退出竖屏回首页后不再弹回来。 */
         var portraitLaunched = false
     }
+}
+
+/** 开屏遮住首页加载过程，等缓存可用或首个当前请求真正结束（成功、空结果或失败）后再退出。 */
+@androidx.compose.runtime.Composable
+private fun BdFunSplash(settings: SettingsStore, dark: Boolean) {
+    val ready by AppGraph.homeFirstScreenReady.collectAsState()
+    com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = dark, ready = ready)
 }

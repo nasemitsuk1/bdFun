@@ -25,8 +25,8 @@ internal fun HomeScreenRoute(
         HomePresentationHost(
             topBarHeight = topBarHeight,
             gridCells = { min, max -> BoundedVideoGridCells(min, max) },
-            card = { video, large, cardAutoPlay, onOpen, onLongClick, onMore, morphState, onMorphTrigger ->
-                HomeFeedCard(video, large, cardAutoPlay, onOpen, onLongClick, onMore, morphState, onMorphTrigger)
+            card = { video, layout, cardAutoPlay, onOpen, onLongClick, onMore, morphState, onMorphTrigger ->
+                HomeFeedCard(video, layout, cardAutoPlay, onOpen, onLongClick, onMore, morphState, onMorphTrigger)
             },
             loading = { color, size -> TeakLoading(color = color, size = size) },
             onMessage = { context.showToast(it) },

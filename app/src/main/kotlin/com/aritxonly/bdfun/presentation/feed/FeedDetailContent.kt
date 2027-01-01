@@ -5,8 +5,9 @@ import com.aritxonly.bdfun.ui.ActivityPageOptions
 import com.aritxonly.bdfun.ui.ActivityPageSlots
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,9 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.aritxonly.teakui.theme.LocalTeakContentColors
@@ -36,6 +35,15 @@ import com.aritxonly.bdfun.ui.TeakActivityScaffold
 internal fun FeedDetailContent(
     dynamic: FeedItem, onBack: () -> Unit,
     commentRoot: Long = 0L, commentTarget: Long = 0L,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        FeedDetailPage(dynamic, onBack, commentRoot, commentTarget, currentFeedDetailPanes(maxWidth))
+    }
+}
+
+@Composable
+private fun FeedDetailPage(
+    dynamic: FeedItem, onBack: () -> Unit, commentRoot: Long, commentTarget: Long, panes: FeedDetailPanes,
 ) {
     val context = LocalContext.current
     val runtime = rememberFeedDetailRuntime(dynamic)
@@ -59,6 +67,8 @@ internal fun FeedDetailContent(
             options = ActivityPageOptions(
                 title = "动态详情",
                 customMorphMenuHost = true,
+                limitContentWidth = false,
+                titleAlwaysVisible = panes.split,
             ),
             disc = ActivityDiscOptions(
                 discLift = com.aritxonly.bdfun.ui.BackgroundDiscDockLift,
@@ -68,11 +78,13 @@ internal fun FeedDetailContent(
                 bottomShade = false,
                 topOverlay = {
                     CommentThreadBackdropLayers(pageState.commentThreadVisible, thread = { CommentThreadOverlaySlot() }) {
-                        PageBottomShade(AppGraph.settings, background = LocalTeakContentColors.current.background)
+                        Box(commentOverlay(panes).fillMaxHeight()) {
+                            PageBottomShade(AppGraph.settings, background = LocalTeakContentColors.current.background)
+                        }
                         // 编辑中铺一层全屏点击层：点页面任何位置都先收起输入框，和视频页一致。
-                        CommentEditorScrim(pageState.replyEditing, pageState.replyAuxiliary) { pageState.dismissReply++ }
+                        CommentEditorScrim(pageState.replyEditing, pageState.replyAuxiliary, pageState.replyBackProgress) { pageState.dismissReply++ }
                         CommentReplyBar(
-                            modifier = Modifier.align(Alignment.BottomCenter),
+                            modifier = commentOverlay(panes),
                             expandedVideoStyle = true,
                             showSyncToDynamic = false,
                             collapsedAction = { FeedDetailActionBar(snapshot, actions) { commentScrollRequest++ } },
@@ -88,16 +100,9 @@ internal fun FeedDetailContent(
             // 不然页面会落回外壳的 grouped 灰，折叠回复和背景同色看不见。
             Box(Modifier.fillMaxSize().background(LocalTeakContentColors.current.background)) {
                 FeedDetailScreen(
-                    snapshot = snapshot, actions = actions, onBack = onBack,
+                    snapshot = snapshot, actions = actions, onBack = onBack, panes = panes,
                     commentRoot = commentRoot, commentTarget = commentTarget, commentScrollRequest = commentScrollRequest,
                 )
-                // 底色进入页面采样层，顶栏仍在其上绘制并渐进模糊；标题和列表位置保持不变。
-                val progress = commentThreadOverlayHost.backdropProgress
-                if (progress > 0f) {
-                    Box(Modifier.fillMaxSize().graphicsLayer {
-                        translationY = (1f - progress.coerceIn(0f, 1f)) * size.height
-                    }.background(LocalTeakContentColors.current.background))
-                }
             }
         }
     }

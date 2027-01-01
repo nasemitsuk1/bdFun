@@ -24,7 +24,7 @@ internal fun VideoScreenLayout(
                     }
                 },
                 player = { viewport -> VideoDetailPlayerWindow(content, presentation, events, inlineLayout,
-                    viewport, holders.ui, actions, holders.metadata, scope) },
+                    viewport, holders.ui, actions, holders.metadata, scope, holders.controllers.detail.continuation) },
                 loading = { modifier, color -> TeakLoading(modifier = modifier, color = color) },
                 togglePlayback = background::togglePlayPause, accentColor = AppAccent, playIcon = TeakIcon.PlayerPlay,
                 onBack = { actions.leaveVideo() }, onHome = { actions.openHome() },

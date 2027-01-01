@@ -33,6 +33,7 @@ internal data class FavoriteFolderOption(
     val title: String,
     val count: Int,
     val selected: Boolean? = null,
+    val unit: String = "个内容",
 )
 
 @Immutable
@@ -61,6 +62,8 @@ internal fun FavoriteFolderSheet(
     onSelect: (Long) -> Unit,
     /** 非 null 时「完成」只提交一次；视频页收藏用它做“选完再保存”。 */
     onConfirm: (() -> Unit)? = null,
+    onCreate: () -> Unit,
+    createLabel: String = "新建收藏夹",
     maxBodyHeight: androidx.compose.ui.unit.Dp? = null,
 ) {
     val holder = remember { FavoriteSheetStateHolder(state) }
@@ -73,8 +76,13 @@ internal fun FavoriteFolderSheet(
         startAction = {
             TeakIconButton(onClick = onDismiss, enabled = !busy) { Icon(teakIcons.Close, "关闭") }
         },
+        endAction = {
+            Text(createLabel, color = MiuixTheme.colorScheme.primary, fontSize = 14.sp,
+                modifier = Modifier.clickable(enabled = show && !busy && !displayed.loading,
+                    role = Role.Button, onClick = onCreate).padding(vertical = 10.dp))
+        },
         bottomBar = {
-            TeakSlotButton(onClick = onConfirm ?: onDismiss, enabled = !busy,
+            TeakSlotButton(onClick = onConfirm ?: onDismiss, enabled = !busy && !displayed.loading,
                 colors = ButtonDefaults.buttonColorsPrimary(), cornerRadius = 20.dp,
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
                 Text(if (busy) "正在保存…" else "完成", color = MiuixTheme.colorScheme.onPrimary)
@@ -95,7 +103,7 @@ internal fun FavoriteFolderSheet(
                     modifier = Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp))
             }
             if (displayed.loading && displayed.folders.isEmpty()) {
-                item("loading") { FolderPlaceholder("正在读取收藏夹…") }
+                item("loading") { FolderPlaceholder("正在加载…") }
             } else if (displayed.folders.isEmpty()) {
                 item("empty") { FolderPlaceholder(displayed.emptyMessage) }
             } else {
@@ -123,7 +131,7 @@ private fun FolderRow(folder: FavoriteFolderOption, pending: Boolean, enabled: B
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(folder.title, color = colors.onSurfaceContainer, fontWeight = FontWeight.Medium,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(if (pending) "正在保存…" else "${folder.count} 个内容", fontSize = 12.sp, color = colors.onSurfaceVariantSummary)
+            Text(if (pending) "正在保存…" else "${folder.count} ${folder.unit}", fontSize = 12.sp, color = colors.onSurfaceVariantSummary)
         }
         if (folder.selected != null) TeakCheckbox(
             state = if (selected) ToggleableState.On else ToggleableState.Off,

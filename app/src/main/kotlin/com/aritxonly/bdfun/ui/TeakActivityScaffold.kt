@@ -148,6 +148,16 @@ private fun androidx.compose.foundation.layout.BoxScope.BackgroundDiscOverlay(
     }
 }
 
+@Composable
+internal fun usesDarkTheme(settings: SettingsBindings): Boolean {
+    val systemDark = isSystemInDarkTheme()
+    return when (settings.darkMode) {
+        1 -> false
+        2 -> true
+        else -> systemDark
+    }
+}
+
 /**
  * 只注入主题、不套页面 chrome 的外壳。
  * 开始页 / 引导页要整屏铺自己的背景和顶栏，用这个。
@@ -157,12 +167,7 @@ fun TeakBareTheme(
     settings: SettingsBindings,
     content: @Composable (dark: Boolean, materialColors: androidx.compose.material3.ColorScheme) -> Unit,
 ) {
-    val systemDark = isSystemInDarkTheme()
-    val dark = when (settings.darkMode) {
-        1 -> false
-        2 -> true
-        else -> systemDark
-    }
+    val dark = usesDarkTheme(settings)
     androidx.compose.runtime.SideEffect {
         com.aritxonly.teakui.theme.TeakUiStyle.style = settings.interfaceStyle
     }

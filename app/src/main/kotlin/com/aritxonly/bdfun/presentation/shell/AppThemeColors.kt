@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.aritxonly.bdfun.core.domain.AppearanceSettings
+import com.aritxonly.bdfun.design.BdFunContainerRadius
 import com.aritxonly.bdfun.design.BdFunPalette
 import com.aritxonly.bdfun.design.SystemMaterialPalette
 import com.aritxonly.bdfun.design.appMaterialColors
@@ -86,6 +87,14 @@ internal fun BdFunTheme(
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
+        com.aritxonly.teakui.material.LocalTeakMaterialQuality provides when (settings.materialQuality) {
+            0 -> com.aritxonly.teakui.material.TeakMaterialQuality.Smooth
+            2 -> com.aritxonly.teakui.material.TeakMaterialQuality.Premium
+            else -> com.aritxonly.teakui.material.TeakMaterialQuality.Balanced
+        },
+        com.aritxonly.bdfun.design.LocalFollowMenu provides { mid, followed, toggle ->
+            com.aritxonly.bdfun.ui.followMenu(mid, followed, toggle)
+        },
         LocalTeakUseProvidedPalette provides colors.useGeneratedPalette,
         com.aritxonly.bdfun.ui.LocalMembership provides AppGraph.membership,
     ) {
@@ -96,8 +105,8 @@ internal fun BdFunTheme(
             lightColors = colors.light,
             darkColors = colors.dark,
             materialColors = colors.material,
-            blurEnabled = settings.blurEnabled,
-            refractionEnabled = settings.refractionEnabled,
+            blurEnabled = settings.materialQuality != 0,
+            refractionEnabled = settings.materialQuality == 2,
             fontScale = settings.fontScale,
             hapticsEnabled = settings.vibrationEnabled,
             predictiveBackEnabled = settings.predictiveBackEnabled,

@@ -21,6 +21,7 @@ internal fun localCommentItem(
     nowMs: Long,
     /** 回复楼里某人时，本地条目也要带上提及，否则刚发出去的 @ 点不开。 */
     mentions: List<CommentMention> = emptyList(),
+    pictures: List<String> = emptyList(),
 ): CommentItem = CommentItem(
     rpid = if (rpid > 0) rpid else nowMs,
     uname = profile?.name ?: "我",
@@ -38,6 +39,7 @@ internal fun localCommentItem(
         root = root,
         parent = parent,
         mentions = mentions,
+        pictures = pictures,
     ),
 )
 

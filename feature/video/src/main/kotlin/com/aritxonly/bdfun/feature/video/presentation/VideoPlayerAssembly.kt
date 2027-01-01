@@ -47,6 +47,7 @@ private fun fullscreenPlayerInfo(content: VideoPlayerContent): FullscreenPlayerI
         chapters = metadata.chapters.takeIf { metadata.chapterCid == content.selection.cid }.orEmpty(),
         video = FullscreenVideoInfo(
             title = detail?.title ?: video.title,
+            authorMid = detail?.ownerMid?.takeIf { it > 0L } ?: video.ownerMid,
             author = detail?.ownerName ?: video.ownerName,
             authorFace = detail?.ownerFace ?: video.ownerFace,
             onlineText = metadata.onlineText,

@@ -13,6 +13,7 @@ import android.os.Looper
 import android.util.Log
 import android.view.PixelCopy
 import android.view.View
+import com.aritxonly.bdfun.ui.OneTakeAnchor
 import com.aritxonly.bdfun.core.navigation.Route
 import com.aritxonly.bdfun.data.VideoItem
 import com.aritxonly.bdfun.feature.video.application.VideoBrowsingState
@@ -49,11 +50,14 @@ object TeakOneTake {
         anchor: Rect?,
         radiusPx: Float,
         foregroundColor: Int = 0,
+        source: OneTakeAnchor? = null,
         fallback: () -> Unit,
     ) {
-        openWith(context, anchor, radiusPx, foregroundColor, fallback) { activity ->
+        openWith(context, anchor, radiusPx, foregroundColor, fallback, source = source) { activity ->
             val snapshot = video.withKnownVideoDimension()
             createRouteIntent(activity, Route.Video(snapshot.bvid, snapshot.aid, snapshot, fromVideoPage = activity is VideoActivity,
+                commentRoot = snapshot.extras.commentRootRpid,
+                commentTarget = snapshot.extras.commentTargetRpid,
                 seekMs = if (snapshot.extras.startPositionIsExplicit) snapshot.startPositionMs.coerceAtLeast(1L) else 0L,
                 epId = snapshot.recommendationEpisodeId))
         }
@@ -104,6 +108,7 @@ object TeakOneTake {
         radiusPx: Float,
         foregroundColor: Int,
         fallback: () -> Unit,
+        source: OneTakeAnchor? = null,
         onLaunched: () -> Unit = {},
         nativeReturnIntent: ((Intent) -> Intent)? = null,
         intentFor: (Activity) -> Intent,

@@ -21,7 +21,7 @@ internal fun LazyListScope.videoLocalCollection(
                 title = video.title, cover = video.cover, duration = video.duration,
                 play = video.play, danmaku = video.danmaku, pubdate = video.pubdate)
         }
-        androidx.compose.foundation.layout.Box(Modifier.descriptionWave(2).padding(start = 16.dp, end = 16.dp, top = 10.dp)) {
+        androidx.compose.foundation.layout.Box(Modifier.descriptionWave(2).padding(start = 16.dp, end = 16.dp, top = videoSectionGap)) {
             VideoCollectionCard(title, episodes, detail.cid, detail.bvid, maxHeight, slots) { episode ->
                 items.firstOrNull { it.bvid == episode.bvid }?.let(onSelect)
             }

@@ -64,11 +64,10 @@ private fun openSettingsTelegramGroup(context: ComponentActivity) {
         .onFailure { context.showToast("无法打开链接") }
 }
 
-internal const val BdFunQqGroup = "852442572"
+internal const val BdFunQqGroup = "476970924"
 
 /** QQ 群：先走 mqqapi 打开群卡片，没装 QQ 就退回网页。 */
-internal fun openSettingsQqGroup(context: android.content.Context) {
-    val group = BdFunQqGroup
+internal fun openSettingsQqGroup(context: android.content.Context, group: String = BdFunQqGroup) {
     val qqScheme = Uri.parse(
         "mqqapi://card/show_pslcard?src_type=internal&version=1&uin=$group&card_type=group&source=qrcode",
     )

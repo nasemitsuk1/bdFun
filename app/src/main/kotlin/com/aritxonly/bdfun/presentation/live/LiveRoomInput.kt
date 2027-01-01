@@ -70,7 +70,7 @@ internal fun BoxScope.LiveInputBar(
         }
     }
     FullscreenCommentTheme {
-        CommentEditorScrim(editing, emoji, ::close)
+        CommentEditorScrim(editing, emoji, dismiss = ::close)
         CommentEditorSheet(
             expanded = editing, showEmoji = emoji, bottomRaise = liveInputBottomRaise(), modifier = modifier,
             trigger = {

@@ -85,10 +85,11 @@ internal fun LiveVideoPlaceholder(
 
 @Composable
 internal fun FollowButton(
+    mid: Long,
     following: Boolean,
     onClick: () -> Unit,
 ) {
-    com.aritxonly.bdfun.design.FollowChip(
+    com.aritxonly.bdfun.design.FollowChip(mid = mid,
         followed = following, surface = Color.White.copy(alpha = .14f),
         accent = AppAccent, secondary = Color.White.copy(alpha = .8f), onClick = onClick,
     )

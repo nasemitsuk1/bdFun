@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.teakui.teakContainerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -17,7 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -63,7 +61,7 @@ internal fun VideoLargeCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(teakContainerShape(14.dp))
+                .clip(FeedCardShape)
                 .background(colors.surfaceContainer)
                 .pointerInput(Unit) {
                     awaitPointerEventScope {

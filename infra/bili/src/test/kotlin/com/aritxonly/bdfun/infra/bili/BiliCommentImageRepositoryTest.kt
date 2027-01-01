@@ -24,4 +24,20 @@ class BiliCommentImageRepositoryTest {
             fail("取消必须传播")
         } catch (cancel: CancellationException) { assertEquals("leave", cancel.message) }
     }
+    @Test fun picturePayloadParsingToleratesEscapesAndGarbage() {
+        val repository = BiliCommentImageRepository { null }
+        assertEquals(
+            listOf("https://example.com/a.jpg?x=1&y=2"),
+            repository.pictureUrls("""[{"url":"https:\/\/example.com\/a.jpg?x=1\u0026y=2"}]"""),
+        )
+        assertEquals(emptyList<String>(), repository.pictureUrls(null))
+        assertEquals(emptyList<String>(), repository.pictureUrls("not json"))
+        assertEquals(emptyList<String>(), repository.pictureUrls("""[{"img_src":""}]"""))
+    }
+    @Test fun ignoresNestedLinksAndKeepsPictureOrder() {
+        val payload = """[{"img_src":"https://example.com/a.jpg","url":"other","meta":{"url":"nested"}},
+            {"img_src":"","url":"https://example.com/b.jpg"},42]"""
+        assertEquals(listOf("https://example.com/a.jpg", "https://example.com/b.jpg"),
+            BiliCommentImageRepository { null }.pictureUrls(payload))
+    }
 }

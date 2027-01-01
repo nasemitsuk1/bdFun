@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import androidx.compose.ui.draw.clip
+import com.aritxonly.bdfun.design.rememberMediaCardShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
@@ -33,8 +34,7 @@ internal fun FeedImageGrid(
     if (images.isEmpty()) return
     val colors = MiuixTheme.colorScheme
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val singleRadiusPx = with(density) { com.aritxonly.teakui.teakContainerRadius().toPx() }
-    val gridRadiusPx = with(density) { com.aritxonly.teakui.teakContainerRadius().toPx() }
+    val shape = rememberMediaCardShape()
     // 点击时从坐标对象取实时边界，无需监听所有祖先的位置变化。
     val coords = remember(images) { mutableMapOf<String, androidx.compose.ui.layout.LayoutCoordinates>() }
     if (images.size == 1) {
@@ -57,14 +57,14 @@ internal fun FeedImageGrid(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(aspect)
-                .clip(com.aritxonly.teakui.teakContainerShape())
+                .clip(shape)
                 .background(colors.surfaceContainerHigh)
                 .onPlaced { coords[url] = it }
                 .clickable(interactionSource = null, indication = null) {
                     onOpen(
                         url,
                         coords[url]?.takeIf { it.isAttached }?.boundsInRoot() ?: Rect.Zero,
-                        singleRadiusPx,
+                        shape.radiusPx(coords[url], density),
                         images.map { coords[it]?.takeIf { coordinates -> coordinates.isAttached }?.boundsInRoot() },
                     )
                 },
@@ -88,14 +88,14 @@ internal fun FeedImageGrid(
                     modifier = Modifier
                         .weight(1f)
                         .aspectRatio(1f)
-                        .clip(com.aritxonly.teakui.teakContainerShape())
+                        .clip(shape)
                         .background(colors.surfaceContainerHigh)
                         .onPlaced { coords[url] = it }
                         .clickable(interactionSource = null, indication = null) {
                             onOpen(
                                 url,
                                 coords[url]?.takeIf { it.isAttached }?.boundsInRoot() ?: Rect.Zero,
-                                gridRadiusPx,
+                                shape.radiusPx(coords[url], density),
                                 images.map { coords[it]?.takeIf { coordinates -> coordinates.isAttached }?.boundsInRoot() },
                             )
                         },

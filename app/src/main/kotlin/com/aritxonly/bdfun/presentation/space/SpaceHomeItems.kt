@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.library.application.historyProgress
+import com.aritxonly.bdfun.ui.FeedCardShape
+import com.aritxonly.bdfun.presentation.common.card.rememberCardRadiusPx
 import com.aritxonly.bdfun.ui.VideoGridCard
 
 internal fun androidx.compose.foundation.lazy.LazyListScope.spaceHomeItems(
@@ -56,12 +58,13 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.spaceHomeItems(
                             Spacer(Modifier.weight(1f))
                         } else {
                             val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
+                            val radiusPx = rememberCardRadiusPx(anchor, FeedCardShape)
                             VideoGridCard(
                                 video = video,
                                 progress = content.snapshot.recent[video.bvid, video.cid]?.historyProgress()?.fraction
                                     ?: video.extras.submissionProgress ?: 0f,
                                 onClick = {
-                                    anchor.open(context, video, 12f * context.resources.displayMetrics.density) { navigateToVideo(context, video) }
+                                    anchor.open(context, video, radiusPx()) { navigateToVideo(context, video) }
                                 },
                                 modifier = Modifier.weight(1f).then(anchor.modifier),
                                 metadata = com.aritxonly.bdfun.ui.VideoGridMetadata.None,

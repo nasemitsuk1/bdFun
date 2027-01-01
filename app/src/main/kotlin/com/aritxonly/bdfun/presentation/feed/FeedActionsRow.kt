@@ -42,7 +42,7 @@ internal fun FeedActionsRow(
         FeedAction(
             modifier = Modifier.weight(1f),
             icon = {
-                AppGlyph(teakIcons.drawables.like(liked), likeTint, size = iconSize * 0.90f,
+                AppGlyph(teakIcons.drawables.like(liked), likeTint, size = iconSize,
                     contentDescription = if (liked) "取消点赞" else "点赞")
             },
             count = item.like,

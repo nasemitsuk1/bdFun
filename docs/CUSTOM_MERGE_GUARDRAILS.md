@@ -2,7 +2,7 @@
 
 > 适用范围：从上游 `QxTeak/bdFun`（`main`）合并代码至个人定制分支 `nasemitsuk1/bdFun`（`custom`）。  
 > 定位：只记录**不可破坏的硬规则**、**高频冲突文件归属**与**合后必做验证**；日常 Bug / UI 灵感与性能待办继续记在外部备忘录，避免本文档膨胀过时。  
-> 文档同步基准：`custom` 分支（2026-12-27，基于上游 `v1.3.0` / `85bae934`，已回退应用内一镜到底转场）。
+> 文档同步基准：`custom` 分支（2027-01-01，基于上游 `v1.4.0` / `199b1168`，已回退应用内一镜到底转场）。
 
 ## 1. 不可破坏的红线原则
 
@@ -28,20 +28,23 @@
 | `app/src/main/kotlin/com/aritxonly/bdfun/di/AppContainer.kt` | **合并** | 保留 `refreshRemoteSettings() = Unit` 禁用云控；不调用 `observeLauncherIcon`，锁定自定义启动图标 |
 | `app/src/main/kotlin/com/aritxonly/bdfun/di/AppAssembly.kt` | **合并** | 保留 `localExposure` 本地隐藏未用设置项（含 `legacy_launcher_icon`） |
 | `app/src/main/kotlin/com/aritxonly/bdfun/UpdateStartupCheck.kt` | **保留 `custom`** | `checkUpdateOnStartup` 开头直接 `return`，禁用冷启动更新弹窗 |
-| `app/src/main/kotlin/com/aritxonly/bdfun/TeakOneTake.kt` / `VendorTransitionActivity.kt` / `OplusOneTake.kt` / `navigation/VivoSharedViewTransition.kt` / `ui/OneTakeAnchor.kt` / `VideoBrowsingNativeReturn.kt` | **保留 `custom` 回退** | 维持 `1200cb9a` 厂商转场 + 非厂商机型跳过 `PixelCopy` 直接原生跳转（含 `openRoom` / `openSeason` 与动态取色背景）；不恢复 `XiaomiTransition.kt` / `OneTakeActivity.kt` / `OneTakeCapture.kt`；确认 `openWith` 在 `nativeReturnIntent != null` 时保留父 `VideoActivity` |
+| `app/src/main/kotlin/com/aritxonly/bdfun/TeakOneTake.kt` / `VendorTransitionActivity.kt` / `OplusOneTake.kt` / `navigation/VivoSharedViewTransition.kt` / `ui/OneTakeAnchor.kt` / `VideoBrowsingNativeReturn.kt` | **保留 `custom` 回退** | 维持 `1200cb9a` 厂商转场 + 非厂商机型跳过 `PixelCopy` 直接原生跳转（含 `openRoom` / `openSeason` 与动态取色背景）；不恢复 `XiaomiTransition.kt` / `OneTakeActivity.kt` / `OneTakeLayers.kt`（仅保留纯截图工具 `OneTakeCapture.kt` 供 `ActivitySlide.kt` 使用）；确认 `openWith` 在 `nativeReturnIntent != null` 时保留父 `VideoActivity` |
 | `app/src/main/kotlin/com/aritxonly/bdfun/VideoActivity.kt` / `FeedDetailActivity.kt` / `LiveRoomActivity.kt` / `LiveRoomRoute.kt` / `presentation/feed/FeedDetailScreen.kt` / `feature/video/.../VideoDetailEffects.kt` | **合并** | 保持继承 `VendorTransitionActivity` 与使用标准 `BackHandler`，不切回上游 `OneTakeActivity` / `OneTakeBackHandler` |
 | `app/src/main/kotlin/com/aritxonly/bdfun/presentation/feed/FeedUpTransition.kt` | **合并** | 保持 `teakSearchUnderlay` 与 `TeakSearchTransitionDefaults.spec()`，不采用上游 `scale203Underlay` / `Scale203.spec` |
 | `app/src/main/kotlin/com/aritxonly/bdfun/Scale203.kt` / `OneTakeCorners.kt` | **合并** | 仅保留供图片查看器使用的 `Scale203`、`smoothFraction` 与 `deviceCornerRadius`，移除 `scale203Underlay` 及未用的 `XiaomiTransition` 辅助类 |
 | `settings.gradle.kts` / `gradle/libs.versions.toml` / `app/build.gradle.kts` / `app/proguard-rules.pro` | **合并** | 保留 `SharedViewKit` ivy 仓库、`gsai.sdk:sharedview-kit`、`compileOnly("com.oplus.animation:viewseamless:1.0.0")` 与 `-dontwarn com.oplus.animation.**` |
 | `app/src/main/kotlin/com/aritxonly/bdfun/presentation/shell/AppThemeColors.kt` | **合并** | `BdFunTheme` 内保留 `ApplyCustomFont(settings.customFontPath, content)` 统一挂载自定义字体 |
-| `tools/setup-adaptive-teakui.py` | **双方合并** | 同时保留上游补丁（如 `gradle/adaptive-teakui/*.patch`）与 `tools/patches/` 本地补丁：`adaptive-teakui-main-navigation.patch`、`adaptive-teakui-sheet-title.patch`、`adaptive-teakui-theme-color-dock.patch` |
+| `tools/setup-adaptive-teakui.py` | **双方合并** | 同时保留上游补丁（`gradle/adaptive-teakui/*.patch`）与 `tools/patches/` 本地补丁：`adaptive-teakui-main-navigation.patch`、`adaptive-teakui-sheet-title.patch`、`adaptive-teakui-theme-color-dock.patch`（`v1.4.0` 升级至 revision `f33e2e96` 后已基于 `material-quality.patch` 重新 rebase） |
 | `app/src/main/kotlin/com/aritxonly/bdfun/MainActivity.kt` / `.../shell/MainShellStateFactory.kt` | **合并** | 保留移除启动闪屏动画、`PushNotificationRouter` 路由优先及 `pendingDynamics` Tab 切换（同时兼容上游 `bilibili://` 路由与底栏搜索关闭） |
 | `app/src/main/kotlin/com/aritxonly/bdfun/presentation/shell/MainFloatingNavigation.kt` / `MainHomeBarContent.kt` / `MainBottomWatchLaterButton.kt` / `MainScaffold.kt` | **合并** | 保留无文字填充底栏、左侧「稍后再看」（含长按快捷菜单）、右侧 Gemini 搜索图标、底栏居中对齐、`LocalBottomButtonEdgePaddingCallback` 与顶部 3 Tab 平衡 |
 | `app/src/main/kotlin/com/aritxonly/bdfun/presentation/shell/homebar/HomeTopBar.kt` | **合并** | 保留搜索栏对称 `16dp` 左右边距与 `10dp` 返回键间距，适配圆形玻璃返回键 |
 | `app/src/main/kotlin/com/aritxonly/bdfun/ui/search/SearchResultsHeader.kt` | **保留 `custom`** | 保留无边框居中标签栏 + 粉色短下划线与纯漏斗筛选图标（不采用上游玻璃胶囊底座） |
 | `app/src/main/kotlin/com/aritxonly/bdfun/ui/search/SearchResultCards.kt` / `.../video/card/GridVideoContent.kt` | **合并** | 保留去 UP 徽章、播放量移至右侧信息行与 `⋮` 同排对齐、日期仅保留 `yyyy-MM-dd` |
-| `app/src/main/kotlin/com/aritxonly/bdfun/presentation/comment/row/CommentRowMetadata.kt` / `CommentRowFooter.kt` / `.../composer/CommentComposerBody.kt` / `CommentEditorSheet.kt` / `.../ui/ScrollTop.kt` | **合并** | 保留时间 / IP / 回复基线对齐与超长 IP 处理、移除收起态评论表情按钮、对齐返回顶部按钮 |
-| `feature/video/.../VideoPageTabs.kt` / `.../metadata/VideoMetadataAuthor.kt` / `VideoMetadataStatistics.kt` | **合并** | 移除残留 `BaselineShift`，保留「简介 / 评论」与「点我发弹幕」垂直居中、收窄后的「+ 关注 / 已关注 / 已互关」胶囊及自定义统计行图标偏移 |
+| `app/src/main/kotlin/com/aritxonly/bdfun/presentation/comment/row/CommentRowMetadata.kt` / `CommentRowFooter.kt` / `.../composer/CommentComposerBody.kt` / `CommentEditorSheet.kt` / `.../ui/ScrollTop.kt` | **合并** | 保留时间 / IP / 回复基线对齐与超长 IP 处理（时间采用上游 `formatRelativeTime`）、移除收起态评论表情按钮、保留 `ComposerTrigger` 的 `material.recipe` / `material.backdrop`、对齐返回顶部按钮 |
+| `app/src/main/kotlin/com/aritxonly/bdfun/presentation/cache/CacheScreen.kt` | **合并** | 保留 `custom` 双 tab（离线缓存 / 本地下载），合入上游 `onOpen = { cacheRadiusPx -> ... }` 与失败重试 `onRetry = { queue.retry(entry.id) }` |
+| `app/src/main/kotlin/com/aritxonly/bdfun/presentation/settings/page/SettingsBrowser.kt` | **合并** | `detail` 路由白名单同时保留 `"CustomPush"` 与上游 `MaterialQualityKey` |
+| `infra/storage/src/test/kotlin/com/aritxonly/bdfun/infra/storage/JsonSettingsIndexCodecTest.kt` | **合并** | 同步实际 `settings-index.json` 条目数（`v1.4.0` 为上游 108 项 + `custom_font` / `custom_push` - `sent_history_entry` = 109 项） |
+| `feature/video/.../VideoPageTabs.kt` / `.../metadata/VideoMetadataAuthor.kt` / `VideoMetadataStatistics.kt` | **合并** | 移除残留 `BaselineShift`，保留「简介 / 评论」与「点我发弹幕」垂直居中、收窄后的「+ 关注 / 已关注 / 已互关」胶囊（需保留 `Capsule` / `AppGlyph` import，并接入上游 `mid` 与 `LocalFollowMenu` 长按选项）及自定义统计行图标偏移（合入标题长按复制） |
 | `feature/video/.../fullscreen/FullscreenSeekBar.kt` / `.../localplayer/LocalPlayerOverlays.kt` | **合并** | 融合上游 `FullscreenScrubActions` / `themedAccent` 与 `custom` 相对跟手拖动逻辑 |
 | `feature/video/.../inline/InlinePlayerChrome.kt` / `InlinePlayerMoreSheet.kt` | **合并** | 保留竖屏顶栏「稍后再看」（替代投屏）、无关闭 X 的 `MiuixBottomSheet` 更多弹窗及 5 快捷项对齐 |
 | `app/src/main/kotlin/com/aritxonly/bdfun/presentation/settings/page/SettingsAboutIdentity.kt` / `SettingsBrowserLists.kt` | **保留 `custom`** | 保留自定义关于页与隐藏捐赠入口 |

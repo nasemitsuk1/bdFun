@@ -19,6 +19,7 @@ internal class GlassGroup(
     val key: GlassSource,
     val region: GlassRegion,
 ) {
+    val divisor = if (key.halfSize) 2 else 1
     private var users = 0
     private var layer: GraphicsLayer? = null
 
@@ -37,9 +38,12 @@ internal class GlassGroup(
         // Auto 会在每个消费者内重放整个正文，必须让区域自身成为离屏层。
         buffer.compositingStrategy = CompositingStrategy.Offscreen
         buffer.clip = true
-        buffer.record(scope, scope.layoutDirection, IntSize(region.width, region.height)) {
-            translate(-region.left.toFloat(), -region.top.toFloat()) {
-                drawLayer(key.source.graphicsLayer)
+        val size = IntSize(sampleExtent(region.width, divisor), sampleExtent(region.height, divisor))
+        buffer.record(scope, scope.layoutDirection, size) {
+            scale(1f / divisor, Offset.Zero) {
+                translate(-region.left.toFloat(), -region.top.toFloat()) {
+                    drawLayer(key.source.graphicsLayer)
+                }
             }
         }
         layer = buffer
@@ -66,7 +70,8 @@ internal class GlassReader(
         // 渐进模糊会按不同倍率多次读取，覆盖范围始终用原控件尺寸判断。
         val fits = region.covers(p.x, p.y, coordinates.size.width, coordinates.size.height,
             padding, source.size.width, source.size.height)
-        val texture = if (fits) group.texture(this) else null
+        // 渐进模糊的清晰端必须回读原图，不能用缩略图放大代替。
+        val texture = if (fits && downscaleFactor >= group.divisor) group.texture(this) else null
         if (texture == null) {
             // 位移可以早于布局通知，越界的一帧直接交还原链。
             with(group.key.source) {
@@ -74,8 +79,8 @@ internal class GlassReader(
             }
             return
         }
-        scale(1f / downscaleFactor.coerceAtLeast(1f), Offset.Zero) {
-            translate(region.left - p.x, region.top - p.y) { drawLayer(texture) }
+        translate((region.left - p.x) / downscaleFactor, (region.top - p.y) / downscaleFactor) {
+            scale(group.divisor / downscaleFactor, Offset.Zero) { drawLayer(texture) }
         }
     }
 }

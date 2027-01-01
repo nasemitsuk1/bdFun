@@ -27,6 +27,8 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
 
+internal val AboutFadeDistance = androidx.compose.ui.unit.Dp(389f)
+
 @Composable
 internal fun SettingsAboutFloatingBackground(
     modifier: Modifier = Modifier,

@@ -1,7 +1,6 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.presentation.common.PageClickSpec
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -190,7 +189,8 @@ private fun FeedTabPage(
         state, scope, context, loggedIn, menuUi, onOpenVideo, onOpenFeed,
     )
     val media = rememberFeedMedia(state, active && loggedIn)
-    val up = rememberFeedUpTransition(state, tabKey, loggedIn, scope, onUpProgress)
+    val up = rememberFeedUpTransition(state, tabKey, loggedIn, scope, onUpProgress, active)
+    FeedUpBackHandler(up, active && loggedIn)
     Box(Modifier.fillMaxSize()) {
         FeedCardMenuAnchorHost(menuUi)
         if (!loggedIn && !sessionLoading) {
@@ -249,5 +249,17 @@ private fun FeedReportHost(state: FeedState, scope: CoroutineScope, context: and
                 state.reportItem = null
             }
         },
+    )
+}
+
+@Composable
+private fun FeedUpBackHandler(up: FeedUpVisual, active: Boolean) {
+    val settings = LocalSettingsBindings.current
+    val predictive = settings.animationsEnabled && settings.predictiveBackEnabled
+    FingerBackHandler(
+        enabled = active && up.upFocus,
+        onPreview = { if (predictive) up.pull.previewBack(it) },
+        onCancel = up.pull::cancelBack,
+        onCommit = { if (predictive) up.pull.commitBack() else up.exitUp() },
     )
 }

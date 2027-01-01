@@ -54,7 +54,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainShellNavigation(set
                 shell.bottom.open()
             } else {
                 searchChrome.reset()
-                ui.showSearch = true
+                ui.openSearch()
                 ui.searchQuery = ""
                 ui.searchSubmitted = null
             }

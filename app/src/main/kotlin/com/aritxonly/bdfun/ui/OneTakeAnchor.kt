@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalView
 import com.aritxonly.bdfun.TeakOneTake
 import com.aritxonly.bdfun.data.VideoItem
@@ -55,7 +56,7 @@ class OneTakeAnchor internal constructor() {
         fallback: () -> Unit,
     ) {
         val color = if (backgroundColor != 0) backgroundColor else this.backgroundColor
-        TeakOneTake.openVideo(context, video, screenRect(), radiusPx, color, fallback)
+        TeakOneTake.openVideo(context, video, screenRect(), radiusPx, color, this, fallback)
     }
 
     /** 从整张动态卡片放大到动态详情。 */
@@ -69,6 +70,9 @@ class OneTakeAnchor internal constructor() {
         val color = if (backgroundColor != 0) backgroundColor else this.backgroundColor
         TeakOneTake.openFeed(context, dynamic, screenRect(), radiusPx, color, fallback)
     }
+
+    // 部分滚出视口时 boundsInRoot 会被裁剪，跟踪位移只能使用未裁剪的原点。
+    internal fun position() = coordinates?.takeIf { it.isAttached }?.positionInRoot()
 
     /** 只在真正起飞时换算一次：布局坐标 → 屏幕矩形。 */
     internal fun screenRect(): Rect? {
@@ -111,17 +115,23 @@ fun rememberOneTakeAnchor(): OneTakeAnchor {
     return anchor
 }
 
-internal fun OneTakeAnchor.openRoom(context: Context, id: Long, fallback: () -> Unit) {
-    TeakOneTake.openWith(context, screenRect(), 12f * context.resources.displayMetrics.density,
+internal fun OneTakeAnchor.openRoom(
+    context: Context, id: Long, radiusPx: Float = 12f * context.resources.displayMetrics.density,
+    fallback: () -> Unit,
+) {
+    TeakOneTake.openWith(context, screenRect(), radiusPx,
         android.graphics.Color.BLACK, fallback) { activity ->
         android.content.Intent(activity, com.aritxonly.bdfun.LiveRoomActivity::class.java)
             .putExtra(com.aritxonly.bdfun.LiveRoomActivity.EXTRA_ROOM_ID, id)
     }
 }
 
-internal fun OneTakeAnchor.openSeason(context: Context, id: Long, fallback: () -> Unit) {
+internal fun OneTakeAnchor.openSeason(
+    context: Context, id: Long, radiusPx: Float = 12f * context.resources.displayMetrics.density,
+    fallback: () -> Unit,
+) {
     if (id <= 0) return fallback()
-    TeakOneTake.openWith(context, screenRect(), 12f * context.resources.displayMetrics.density,
+    TeakOneTake.openWith(context, screenRect(), radiusPx,
         backgroundColor, fallback) { activity ->
         com.aritxonly.bdfun.presentation.pgc.bangumiIntent(activity, id)
     }

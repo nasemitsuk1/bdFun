@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -83,7 +82,30 @@ internal class FeedUpPullController(
     private var dragPx = 0f
     private var job: Job? = null
 
+    private var backStart: Float? = null
+
+    fun previewBack(distance: Float) {
+        if (pressed) return
+        val start = backStart ?: progress().also {
+            job?.cancel()
+            backStart = it
+        }
+        setProgress(feedUpBackProgress(start, distance))
+    }
+
+    fun cancelBack() {
+        if (backStart == null) return
+        animateTo(1f)
+    }
+
+    fun commitBack() {
+        if (pressed) return
+        backStart = null
+        completeExit()
+    }
+
     fun start() {
+        if (backStart != null) return
         job?.cancel()
         pressed = true
         // 支持从动画中途接着拖，不从 0 重新起算。
@@ -91,6 +113,7 @@ internal class FeedUpPullController(
     }
 
     fun drag(deltaPx: Float) {
+        if (!pressed) return
         dragPx = (dragPx + deltaPx).coerceIn(0f, distancePx)
         setProgress(feedUpExitProgress(dragPx, distancePx))
     }
@@ -98,15 +121,23 @@ internal class FeedUpPullController(
     fun end(velocityPx: Float) {
         pressed = false
         if (shouldCompleteFeedUpExit(progress(), velocityPx, flingVelocityPx)) {
-            job?.cancel()
-            job = scope.launch {
-                animate(progress(), 0f, animationSpec = spec) { value, _ -> setProgress(value) }
-                onComplete()
-            }
+            completeExit()
         } else {
             animateTo(1f)
         }
     }
+
+    private fun completeExit() {
+        job?.cancel()
+        job = scope.launch {
+            animate(progress(), 0f, animationSpec = spec) { value, _ -> setProgress(value.coerceIn(0f, 1f)) }
+            // 提交筛选可能需要网络，不能被随后启动的落位动画取消。
+            job = null
+            onComplete()
+        }
+    }
+
+    fun dispose() { job?.cancel() }
 
     fun cancel() {
         pressed = false
@@ -115,9 +146,14 @@ internal class FeedUpPullController(
 
     /** 供外部（返回键 / 底栏返回）把动画播到目标；不会触发 [onComplete]。 */
     fun animateTo(target: Float) {
+        backStart = null
         job?.cancel()
+        if (progress() == target) {
+            job = null
+            return
+        }
         job = scope.launch {
-            animate(progress(), target, animationSpec = spec) { value, _ -> setProgress(value) }
+            animate(progress(), target, animationSpec = spec) { value, _ -> setProgress(value.coerceIn(0f, 1f)) }
         }
     }
 }
@@ -126,8 +162,7 @@ internal class FeedUpPullController(
  * UP 页的进出状态：点头像 → 上移开新页；点「全部动态」/返回键 → 原路退回。
  *
  * 之所以把底层列表冻结一份：`filterTo` 会立刻把 `state.items` 换成目标 UP 的内容，
- * 直接复用会出现「卡片先消失、空白再上移」的闪帧；滚动位置同理（`enterUp` 会把
- * `state.listState` 归零，退让层要停在用户原来看到的位置）。
+ * 分类列表在前后台始终使用同一份网格状态，回到分类时不换列表、不重置位置。
  */
 @Composable
 internal fun rememberFeedUpTransition(
@@ -137,9 +172,10 @@ internal fun rememberFeedUpTransition(
     scope: CoroutineScope,
     /** 同一份一镜到底进度上报给主壳：顶部分段与内容必须共用一条时间线。 */
     onProgress: (Float) -> Unit = {},
+    active: Boolean = true,
 ): FeedUpVisual {
     val upFocus = state.filterMid != null
-    val control = rememberFeedUpControl(state, tabKey, loggedIn, scope, upFocus, onProgress)
+    val control = rememberFeedUpControl(state, tabKey, loggedIn, scope, upFocus, onProgress, active)
     // 卡片顶上边距是「顶栏高 + 8dp」、内部还有 14dp，新顶栏只有 4dp：
     // 把 UP 页整块下移这个差值起步，头像看起来就是从列表里那张卡片升上来的。
     val risePx = with(LocalDensity.current) { (FeedTopBarHeight + 16.dp).toPx() }
@@ -181,49 +217,51 @@ private fun rememberFeedUpControl(
     scope: CoroutineScope,
     upFocus: Boolean,
     onProgress: (Float) -> Unit,
+    active: Boolean,
 ): FeedUpControl {
     var entryMid by remember(state) { mutableStateOf(state.filterMid) }
     var entrySequence by remember(state) { mutableIntStateOf(0) }
     var underlayItems by remember { mutableStateOf(state.items) }
-    val underlayList = remember(state) { LazyStaggeredGridState() }
+    val underlayList = state.categoryList
     LaunchedEffect(state.items, upFocus) {
         if (!upFocus) underlayItems = state.items
     }
     // 从「全部动态」进入某个 UP：提交筛选后由 pager 直接组合出目标页。
-    val enterUp: (Long) -> Unit = { mid ->
-        scope.launch {
-            underlayItems = state.items
-            underlayList.requestScrollToItem(state.listState.firstVisibleItemIndex, state.listState.firstVisibleItemScrollOffset)
-            state.listState.requestScrollToItem(0)
-            entryMid = mid
-            entrySequence++
-            state.filterTo(mid)
+    val enterUp: (Long) -> Unit = remember(state, scope, underlayList) {
+        { mid ->
+            scope.launch {
+                underlayItems = state.items
+                entryMid = mid
+                entrySequence++
+                state.filterTo(mid)
+            }
         }
     }
     // 所有退出入口都先清筛选，切回当前分类，并留一份退场预览。
-    val exit = suspend {
-        state.filterMid?.let { state.seedPreview(it, state.items) }
-        state.exitUpFocus(tabKey, loggedIn)
+    val exit = remember(state, tabKey, loggedIn) {
+        suspend {
+            state.filterMid?.let { state.seedPreview(it, state.items) }
+            state.exitUpFocus(tabKey, loggedIn)
+        }
     }
-    val exitUp: () -> Unit = { scope.launch { exit() } }
-    BackHandler(enabled = upFocus, onBack = exitUp)
-    // 和搜索一镜到底同一条弹簧（阻尼 0.97 / stiffness 247）。
-    val spec: AnimationSpec<Float> = if (LocalSettingsBindings.current.animationsEnabled) {
-        TeakSearchTransitionDefaults.spec()
-    } else {
-        tween(0)
+    val exitUp: () -> Unit = remember(scope, exit) { { scope.launch { exit() }; Unit } }
+    // 配置不变时保留控制器与动画任务，避免无关重组打断手势。
+    val animationsEnabled = LocalSettingsBindings.current.animationsEnabled
+    val spec: AnimationSpec<Float> = remember(animationsEnabled) {
+        if (animationsEnabled) TeakSearchTransitionDefaults.spec() else tween(0)
     }
     var progress by remember { mutableFloatStateOf(if (upFocus) 1f else 0f) }
     // 主壳顶部 segment 不能自己跑一条补间：这里把内容正在用的进度原样上报。
     val reportProgress by rememberUpdatedState(onProgress)
     val readProgress = remember { { progress } }
-    LaunchedEffect(readProgress) {
-        snapshotFlow { readProgress() }.collect { reportProgress(it) }
+    LaunchedEffect(readProgress, active) {
+        // 邻页也保持组合，但只有落定且可见的分类可以控制主壳顶栏。
+        if (active) snapshotFlow { readProgress() }.collect { reportProgress(it) }
     }
     val density = LocalDensity.current
     val distancePx = with(density) { FeedUpExitPullDistance.toPx() }
     val flingPx = with(density) { FeedUpExitFlingVelocity.toPx() }
-    val pull = remember(scope, spec, state, tabKey, loggedIn) {
+    val pull = remember(scope, spec, state, tabKey, loggedIn, distancePx, flingPx) {
         FeedUpPullController(
             scope = scope,
             progress = { progress },
@@ -233,6 +271,9 @@ private fun rememberFeedUpControl(
             spec = spec,
             onComplete = exit,
         )
+    }
+    androidx.compose.runtime.DisposableEffect(pull) {
+        onDispose { pull.dispose() }
     }
     // 筛选变化（进入/返回键/底栏返回）时补间；手指按着拖拽条时让位给跟手进度。
     LaunchedEffect(upFocus, pull) {
@@ -268,32 +309,28 @@ internal fun FeedUpLayers(
         val underlayMedia = remember(media, up.upFocus) {
             if (up.upFocus) media.copy(autoPlay = false) else media
         }
+        val underlayAlpha = remember(up.progress) { { (1f - up.progress()).coerceIn(0f, 1f) } }
         Box(
             Modifier.fillMaxSize()
                 // 进场动画期间底下的列表只是残影，不要接点击（它会露出点卡片/点头像）。
                 .blockTouches(up.upFocus)
-                .teakSearchUnderlay(up.progress, alpha = { (1f - up.progress()).coerceIn(0f, 1f) }),
+                .teakSearchUnderlay(up.progress, alpha = underlayAlpha),
         ) {
-            val content: @Composable () -> Unit = {
+            // 进度归零后仅切换数据，保留刷新容器和卡片节点，避免重新加载封面闪一帧。
+            com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
+                isRefreshing = !up.upFocus && showRefresh.value && state.refreshing,
+                onRefresh = {
+                    if (!up.upFocus) scope.launch {
+                        showRefresh.value = true
+                        try { state.refresh(loggedIn) } finally { showRefresh.value = false }
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = statusTop + FeedTopBarHeight),
+            ) {
                 FeedContent(state, statusTop, actions, underlayMedia, up.cardRing, up.enterUp, up.exitUp,
                     items = if (up.upFocus) up.underlayItems else state.items,
-                    listState = if (up.upFocus) up.underlayList else state.listState)
-            }
-            if (up.upFocus) {
-                content()
-            } else {
-                com.aritxonly.bdfun.feature.home.presentation.AppPullToRefresh(
-                    isRefreshing = showRefresh.value && state.refreshing,
-                    onRefresh = {
-                        scope.launch {
-                            showRefresh.value = true
-                            try { state.refresh(loggedIn) } finally { showRefresh.value = false }
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(top = statusTop + FeedTopBarHeight),
-                    content = content,
-                )
+                    listState = up.underlayList)
             }
         }
     }

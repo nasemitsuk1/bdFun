@@ -1,0 +1,1163 @@
+diff --git a/adapter/src/main/kotlin/com/aritxonly/teakui/material/TeakMaterialQuality.kt b/adapter/src/main/kotlin/com/aritxonly/teakui/material/TeakMaterialQuality.kt
+new file mode 100644
+index 00000000..b7b4adfb
+--- /dev/null
++++ b/adapter/src/main/kotlin/com/aritxonly/teakui/material/TeakMaterialQuality.kt
+@@ -0,0 +1,8 @@
++package com.aritxonly.teakui.material
++
++import androidx.compose.runtime.staticCompositionLocalOf
++
++enum class TeakMaterialQuality { Smooth, Balanced, Premium }
++
++// 未接入分档的宿主继续沿用已有光学配置。
++val LocalTeakMaterialQuality = staticCompositionLocalOf { TeakMaterialQuality.Premium }
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/chrome/TeakPageLayers.kt b/components/src/main/kotlin/com/aritxonly/teakui/chrome/TeakPageLayers.kt
+index b237d6d4..cff5519a 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/chrome/TeakPageLayers.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/chrome/TeakPageLayers.kt
+@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.Shape
++import androidx.compose.ui.graphics.graphicsLayer
+ import com.aritxonly.teakui.TeakOverlayTopBarMaterial
+ import com.aritxonly.teakui.adapter.LocalThemeAdapter
+ import com.aritxonly.teakui.material.LocalTeakMaterialSpec
+@@ -29,7 +30,9 @@ fun Modifier.teakPageCapture(): Modifier = LocalThemeAdapter.current.capturePage
+
+ @Composable
+ fun TeakPageSourceBox(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+-    Box(modifier) { TeakPageRecording { content() } }
++    // 正文与底片都会调用 drawContent，让两者引用同一份随子节点更新的显示列表。
++    val source = if (LocalTeakMaterialSpec.current.textureBlurEnabled) modifier.graphicsLayer() else modifier
++    Box(source) { TeakPageRecording { content() } }
+ }
+
+ @Composable
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/material/GlassMaterialModifier.kt b/components/src/main/kotlin/com/aritxonly/teakui/material/GlassMaterialModifier.kt
+index a3823402..e8ce4fbe 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/material/GlassMaterialModifier.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/material/GlassMaterialModifier.kt
+@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.lerp
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.Shape
+ import androidx.compose.ui.graphics.TileMode
++import com.aritxonly.teakui.LocalTeakThemeMode
+ import com.aritxonly.teakui.material.TeakMaterialSpec
+ import com.aritxonly.teakui.material.advancedTextureBlur
+ import com.aritxonly.teakui.material.rememberBlurColors
+@@ -34,7 +35,8 @@ fun Modifier.teakGlassMaterial(
+     blurRadiusOverride: Float? = null,
+     tintAlphaOverride: Float? = null,
+ ): Modifier {
+-    if (advancedMaterial.useOfficialMiuixGlass && advancedMaterial.textureBlurEnabled &&
++    val quality = LocalTeakMaterialQuality.current
++    if (quality == TeakMaterialQuality.Premium && advancedMaterial.useOfficialMiuixGlass && advancedMaterial.textureBlurEnabled &&
+         backdrop != null && isRuntimeShaderSupported()) {
+         // Keep the seeded emphasis action's colour in the official shaded control path.
+         val isChromatic = tintStyle != GlassTintStyle.Neutral
+@@ -85,15 +87,20 @@ fun Modifier.teakGlassMaterial(
+         blendGlassTintComposites(seedComposite,
+             resolveGlassTintComposite(neutralTint, GlassTintStyle.Neutral, isDark), interaction.neutralTintProgress)
+     } else seedComposite
+-    val canDrawBackdrop = resolvedMaterial.textureBlurEnabled && backdrop != null
+-    val canDrawOpticalStack = canDrawBackdrop &&
++    val canDrawBackdrop = quality != TeakMaterialQuality.Smooth && resolvedMaterial.textureBlurEnabled && backdrop != null
++    val canDrawOpticalStack = canDrawBackdrop && quality == TeakMaterialQuality.Premium &&
+         recipe.refraction.enabled &&
+         isRuntimeShaderSupported()
+-    val sample = if (canDrawOpticalStack) {
+-        rememberGlassSample(requireNotNull(backdrop))
++    val balanced = canDrawBackdrop && quality == TeakMaterialQuality.Balanced &&
++        minOf(resolvedMaterial.resolvedBlurRadiusX, resolvedMaterial.resolvedBlurRadiusY) >= 8f
++    // 普通磨砂沿用 MIUIX 的自适应降采样，给滤镜留足边界后再共享底片。
++    val sample = if (canDrawBackdrop) {
++        val radius = if (canDrawOpticalStack || balanced) 0f else
++            maxOf(resolvedMaterial.resolvedBlurRadiusX, resolvedMaterial.resolvedBlurRadiusY)
++        rememberGlassSample(requireNotNull(backdrop), radius)
+     } else null
+     val material = when {
+-        canDrawOpticalStack -> (sample?.position ?: Modifier).glassOpticalBackdrop(
++        canDrawOpticalStack || balanced -> (sample?.position ?: Modifier).glassOpticalBackdrop(
+             backdrop = sample?.reader() ?: requireNotNull(backdrop),
+             shape = shape,
+             material = resolvedMaterial,
+@@ -101,17 +108,18 @@ fun Modifier.teakGlassMaterial(
+             recipe = recipe,
+             interaction = interaction,
+             isDark = isDark,
+-            segmentMask = if (shape === HyperSegmentCapsule) remember { HyperSegmentContourMask() } else null,
++            balanced = balanced,
++            segmentMask = if (!balanced && shape === HyperSegmentCapsule) remember { HyperSegmentContourMask() } else null,
+         )
+
+         canDrawBackdrop -> {
+             val blurColors = resolvedMaterial.rememberBlurColors(
+                 additionalBlendColors = listOf(BlendColorEntry(tintComposite.fallbackTint)),
+             )
+-            Modifier
++            (sample?.position ?: Modifier)
+                 .advancedTextureBlur(
+                     advancedMaterial = resolvedMaterial,
+-                    backdrop = requireNotNull(backdrop),
++                    backdrop = sample?.reader() ?: requireNotNull(backdrop),
+                     shape = shape,
+                     colors = blurColors,
+                 )
+@@ -122,8 +130,10 @@ fun Modifier.teakGlassMaterial(
+     }
+
+     // The highlight draws after the sampled material, without an extra darkening layer.
+-    return glassBoundary(shape, recipe.edgeOptics, isDark, optical = canDrawOpticalStack)
+-        .then(material)
++    val boundary = if (usesHyperRim(LocalTeakThemeMode.current, quality, canDrawBackdrop)) {
++        hyperBalancedRim(shape, isDark)
++    } else glassBoundary(shape, recipe.edgeOptics, isDark, optical = canDrawOpticalStack)
++    return boundary.then(material)
+ }
+
+ internal data class GlassTintComposite(
+@@ -213,6 +223,7 @@ internal fun resolveGlassTintComposite(
+  * A single backdrop effect chain keeps the Gaussian blur inside the refractive lens:
+  * color treatment -> full material blur -> rounded-rectangle lens -> gentle softening.
+  */
++@Composable
+ private fun Modifier.glassOpticalBackdrop(
+     backdrop: Backdrop,
+     shape: Shape,
+@@ -222,104 +233,86 @@ private fun Modifier.glassOpticalBackdrop(
+     interaction: GlassMaterialInteraction,
+     isDark: Boolean,
+     segmentMask: HyperSegmentContourMask?,
+-): Modifier = drawBackdrop(
+-    backdrop = backdrop,
+-    shape = { shape },
+-    effects = effects@{
+-        val maxBlurRadius = recipe.blur.maxRadius.coerceAtLeast(0f)
+-        val blurRadiusX = (material.blurRadiusX ?: material.blurRadius)
+-            .coerceIn(0f, maxBlurRadius)
+-        val blurRadiusY = (material.blurRadiusY ?: material.blurRadius)
+-            .coerceIn(0f, maxBlurRadius)
+-        val refraction = recipe.refraction
+-        val postBlurRadiusPx = if (recipe.layering.postRefractionBlurEnabled) {
+-            recipe.layering.postRefractionBlurRadius.toPx().coerceAtLeast(0f)
+-        } else {
+-            0f
+-        }
+-        // Native BlurEffect does not reserve sampling padding (unlike MIUIX blur()).
+-        // Keep its full kernel and the refracted samples inside the recorded backdrop.
+-        val effectPaddingPx = glassEffectPadding(
+-            blurRadiusX, blurRadiusY, postBlurRadiusPx,
+-            refraction.amount.toPx() * interaction.refractionScale.coerceAtLeast(0f),
+-            refraction.chromaticAberration.toPx(),
+-        )
+-        // 0.9.5 会按可用背景逐边夹 padding，而 shader 只有一个对称的 content_origin；
+-        // 贴近屏幕边缘的控件会因此采样偏移，出现半圆分界或方角接缝。这里不再申请扩层，
+-        // 折射直接钳在内容区内，牺牲一点边缘折射换取轮廓稳定。
+-        padding = 0f
++    balanced: Boolean,
++): Modifier {
++    val factor = if (balanced) 2f else 1f
++    val limit = recipe.blur.maxRadius.coerceAtLeast(0f)
++    val x = (material.blurRadiusX ?: material.blurRadius).coerceIn(0f, limit) / factor
++    val y = (material.blurRadiusY ?: material.blurRadius).coerceIn(0f, limit) / factor
++    val post = with(androidx.compose.ui.platform.LocalDensity.current) {
++        if (!balanced && recipe.layering.postRefractionBlurEnabled) recipe.layering.postRefractionBlurRadius.toPx() else 0f
++    }
++    // 只缓存不可变滤镜，避免动画帧重复创建。可变 shader 仍由各控件独立持有。
++    val blur = remember(x, y) { if (x > 0f || y > 0f) BlurEffect(x, y, TileMode.Clamp) else null }
++    val softening = remember(post) { if (post > 0f) BlurEffect(post, post, TileMode.Clamp) else null }
++    return drawBackdrop(
++        backdrop = backdrop,
++        shape = { shape },
++        effects = effects@{
++            val refraction = recipe.refraction
++            // 0.9.5 会按可用背景逐边夹 padding，而 shader 只有一个对称的 content_origin；
++            // 贴近屏幕边缘的控件会因此采样偏移，出现半圆分界或方角接缝。这里不再申请扩层，
++            // 折射直接钳在内容区内，牺牲一点边缘折射换取轮廓稳定。
++            padding = 0f
++            downscaleFactor = factor
+
+-        colorControls(
+-            brightness = material.blurBrightness,
+-            contrast = material.blurContrast,
+-            saturation = material.blurSaturation,
+-        )
+-        if (blurRadiusX > 0f || blurRadiusY > 0f) {
+-            effect(
+-                BlurEffect(
+-                    radiusX = blurRadiusX,
+-                    radiusY = blurRadiusY,
+-                    edgeTreatment = TileMode.Clamp,
+-                ),
++            colorControls(
++                brightness = material.blurBrightness,
++                contrast = material.blurContrast,
++                saturation = material.blurSaturation,
+             )
+-        }
+-        runtimeShaderEffect(
+-            key = if (segmentMask == null) GlassRefractionShaderKey else "teak_hyper_segment_lens_v1",
+-            shaderString = if (segmentMask == null) GlassRefractionShader else HyperSegmentRefractionShader,
+-            uniformShaderName = "source",
+-        ) {
+-            val highlight = recipe.edgeOptics.highlightAlpha(isDark)
+-            if (segmentMask != null && !size.isEmpty()) {
+-                setInputShader("contourDepth", segmentMask.at(size, this@effects, layoutDirection))
++            if (blur != null) effect(blur)
++            if (balanced) return@effects
++            runtimeShaderEffect(
++                key = if (segmentMask == null) GlassRefractionShaderKey else "teak_hyper_segment_lens_v1",
++                shaderString = if (segmentMask == null) GlassRefractionShader else HyperSegmentRefractionShader,
++                uniformShaderName = "source",
++            ) {
++                val highlight = recipe.edgeOptics.highlightAlpha(isDark)
++                if (segmentMask != null && !size.isEmpty()) {
++                    setInputShader("contourDepth", segmentMask.at(size, this@effects, layoutDirection))
++                }
++                setFloatUniform("content_origin", 0f, 0f)
++                setFloatUniform("content_size", size.width, size.height)
++                setFloatUniform(
++                    "corner_radius",
++                    recipe.geometry.cornerRadius?.toPx() ?: (size.height / 2f),
++                )
++                setFloatUniform("refraction_height", refraction.height.toPx())
++                setFloatUniform("highlight_width", recipe.edgeOptics.rimWidth.toPx())
++                setFloatUniform(
++                    "refraction_amount",
++                    refraction.amount.toPx() * interaction.refractionScale.coerceAtLeast(0f),
++                )
++                setFloatUniform("depth_effect", refraction.depthEffect.coerceIn(0f, 1f))
++                setFloatUniform("chromatic_aberration", refraction.chromaticAberration.toPx())
++                setFloatUniform("noise_coefficient", material.noiseCoefficient.coerceAtLeast(0f))
++                setFloatUniform(
++                    "highlight_alpha",
++                    (highlight * interaction.highlightScale.coerceAtLeast(0f)).coerceIn(0f, 1f),
++                )
++                setFloatUniform(
++                    "highlight_gray",
++                    recipe.edgeOptics.highlightGray.coerceIn(0f, 1f),
++                )
+             }
+-            setFloatUniform("content_origin", 0f, 0f)
+-            setFloatUniform("content_size", size.width, size.height)
+-            setFloatUniform(
+-                "corner_radius",
+-                recipe.geometry.cornerRadius?.toPx() ?: (size.height / 2f),
+-            )
+-            setFloatUniform("refraction_height", refraction.height.toPx())
+-            setFloatUniform("highlight_width", recipe.edgeOptics.rimWidth.toPx())
+-            setFloatUniform(
+-                "refraction_amount",
+-                refraction.amount.toPx() * interaction.refractionScale.coerceAtLeast(0f),
+-            )
+-            setFloatUniform("depth_effect", refraction.depthEffect.coerceIn(0f, 1f))
+-            setFloatUniform("chromatic_aberration", refraction.chromaticAberration.toPx())
+-            setFloatUniform("noise_coefficient", material.noiseCoefficient.coerceAtLeast(0f))
+-            setFloatUniform(
+-                "highlight_alpha",
+-                (highlight * interaction.highlightScale.coerceAtLeast(0f)).coerceIn(0f, 1f),
+-            )
+-            setFloatUniform(
+-                "highlight_gray",
+-                recipe.edgeOptics.highlightGray.coerceIn(0f, 1f),
+-            )
+-        }
+-        if (postBlurRadiusPx > 0f) {
+-            effect(
+-                BlurEffect(
+-                    radiusX = postBlurRadiusPx,
+-                    radiusY = postBlurRadiusPx,
+-                    edgeTreatment = TileMode.Clamp,
+-                ),
+-            )
+-        }
+-    },
+-    onDrawSurface = {
+-        drawRect(tintComposite.baseTint)
+-        if (tintComposite.colorizeTint.alpha > 0f) {
+-            drawRect(
+-                color = tintComposite.colorizeTint,
+-                blendMode = BlendMode.Color,
+-            )
+-        }
+-        if (tintComposite.liftTint.alpha > 0f) {
+-            drawRect(
+-                color = tintComposite.liftTint,
+-                blendMode = BlendMode.Screen,
+-            )
+-        }
+-    },
+-    contentBlendMode = material.blurContentBlendMode,
+-)
++            if (softening != null) effect(softening)
++        },
++        onDrawSurface = {
++            drawRect(tintComposite.baseTint)
++            if (tintComposite.colorizeTint.alpha > 0f) {
++                drawRect(
++                    color = tintComposite.colorizeTint,
++                    blendMode = BlendMode.Color,
++                )
++            }
++            if (tintComposite.liftTint.alpha > 0f) {
++                drawRect(
++                    color = tintComposite.liftTint,
++                    blendMode = BlendMode.Screen,
++                )
++            }
++        },
++        contentBlendMode = material.blurContentBlendMode,
++    )
++}
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/material/GlassRefractionShader.kt b/components/src/main/kotlin/com/aritxonly/teakui/material/GlassRefractionShader.kt
+index c66b6afc..753dec89 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/material/GlassRefractionShader.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/material/GlassRefractionShader.kt
+@@ -77,7 +77,7 @@ private const val lens = """
+         );
+         float2 dispersion = normal * chromatic_aberration * lens;
+         half4 color = source.eval(refractedPosition);
+-        if (chromatic_aberration > 0.001) {
++        if (chromatic_aberration > 0.001 && lens > 0.0) {
+             half4 redSample = source.eval(clamp(refractedPosition - dispersion, sampleMin, sampleMax));
+             half4 blueSample = source.eval(clamp(refractedPosition + dispersion, sampleMin, sampleMax));
+             color.r = redSample.r;
+@@ -87,7 +87,9 @@ private const val lens = """
+         float edgeWidth = max(0.5, highlight_width);
+         float rim = 1.0 - smoothstep(0.0, edgeWidth, innerDepth);
+         float2 lightDirection = normalize(float2(-0.58, -0.82));
+-        float directional = pow(abs(dot(normal, lightDirection)), 4.0);
++        float light = dot(normal, lightDirection);
++        float squared = light * light;
++        float directional = squared * squared;
+         float edgeLight = highlight_alpha * rim * (0.30 + directional * 0.70);
+         color.rgb = mix(color.rgb, half3(highlight_gray), half(edgeLight));
+
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/material/HyperBalancedRim.kt b/components/src/main/kotlin/com/aritxonly/teakui/material/HyperBalancedRim.kt
+new file mode 100644
+index 00000000..77567227
+--- /dev/null
++++ b/components/src/main/kotlin/com/aritxonly/teakui/material/HyperBalancedRim.kt
+@@ -0,0 +1,17 @@
++package com.aritxonly.teakui.material
++
++import androidx.compose.foundation.border
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Shape
++import androidx.compose.ui.unit.dp
++import com.aritxonly.teakui.ThemeMode
++import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
++
++internal fun usesHyperRim(theme: ThemeMode, quality: TeakMaterialQuality, hasBackdrop: Boolean) =
++    theme == ThemeMode.Hyper && quality == TeakMaterialQuality.Balanced && hasBackdrop
++
++// 用单色细边跟随真实胶囊轮廓。明暗主题只调整亮度，不按光源方向分配强度。
++internal fun Modifier.hyperBalancedRim(shape: Shape, isDark: Boolean): Modifier {
++    val stroke = GlassEdgeStrokes.forTheme(isDark)
++    return border(0.5.dp, stroke.color.copy(alpha = if (isDark) .18f else .56f), shape)
++}
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBar.kt b/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBar.kt
+index 388736c6..7f818f1a 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBar.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/navigation/TeakFloatingTabBar.kt
+@@ -46,6 +46,10 @@ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.CompositingStrategy
++import androidx.compose.ui.graphics.LayerOutsets
++import com.aritxonly.teakui.material.LocalTeakMaterialQuality
++import com.aritxonly.teakui.material.TeakMaterialQuality
+ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.TransformOrigin
+@@ -115,6 +119,7 @@ fun TeakFloatingTabBar(
+ ) {
+     if (items.isEmpty()) return
+
++    val premium = LocalTeakMaterialQuality.current == TeakMaterialQuality.Premium
+     val currentOnItemDragged by androidx.compose.runtime.rememberUpdatedState(onItemDragged)
+     val selectedIndex = items.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
+     val themedContentColor = MiuixTheme.colorScheme.onSurfaceContainer
+@@ -200,8 +205,11 @@ fun TeakFloatingTabBar(
+                 ),
+                 backdrop = backdrop,
+             ) {}
+-            // 角标要绘在玻璃底片的裁剪边界外。
+-            Box(Modifier.matchParentSize()) {
++            // 与实时光学层分开合成，避免滚动时重画前景。角标仍允许越过玻璃边界。
++            Box(Modifier.matchParentSize().then(if (premium) Modifier.graphicsLayer {
++                compositingStrategy = CompositingStrategy.Offscreen
++                outsets = LayerOutsets(8.dp, 8.dp, 8.dp, 8.dp)
++            } else Modifier)) {
+                 BoxWithConstraints(
+                     modifier = Modifier
+                         .fillMaxSize()
+diff --git a/components/src/test/kotlin/com/aritxonly/teakui/material/HyperBalancedRimTest.kt b/components/src/test/kotlin/com/aritxonly/teakui/material/HyperBalancedRimTest.kt
+new file mode 100644
+index 00000000..65e05de1
+--- /dev/null
++++ b/components/src/test/kotlin/com/aritxonly/teakui/material/HyperBalancedRimTest.kt
+@@ -0,0 +1,16 @@
++package com.aritxonly.teakui.material
++
++import com.aritxonly.teakui.ThemeMode
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Test
++
++class HyperBalancedRimTest {
++    @Test fun onlyHyperBalancedGlassGetsTheUniformRim() {
++        for (theme in ThemeMode.entries) for (quality in TeakMaterialQuality.entries) {
++            assertEquals(theme == ThemeMode.Hyper && quality == TeakMaterialQuality.Balanced,
++                usesHyperRim(theme, quality, true))
++            assertFalse(usesHyperRim(theme, quality, false))
++        }
++    }
++}
+diff --git a/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorAdapter.kt b/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorAdapter.kt
+index a54648a9..6b4ec77a 100644
+--- a/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorAdapter.kt
++++ b/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorAdapter.kt
+@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.*
+ import androidx.compose.foundation.lazy.LazyListScope
+ import androidx.compose.runtime.*
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.CompositingStrategy
++import androidx.compose.ui.graphics.LayerOutsets
++import com.aritxonly.teakui.material.LocalTeakMaterialQuality
++import com.aritxonly.teakui.material.TeakMaterialQuality
++import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.Dp
+@@ -91,20 +96,28 @@ object ColorAdapter : ThemeAdapter, TopBarRenderer by ColorTopBars, com.aritxonl
+         select: (String) -> Unit, modifier: Modifier, selectedColor: androidx.compose.ui.graphics.Color,
+         action: (@Composable () -> Unit)?) {
+         val defaults = FloatingNavigationBarDefaults
++        // 只合成前景，给焦点遮罩和角标留出边界。原生背景、聚光与双道边光仍在下层。
++        val labels = if (LocalTeakMaterialQuality.current == TeakMaterialQuality.Premium) Modifier.graphicsLayer {
++            compositingStrategy = CompositingStrategy.Offscreen
++            outsets = LayerOutsets(12.dp, 8.dp, 12.dp, 8.dp)
++        } else Modifier
+         val capsuleWidth = defaults.HorizontalPadding * 2 + defaults.ItemMaxWidth * items.size +
+             defaults.ItemSpacing * (items.size - 1).coerceAtLeast(0)
+         Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+             verticalAlignment = Alignment.CenterVertically) {
+             ColorDockTrack(Modifier.weight(1f, fill = false)) { shadowRadius ->
+-                    FloatingNavigationBar(modifier = Modifier.width(capsuleWidth),
++                ColorDockMaterial { effects, fill, color ->
++                    FloatingNavigationBar(materialEffect = effects, backgroundModifier = fill, color = color,
++                        modifier = Modifier.width(capsuleWidth),
+                         horizontalOutSidePadding = 0.dp, defaultWindowInsetsPadding = false, shadowElevation = shadowRadius) {
+                         items.forEach { tab ->
+                             FloatingNavigationBarItem(selected == tab.key, { select(tab.key) },
+                                 if (selected == tab.key) tab.selectedIcon else tab.icon, tab.label,
+-                                enabled = tab.enabled, badge = tab.badge?.let { if (it == "99+") 100 else it.toIntOrNull() ?: 0 },
++                                modifier = labels, enabled = tab.enabled, badge = tab.badge?.let { if (it == "99+") 100 else it.toIntOrNull() ?: 0 },
+                                 colors = defaults.itemColors(selectedColor = if (selectedColor == androidx.compose.ui.graphics.Color.Unspecified) COUITheme.colorScheme.primary else selectedColor))
+                         }
+                     }
++                }
+             }
+             if (action != null) action()
+         }
+@@ -124,10 +137,13 @@ object ColorAdapter : ThemeAdapter, TopBarRenderer by ColorTopBars, com.aritxonl
+         Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+             contentAlignment = Alignment.Center) {
+             ColorDockTrack { shadowRadius ->
+-                FloatingNavigationBar(modifier = Modifier.width(width), horizontalOutSidePadding = 0.dp,
+-                    defaultWindowInsetsPadding = false, shadowElevation = shadowRadius,
+-                    expansion = action?.let { { ColorDockAccessory(it, shadowRadius) } }) {
+-                    tabs.forEach { tab -> FloatingNavigationBarItem(selected == tab.key, { select(tab.key) }, tab.icon, tab.label) }
++                ColorDockMaterial { effects, fill, color ->
++                    FloatingNavigationBar(materialEffect = effects, backgroundModifier = fill, color = color,
++                        modifier = Modifier.width(width), horizontalOutSidePadding = 0.dp,
++                        defaultWindowInsetsPadding = false, shadowElevation = shadowRadius,
++                        expansion = action?.let { { ColorDockAccessory(it, shadowRadius) } }) {
++                        tabs.forEach { tab -> FloatingNavigationBarItem(selected == tab.key, { select(tab.key) }, tab.icon, tab.label) }
++                    }
+                 }
+             }
+         }
+diff --git a/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorDockMaterial.kt b/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorDockMaterial.kt
+new file mode 100644
+index 00000000..042575a3
+--- /dev/null
++++ b/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorDockMaterial.kt
+@@ -0,0 +1,41 @@
++package com.aritxonly.teakui.color
++
++import androidx.compose.foundation.border
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.unit.dp
++import com.aritxonly.teakui.material.LocalTeakMaterialQuality
++import com.aritxonly.teakui.material.TeakMaterialQuality
++import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarDefaults
++import io.github.suqi8.coui.kmp.effect.LocalCOUIMaterialEffectEnabled
++import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
++import io.github.suqi8.coui.kmp.squircle.SquircleShape
++import io.github.suqi8.coui.kmp.theme.COUIRoundCorner
++import io.github.suqi8.coui.kmp.theme.COUITheme
++
++internal fun useStaticDockRim(quality: TeakMaterialQuality, enabled: Boolean, hasSource: Boolean) =
++    quality == TeakMaterialQuality.Balanced && enabled && hasSource
++
++@Composable
++internal fun ColorDockMaterial(content: @Composable (Boolean, Modifier, Color) -> Unit) {
++    val source = LocalMaterialBackdrop.current
++    val enabled = LocalCOUIMaterialEffectEnabled.current
++    val quality = LocalTeakMaterialQuality.current
++    val defaults = FloatingNavigationBarDefaults
++    val dark = COUITheme.colorScheme.isDark
++    // 使用原生实时调色和模糊，只把覆盖整颗胶囊的两次光照改成窄边渐变。
++    val background = if (useStaticDockRim(quality, enabled, source != null)) {
++        remember(source, dark) {
++            val shape = SquircleShape(defaults.CornerRadius, COUIRoundCorner.UnspecifiedWeight)
++            val edge = Color.White.copy(alpha = if (dark) .19f else .58f)
++            val rim = Brush.verticalGradient(listOf(edge, Color.Transparent, edge.copy(alpha = edge.alpha * .42f)))
++            Modifier.border(.75.dp, rim, shape)
++                .then(requireNotNull(source).materialBackdrop(defaults.backdropSpec(dark), shape))
++        }
++    } else null
++    content(enabled && background == null, background ?: Modifier,
++        if (background == null) defaults.color() else Color.Transparent)
++}
+diff --git a/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorMaterialLighting.kt b/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorMaterialLighting.kt
+index fb806349..500a5385 100644
+--- a/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorMaterialLighting.kt
++++ b/theme-color/src/main/kotlin/com/aritxonly/teakui/color/ColorMaterialLighting.kt
+@@ -113,6 +113,7 @@ private fun cachedColorStroke(
+         drawContent()
+         // 滚动渐隐仅使绘制失效，方向着色器和轮廓距离遮罩仍可复用。
+         val alpha = opacityState.value
++        if (alpha <= 0f) return@onDrawWithContent
+         clipPath(path) {
+             if (tracePath) {
+                 if (shadowBrush != null) drawRect(shadowBrush, bounds.topLeft, bounds.size, alpha = alpha)
+diff --git a/theme-color/src/main/kotlin/com/aritxonly/teakui/color/CouiBlur.kt b/theme-color/src/main/kotlin/com/aritxonly/teakui/color/CouiBlur.kt
+index 461864f6..57844884 100644
+--- a/theme-color/src/main/kotlin/com/aritxonly/teakui/color/CouiBlur.kt
++++ b/theme-color/src/main/kotlin/com/aritxonly/teakui/color/CouiBlur.kt
+@@ -8,6 +8,8 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.staticCompositionLocalOf
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.Color
++import com.aritxonly.teakui.material.LocalTeakMaterialQuality
++import com.aritxonly.teakui.material.TeakMaterialQuality
+ import io.github.suqi8.coui.kmp.blur.Backdrop
+ import io.github.suqi8.coui.kmp.blur.LayerBackdrop
+ import io.github.suqi8.coui.kmp.blur.MaterialBlendMode
+@@ -148,6 +150,11 @@ fun rememberCombinedColorBackdrop(first: Backdrop?, second: Backdrop?): Backdrop
+
+ @Composable
+ fun rememberColorOverlayBackdrop(): LayerBackdrop? {
+-    if (!LocalCouiBlurEnabled.current || !isRuntimeShaderSupported()) return null
++    // 均衡档的前景控件直接读取正文底片，凝光仍独立绘制，避免再录制并采样一层。
++    if (!LocalCouiBlurEnabled.current || !colorRecordsGlowForForeground(LocalTeakMaterialQuality.current) ||
++        !isRuntimeShaderSupported()) return null
+     return rememberLayerBackdrop { drawContent() }
+ }
++
++internal fun colorRecordsGlowForForeground(quality: TeakMaterialQuality): Boolean =
++    quality == TeakMaterialQuality.Premium
+diff --git a/theme-color/src/test/kotlin/com/aritxonly/teakui/color/ColorDockMaterialTest.kt b/theme-color/src/test/kotlin/com/aritxonly/teakui/color/ColorDockMaterialTest.kt
+new file mode 100644
+index 00000000..39b18317
+--- /dev/null
++++ b/theme-color/src/test/kotlin/com/aritxonly/teakui/color/ColorDockMaterialTest.kt
+@@ -0,0 +1,15 @@
++package com.aritxonly.teakui.color
++
++import com.aritxonly.teakui.material.TeakMaterialQuality
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++class ColorDockMaterialTest {
++    @Test fun staticRimRequiresRealBackdropAndBalancedQuality() {
++        for (quality in TeakMaterialQuality.entries) {
++            assertEquals(quality == TeakMaterialQuality.Balanced, useStaticDockRim(quality, true, true))
++            assertEquals(false, useStaticDockRim(quality, true, false))
++            assertEquals(false, useStaticDockRim(quality, false, true))
++        }
++    }
++}
+diff --git a/theme-color/src/test/kotlin/com/aritxonly/teakui/color/ColorGlowPolicyTest.kt b/theme-color/src/test/kotlin/com/aritxonly/teakui/color/ColorGlowPolicyTest.kt
+new file mode 100644
+index 00000000..52f24341
+--- /dev/null
++++ b/theme-color/src/test/kotlin/com/aritxonly/teakui/color/ColorGlowPolicyTest.kt
+@@ -0,0 +1,14 @@
++package com.aritxonly.teakui.color
++
++import com.aritxonly.teakui.material.TeakMaterialQuality
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class ColorGlowPolicyTest {
++    @Test fun onlyPremiumRecordsGlowForForegroundSampling() {
++        assertFalse(colorRecordsGlowForForeground(TeakMaterialQuality.Smooth))
++        assertFalse(colorRecordsGlowForForeground(TeakMaterialQuality.Balanced))
++        assertTrue(colorRecordsGlowForForeground(TeakMaterialQuality.Premium))
++    }
++}
+diff --git a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/OriginDock.kt b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/OriginDock.kt
+index c7f390e9..ba0aba31 100644
+--- a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/OriginDock.kt
++++ b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/OriginDock.kt
+@@ -11,10 +11,13 @@ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.unit.*
+ import com.aritxonly.teakui.AdaptiveDockItem
+ import com.aritxonly.teakui.LocalAdaptiveDockHeight
++import com.aritxonly.teakui.material.LocalTeakMaterialQuality
++import com.aritxonly.teakui.material.TeakMaterialQuality
+ import com.aritxonly.teakui.material.LocalTeakMaterialSpec
+ import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
+ import com.aritxonly.teakui.origin.liquid.LiquidBottomTab
+ import com.aritxonly.teakui.origin.liquid.LiquidBottomTabs
++import com.aritxonly.teakui.origin.liquid.originInteractiveRefraction
+ import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+ internal fun originTabPosition(x: Float, width: Float, count: Int, rtl: Boolean): Float {
+@@ -51,13 +54,17 @@ internal fun OriginDock(items: List<AdaptiveDockItem>, selected: String, select:
+             accentColor = accent,
+             isLightTheme = light,
+             containerColor = originGlassTint(colors, light),
+-            refractionEnabled = spec.textureBlurEnabled && spec.fineTuning.refractionEnabled,
++            refractionEnabled = originInteractiveRefraction(
++                LocalTeakMaterialQuality.current, spec.textureBlurEnabled, spec.fineTuning.refractionEnabled,
++            ),
+             height = LocalAdaptiveDockHeight.current.coerceAtLeast(52.dp),
+             modifier = Modifier.weight(1f, fill = false).widthIn(max = railMaxWidth).fillMaxWidth().selectableGroup(),
+-        ) {
++        ) { highlighted ->
+             items.forEachIndexed { i, item ->
+-                LiquidBottomTab(selected = i == index, enabled = item.enabled, onClick = { select(item.key) }) {
+-                    val glyphColor = androidx.compose.ui.graphics.lerp(colors.background, colors.onBackground, .72f)
++                LiquidBottomTab(index = i, selected = i == index, enabled = item.enabled, onClick = { select(item.key) }) {
++                    val directTint = !spec.textureBlurEnabled || LocalTeakMaterialQuality.current == TeakMaterialQuality.Balanced
++                    val glyphColor = if (item.enabled && i == highlighted && directTint) accent
++                    else androidx.compose.ui.graphics.lerp(colors.background, colors.onBackground, .72f)
+                         .copy(alpha = if (item.enabled) 1f else .38f)
+                     Box {
+                         Icon(if (i == index) item.selectedIcon else item.icon, null,
+diff --git a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/BalancedTabLens.kt b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/BalancedTabLens.kt
+new file mode 100644
+index 00000000..f96df5d0
+--- /dev/null
++++ b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/BalancedTabLens.kt
+@@ -0,0 +1,48 @@
++package com.aritxonly.teakui.origin.liquid
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawWithCache
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.drawOutline
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.Shape
++import androidx.compose.ui.unit.dp
++
++// 仅绘制滑块自身的明暗，不读取轨道或标签。缩放和位移由外层与精美共用。
++internal fun balancedLensAlpha(progress: Float) = progress.coerceIn(0f, 1f)
++
++internal fun balancedLabelScale(index: Int, position: Float, progress: Float): Float {
++    val coverage = (1f - kotlin.math.abs(position - index)).coerceIn(0f, 1f)
++    return 1f + .2f * balancedLensAlpha(progress) * coverage
++}
++
++internal fun balancedTabLens(shape: Shape, light: Boolean, press: () -> Float): Modifier {
++    val tint = if (light) Color.Black else Color.White
++    val body = Brush.verticalGradient(
++        0f to Color.White.copy(alpha = if (light) .26f else .16f),
++        .15f to tint.copy(alpha = .075f),
++        .48f to tint.copy(alpha = if (light) .09f else .055f),
++        .88f to tint.copy(alpha = if (light) .12f else .035f),
++        1f to Color.Black.copy(alpha = if (light) .16f else .10f),
++    )
++    val rim = Brush.verticalGradient(
++        0f to Color.White.copy(alpha = if (light) .83f else .40f),
++        .42f to Color.White.copy(alpha = if (light) .22f else .09f),
++        .72f to Color.White.copy(alpha = if (light) .12f else .055f),
++        1f to Color.White.copy(alpha = if (light) .58f else .23f),
++    )
++    // 选中态只画原来的平面底色，按压光使用同一条回弹曲线，取消手势也能淡出。
++    val fill = if (light) .10f else .045f
++    return Modifier.drawWithCache {
++        val outline = shape.createOutline(size, layoutDirection, this)
++        onDrawBehind {
++            val alpha = fill * (1f - balancedLensAlpha(press()))
++            if (alpha > 0f) drawOutline(outline, tint, alpha = alpha)
++        }
++    }.graphicsLayer {
++        alpha = balancedLensAlpha(press())
++    }.background(body, shape).border(1.dp, rim, shape)
++}
+diff --git a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/InteractiveHighlight.kt b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/InteractiveHighlight.kt
+index 0b02e2ce..9765f16e 100644
+--- a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/InteractiveHighlight.kt
++++ b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/InteractiveHighlight.kt
+@@ -37,6 +37,7 @@ import kotlin.math.tanh
+
+ internal class InteractiveHighlight(
+     val animationScope: CoroutineScope,
++    private val trackPointer: Boolean = true,
+     val position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset }
+ ) {
+
+@@ -118,7 +119,7 @@ half4 main(float2 coord) {
+                     blendMode = BlendMode.Plus
+                 )
+                 shader.apply {
+-                    val position = position(size, positionAnimation.value)
++                    val position = position(size, if (trackPointer) positionAnimation.value else Offset.Zero)
+                     setFloatUniform("size", size.width, size.height)
+                     setColorUniform("color", Color.White.copy(0.15f * progress))
+                     setFloatUniform("radius", size.minDimension * 1.5f)
+@@ -142,29 +143,29 @@ half4 main(float2 coord) {
+     }
+
+     val gestureModifier: Modifier =
+-        Modifier.pointerInput(animationScope) {
++        Modifier.pointerInput(this) {
+             inspectDragGestures(
+                 onDragStart = { down ->
+                     startPosition = down.position
+                     animationScope.launch {
+                         launch { pressProgressAnimation.animateTo(1f, pressProgressAnimationSpec) }
+-                        launch { positionAnimation.snapTo(startPosition) }
++                        if (trackPointer) launch { positionAnimation.snapTo(startPosition) }
+                     }
+                 },
+                 onDragEnd = {
+                     animationScope.launch {
+                         launch { pressProgressAnimation.animateTo(0f, pressProgressAnimationSpec) }
+-                        launch { positionAnimation.animateTo(startPosition, positionAnimationSpec) }
++                        if (trackPointer) launch { positionAnimation.animateTo(startPosition, positionAnimationSpec) }
+                     }
+                 },
+                 onDragCancel = {
+                     animationScope.launch {
+                         launch { pressProgressAnimation.animateTo(0f, pressProgressAnimationSpec) }
+-                        launch { positionAnimation.animateTo(startPosition, positionAnimationSpec) }
++                        if (trackPointer) launch { positionAnimation.animateTo(startPosition, positionAnimationSpec) }
+                     }
+                 }
+             ) { change, _ ->
+-                animationScope.launch { positionAnimation.snapTo(change.position) }
++                if (trackPointer) animationScope.launch { positionAnimation.snapTo(change.position) }
+             }
+         }
+ }
+diff --git a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/LiquidBottomTab.kt b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/LiquidBottomTab.kt
+index d072dab3..f0d6544e 100644
+--- a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/LiquidBottomTab.kt
++++ b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/LiquidBottomTab.kt
+@@ -18,10 +18,11 @@ import androidx.compose.ui.unit.dp
+ import com.kyant.shapes.Capsule
+
+ internal val LocalLiquidBottomTabScale =
+-    staticCompositionLocalOf { { 1f } }
++    staticCompositionLocalOf<(Int) -> Float> { { 1f } }
+
+ @Composable
+ internal fun RowScope.LiquidBottomTab(
++    index: Int,
+     selected: Boolean,
+     enabled: Boolean,
+     onClick: () -> Unit,
+@@ -43,7 +44,7 @@ internal fun RowScope.LiquidBottomTab(
+             .fillMaxHeight()
+             .weight(1f)
+             .graphicsLayer {
+-                val scale = scale()
++                val scale = scale(index)
+                 scaleX = scale
+                 scaleY = scale
+             },
+diff --git a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/LiquidBottomTabs.kt b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/LiquidBottomTabs.kt
+index 6c4d0bc6..cabcf53d 100644
+--- a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/LiquidBottomTabs.kt
++++ b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/LiquidBottomTabs.kt
+@@ -6,6 +6,8 @@ package com.aritxonly.teakui.origin.liquid
+ import androidx.compose.animation.core.Animatable
+ import androidx.compose.animation.core.EaseOut
+ import androidx.compose.animation.core.spring
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.BoxWithConstraints
+ import androidx.compose.foundation.layout.Row
+@@ -23,9 +25,14 @@ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.alpha
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.draw.drawBehind
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.ColorFilter
++import androidx.compose.ui.graphics.CompositingStrategy
++import androidx.compose.ui.graphics.GraphicsLayerScope
++import androidx.compose.ui.graphics.compositeOver
+ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.platform.LocalLayoutDirection
+@@ -36,6 +43,10 @@ import androidx.compose.ui.unit.lerp as lerpDp
+ import androidx.compose.ui.util.fastCoerceIn
+ import androidx.compose.ui.util.fastRoundToInt
+ import androidx.compose.ui.util.lerp
++import com.aritxonly.teakui.material.LocalTeakMaterialQuality
++import com.aritxonly.teakui.material.TeakMaterialQuality
++import com.aritxonly.teakui.material.originGlassShadow
++import top.yukonga.miuix.kmp.theme.MiuixTheme
+ import com.aritxonly.teakui.material.originGlassWhiteOverlay
+ import com.kyant.backdrop.Backdrop
+ import com.kyant.backdrop.backdrops.layerBackdrop
+@@ -66,18 +77,31 @@ internal fun LiquidBottomTabs(
+     refractionEnabled: Boolean,
+     height: Dp,
+     modifier: Modifier = Modifier,
+-    content: @Composable RowScope.() -> Unit
++    content: @Composable RowScope.(Int) -> Unit
+ ) {
++    val quality = LocalTeakMaterialQuality.current
++    val premium = originUsesFullOptics(quality)
++    val smooth = quality == TeakMaterialQuality.Smooth
++    val balanced = quality == TeakMaterialQuality.Balanced
+     val glassEdge = originEdgeHighlight(isLightTheme)
+     val dragEdgeWidth = if (isLightTheme) 2.dp else 1.55.dp
+     val dragEdgeAlpha = if (isLightTheme) .90f else .36f
+     val whiteOverlay = originGlassWhiteOverlay(isLightTheme)
++    val flatColor = whiteOverlay.compositeOver(containerColor.compositeOver(MiuixTheme.colorScheme.surfaceContainer))
++    val railRim = remember(quality, isLightTheme) {
++        if (quality != TeakMaterialQuality.Balanced) Modifier else {
++            val edge = Color.White.copy(alpha = glassEdge.alpha)
++            Modifier.border(glassEdge.width, androidx.compose.ui.graphics.Brush.verticalGradient(
++                listOf(edge, Color.Transparent, edge),
++            ), Capsule(RoundedCornerStyle.Continuous))
++        }
++    }
+     val railShadow = originLiquidShadow(isLightTheme)
+
+     val currentTap by rememberUpdatedState(onTabClick)
+     val currentSelect by rememberUpdatedState(onTabSelected)
+     val currentSelected by rememberUpdatedState(selectedTabIndex)
+-    val tabsBackdrop = rememberLayerBackdrop()
++    val tabsBackdrop = if (premium) rememberLayerBackdrop() else null
+
+     BoxWithConstraints(
+         modifier,
+@@ -100,7 +124,7 @@ internal fun LiquidBottomTabs(
+
+         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+         val animationScope = rememberCoroutineScope()
+-        val dampedDragAnimation = remember(animationScope, tabsCount, tabWidth, isLtr) {
++        val dampedDragAnimation = remember(animationScope, tabsCount, tabWidth, isLtr, balanced) {
+             DampedDragAnimation(
+                 animationScope = animationScope,
+                 initialValue = selectedTabIndex.toFloat(),
+@@ -145,7 +169,9 @@ internal fun LiquidBottomTabs(
+         val interactiveHighlight = remember(dampedDragAnimation, isLtr, tabWidth) {
+             InteractiveHighlight(
+                 animationScope = animationScope,
+-                position = { size, offset ->
++                // 均衡按压光跟随滑块中心，无须同时追踪手指坐标。
++                trackPointer = !balanced,
++                position = { size, _ ->
+                     Offset(
+                         if (isLtr) (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset
+                         else size.width - (dampedDragAnimation.value + 0.5f) * tabWidth + panelOffset,
+@@ -155,37 +181,81 @@ internal fun LiquidBottomTabs(
+             )
+         }
+
++        val shape = remember { Capsule(RoundedCornerStyle.Continuous) }
++        val tabLens = remember(balanced, isLightTheme, shape, dampedDragAnimation) {
++            if (balanced) balancedTabLens(shape, isLightTheme) {
++                maxOf(dampedDragAnimation.pressProgress, dampedDragAnimation.tapRefraction)
++            } else Modifier
++        }
++        val railScale: GraphicsLayerScope.() -> Unit = {
++            val progress = dampedDragAnimation.pressProgress
++            val scale = lerp(1f, 1f + 16f.dp.toPx() / size.width, progress)
++            scaleX = scale
++            scaleY = scale
++        }
++        val indicatorScale: GraphicsLayerScope.() -> Unit = {
++            val tapCompression = dampedDragAnimation.tapShrink
++            val tapStretch = (abs(dampedDragAnimation.tapVelocity) * .042f).coerceAtMost(.37f)
++            scaleX = dampedDragAnimation.scaleX * (1f - .15f * tapCompression + tapStretch)
++            scaleY = dampedDragAnimation.scaleY * (1f - .19f * tapCompression)
++            val velocity = dampedDragAnimation.velocity * dampedDragAnimation.pressProgress / 10f
++            scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
++            scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
++        }
++
+         Row(
+             Modifier
+                 .graphicsLayer {
+                     translationX = panelOffset
+                 }
+-                .drawBackdrop(
++                .then(if (smooth) Modifier.graphicsLayer(railScale)
++                    .originGlassShadow(shape, isLightTheme).background(flatColor, shape)
++                else Modifier.drawBackdrop(
+                     backdrop = backdrop,
+-                    shape = { Capsule(RoundedCornerStyle.Continuous) },
+-                    effects = { originGlassOptics(isLightTheme, 8.dp, refractionEnabled) },
+-                    highlight = { glassEdge },
++                    shape = { shape },
++                    effects = { originGlassOptics(isLightTheme, 8.dp, refractionEnabled && premium) },
++                    highlight = { if (premium) glassEdge else null },
+                     shadow = { railShadow },
+-                    layerBlock = {
+-                        val progress = dampedDragAnimation.pressProgress
+-                        val scale = lerp(1f, 1f + 16f.dp.toPx() / size.width, progress)
+-                        scaleX = scale
+-                        scaleY = scale
+-                    },
++                    layerBlock = railScale,
+                     onDrawSurface = {
+-                        drawRect(containerColor)
+-                        drawRect(whiteOverlay)
++                        if (!balanced) {
++                            drawRect(containerColor)
++                            drawRect(whiteOverlay)
++                        }
+                     }
+-                )
++                ))
++                // 仅缓存不依赖正文的着色、边光与标签。轨道底片和滑块仍逐帧独立更新。
++                .then(if (balanced) Modifier.graphicsLayer {
++                    // 按压光使用 Plus 混合，必须在原底片上叠加。
++                    compositingStrategy = if (originCanCacheForeground(interactiveHighlight.pressProgress)) {
++                        CompositingStrategy.Offscreen
++                    } else CompositingStrategy.Auto
++                }.drawBehind {
++                    drawRect(containerColor)
++                    drawRect(whiteOverlay)
++                } else Modifier)
++                .then(railRim)
++                // 跟手光逐帧移动，前后的边光和标签只需重放显示列表。
++                .then(if (balanced) Modifier.graphicsLayer() else Modifier)
+                 .then(interactiveHighlight.modifier)
++                .then(if (balanced) Modifier.graphicsLayer() else Modifier)
+                 .height(height)
+                 .fillMaxWidth()
+                 .padding(4f.dp),
+             verticalAlignment = Alignment.CenterVertically,
+-            content = content
+-        )
++        ) {
++            if (balanced) {
++                // 直接缩放滑块覆盖的原标签，避免为放大的文字再录制一层底片。
++                val highlighted by remember(dampedDragAnimation, tabsCount) {
++                    derivedStateOf { dampedDragAnimation.value.fastRoundToInt().coerceIn(0, tabsCount - 1) }
++                }
++                CompositionLocalProvider(LocalLiquidBottomTabScale provides { index ->
++                    balancedLabelScale(index, dampedDragAnimation.value, dampedDragAnimation.pressProgress)
++                }) { content(highlighted) }
++            } else content(selectedTabIndex)
++        }
+
+-        CompositionLocalProvider(
++        if (tabsBackdrop != null) CompositionLocalProvider(
+             LocalLiquidBottomTabScale provides {
+                 lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
+             }
+@@ -206,7 +276,7 @@ internal fun LiquidBottomTabs(
+                         },
+                         highlight = {
+                             val progress = dampedDragAnimation.pressProgress
+-                            glassEdge.copy(alpha = glassEdge.alpha * progress)
++                            if (progress <= 0f) null else glassEdge.copy(alpha = glassEdge.alpha * progress)
+                         },
+                         shadow = null,
+                         onDrawSurface = {
+@@ -220,7 +290,7 @@ internal fun LiquidBottomTabs(
+                     .padding(horizontal = 4f.dp)
+                     .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
+                 verticalAlignment = Alignment.CenterVertically,
+-                content = content
++                content = { content(selectedTabIndex) }
+             )
+         }
+
+@@ -234,12 +304,18 @@ internal fun LiquidBottomTabs(
+                 }
+                 .then(interactiveHighlight.gestureModifier)
+                 .then(dampedDragAnimation.modifier)
+-                .drawBackdrop(
+-                    backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
++                .then(if (balanced) Modifier.graphicsLayer(indicatorScale).then(tabLens)
++                else if (smooth) Modifier.graphicsLayer(indicatorScale).clip(shape).drawBehind {
++                    val progress = dampedDragAnimation.pressProgress
++                    drawRect(if (isLightTheme) Color.Black.copy(alpha = .1f * (1f - progress))
++                        else Color.White.copy(alpha = .045f * (1f - progress)))
++                    drawRect(Color.Black.copy(alpha = .03f * progress))
++                } else Modifier.drawBackdrop(
++                    backdrop = rememberCombinedBackdrop(backdrop, requireNotNull(tabsBackdrop)),
+                     shape = { Capsule(RoundedCornerStyle.Continuous) },
+                     effects = {
+                         val progress = maxOf(dampedDragAnimation.pressProgress, dampedDragAnimation.tapRefraction)
+-                        if (refractionEnabled) lens(
++                        if (refractionEnabled && progress > 0f) lens(
+                             4.dp.toPx() * progress,
+                             3.dp.toPx() * progress,
+                         )
+@@ -255,18 +331,9 @@ internal fun LiquidBottomTabs(
+                     },
+                     shadow = {
+                         val progress = dampedDragAnimation.pressProgress
+-                        Shadow(alpha = .55f * progress)
+-                    },
+-                    layerBlock = {
+-                        val tapCompression = dampedDragAnimation.tapShrink
+-                        val tapStretch = (abs(dampedDragAnimation.tapVelocity) * .042f).coerceAtMost(.37f)
+-                        scaleX = dampedDragAnimation.scaleX * (1f - .15f * tapCompression + tapStretch)
+-                        scaleY = dampedDragAnimation.scaleY * (1f - .19f * tapCompression)
+-                        // 拖动的末帧速度可能晚于释放回调，静止时应恢复到单个 Tab 的宽度。
+-                        val velocity = dampedDragAnimation.velocity * dampedDragAnimation.pressProgress / 10f
+-                        scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
+-                        scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
++                        if (progress <= 0f) null else Shadow(alpha = .55f * progress)
+                     },
++                    layerBlock = indicatorScale,
+                     onDrawSurface = {
+                         val progress = dampedDragAnimation.pressProgress
+                         drawRect(
+@@ -276,7 +343,7 @@ internal fun LiquidBottomTabs(
+                         )
+                         drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                     }
+-                )
++                ))
+                 .height(height - 8.dp)
+                 .fillMaxWidth(1f / tabsCount)
+         )
+diff --git a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/LiquidToolMaterial.kt b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/LiquidToolMaterial.kt
+index 806394aa..c231f3bd 100644
+--- a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/LiquidToolMaterial.kt
++++ b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/LiquidToolMaterial.kt
+@@ -6,12 +6,18 @@ package com.aritxonly.teakui.origin.liquid
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.foundation.background
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.BlendMode
+ import androidx.compose.ui.graphics.Shape
+ import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.compositeOver
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
++import com.aritxonly.teakui.material.LocalTeakMaterialQuality
++import com.aritxonly.teakui.material.TeakMaterialQuality
++import com.aritxonly.teakui.material.originGlassShadow
++import top.yukonga.miuix.kmp.theme.MiuixTheme
+ import com.aritxonly.teakui.material.originGlassWhiteOverlay
+ import com.aritxonly.teakui.material.originGlassBlur
+ import com.aritxonly.teakui.material.originGlassShadowStyle
+@@ -80,12 +86,21 @@ internal fun liquidToolMaterial(
+     // ALG 透镜需要圆角半径；自定义路径仍可按原轮廓采样、模糊和混色。
+     val supportsLens = shape is com.kyant.shapes.RoundedRectangularShape ||
+         shape is androidx.compose.foundation.shape.CornerBasedShape
++    val quality = LocalTeakMaterialQuality.current
++    val premium = originUsesFullOptics(quality)
+     val shadow = if (showShadow) originLiquidShadow(isLight) else null
+     val whiteOverlay = originGlassWhiteOverlay(isLight)
++    if (quality == TeakMaterialQuality.Smooth) {
++        val fill = whiteOverlay.compositeOver(surfaceColor.compositeOver(MiuixTheme.colorScheme.surfaceContainer))
++        val flat = if (showShadow) Modifier.originGlassShadow(shape, isLight) else Modifier
++        return (interactiveHighlight?.chromeMotion() ?: Modifier)
++            .then(flat.background(fill, shape))
++            .then(interactiveHighlight?.chromeOverlay(shape) ?: Modifier)
++    }
+     return (interactiveHighlight?.chromeMotion() ?: Modifier).drawBackdrop(
+         backdrop = backdrop,
+         shape = { shape },
+-        effects = { originGlassOptics(isLight, blurRadius, refractionEnabled && supportsLens) },
++        effects = { originGlassOptics(isLight, blurRadius, refractionEnabled && supportsLens && premium) },
+         highlight = { if (supportsLens) originEdgeHighlight(isLight) else null },
+         shadow = shadow?.let { { it } },
+         onDrawSurface = {
+diff --git a/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/OriginOpticsPolicy.kt b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/OriginOpticsPolicy.kt
+new file mode 100644
+index 00000000..db2b25e4
+--- /dev/null
++++ b/theme-origin/src/main/kotlin/com/aritxonly/teakui/origin/liquid/OriginOpticsPolicy.kt
+@@ -0,0 +1,13 @@
++package com.aritxonly.teakui.origin.liquid
++
++import com.aritxonly.teakui.material.TeakMaterialQuality
++
++// 仅精美档使用底栏透镜与隐藏采样层。
++internal fun originUsesFullOptics(quality: TeakMaterialQuality): Boolean =
++    quality == TeakMaterialQuality.Premium
++
++internal fun originInteractiveRefraction(quality: TeakMaterialQuality, blurEnabled: Boolean, refractionEnabled: Boolean): Boolean =
++    blurEnabled && quality == TeakMaterialQuality.Premium && refractionEnabled
++
++// 按压光需要与实时底片混合，淡出后才可以复用前景。
++internal fun originCanCacheForeground(pressProgress: Float) = pressProgress <= 0f
+diff --git a/theme-origin/src/test/kotlin/com/aritxonly/teakui/origin/liquid/OriginOpticsPolicyTest.kt b/theme-origin/src/test/kotlin/com/aritxonly/teakui/origin/liquid/OriginOpticsPolicyTest.kt
+new file mode 100644
+index 00000000..b247052e
+--- /dev/null
++++ b/theme-origin/src/test/kotlin/com/aritxonly/teakui/origin/liquid/OriginOpticsPolicyTest.kt
+@@ -0,0 +1,45 @@
++package com.aritxonly.teakui.origin.liquid
++
++import com.aritxonly.teakui.material.TeakMaterialQuality
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class OriginOpticsPolicyTest {
++    @Test fun simulatedLensFollowsPressAndClampsSpringOvershoot() {
++        org.junit.Assert.assertEquals(0f, balancedLensAlpha(-.05f), 0f)
++        org.junit.Assert.assertEquals(0f, balancedLensAlpha(0f), 0f)
++        org.junit.Assert.assertEquals(.4f, balancedLensAlpha(.4f), 0f)
++        org.junit.Assert.assertEquals(1f, balancedLensAlpha(1.1f), 0f)
++    }
++
++    @Test fun magnificationFollowsTheSliderAndEndsOnRelease() {
++        org.junit.Assert.assertEquals(1f, balancedLabelScale(0, 0f, 0f), .0001f)
++        org.junit.Assert.assertEquals(1.2f, balancedLabelScale(0, 0f, 1f), .0001f)
++        org.junit.Assert.assertEquals(1f, balancedLabelScale(1, 0f, 1f), .0001f)
++        org.junit.Assert.assertEquals(1.1f, balancedLabelScale(1, .5f, 1f), .0001f)
++    }
++
++    @Test fun additiveHighlightNeedsLiveBackdropUntilFullyFaded() {
++        assertTrue(originCanCacheForeground(0f))
++        assertTrue(originCanCacheForeground(-.01f))
++        assertFalse(originCanCacheForeground(.001f))
++        assertFalse(originCanCacheForeground(1f))
++    }
++
++    @Test fun onlyPremiumUsesFullStaticOptics() {
++        assertFalse(originUsesFullOptics(TeakMaterialQuality.Smooth))
++        assertFalse(originUsesFullOptics(TeakMaterialQuality.Balanced))
++        assertTrue(originUsesFullOptics(TeakMaterialQuality.Premium))
++    }
++
++    @Test fun interactiveRefractionRespectsQualityAndBlur() {
++        assertFalse(originInteractiveRefraction(TeakMaterialQuality.Smooth, false, false))
++        assertFalse(originInteractiveRefraction(TeakMaterialQuality.Smooth, true, true))
++        assertFalse(originInteractiveRefraction(TeakMaterialQuality.Balanced, true, false))
++        assertFalse(originInteractiveRefraction(TeakMaterialQuality.Balanced, true, true))
++        assertFalse(originInteractiveRefraction(TeakMaterialQuality.Balanced, false, true))
++        assertFalse(originInteractiveRefraction(TeakMaterialQuality.Premium, true, false))
++        assertTrue(originInteractiveRefraction(TeakMaterialQuality.Premium, true, true))
++    }
++}

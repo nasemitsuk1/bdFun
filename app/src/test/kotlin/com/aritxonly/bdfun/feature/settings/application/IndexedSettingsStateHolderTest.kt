@@ -35,6 +35,34 @@ class IndexedSettingsStateHolderTest {
         } finally { scope.cancel() }
     }
 
+    @Test fun materialQualityCloudFilteringPreservesChoiceAndRejectsUnavailableOptions() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val prefs = MemorySettingsPreferences()
+            val repository = SettingsStateHolder.create(prefs, TestHistoryCodec, scope)
+            val options = (0..2).map { SettingOption("档位 $it", SettingValue.Number(it)) }
+            val setting = Setting("material_quality", "dropdown", "高级材质", null, SettingValue.Number(1), options)
+            val index = SettingsIndex(listOf(SettingsCategory("外观", "settings/appearance", null,
+                listOf(SettingsGroup("效果", listOf(setting))))))
+            val cloud = MutableStateFlow(SettingsExposure())
+            val controller = IndexedSettingsStateHolder(index, repository, repository.state, scope, cloud = cloud)
+            assertEquals(SettingValue.Number(1), controller.state.value.values["material_quality"])
+            assertEquals(SettingUpdate.Updated, controller.update("material_quality", SettingValue.Number(2)))
+            cloud.value = SettingsExposure(mapOf("material_quality" to SettingExposure(
+                options = setOf(SettingValue.Number(0), SettingValue.Number(1)))))
+            assertEquals(2, repository.materialQuality)
+            assertTrue(controller.update("material_quality", SettingValue.Number(2)) is SettingUpdate.Rejected)
+            assertEquals(SettingUpdate.Updated, controller.update("material_quality", SettingValue.Number(0)))
+            cloud.value = SettingsExposure(mapOf("material_quality" to SettingExposure(visible = false)))
+            assertTrue(controller.update("material_quality", SettingValue.Number(1)) is SettingUpdate.Rejected)
+            assertEquals(0, repository.materialQuality)
+            cloud.value = SettingsExposure()
+            assertEquals(SettingUpdate.Updated, controller.reset("material_quality"))
+            assertEquals(1, repository.materialQuality)
+            assertEquals(false, prefs.values["refraction"])
+        } finally { scope.cancel() }
+    }
+
     @Test fun backgroundAndPageExitPreferencesAreIndependent() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {

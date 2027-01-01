@@ -16,7 +16,10 @@ internal fun LibraryEffects(runtime: LibraryRuntime) {
     val chrome = runtime.chrome
     val ui = runtime.presentation
     LaunchedEffect(runtime.interaction, runtime.pager.currentPage) { runtime.interaction.pageChanged() }
-    BackHandler { if (runtime.interaction.back()) runtime.navigation.onBack() }
+    val slide = (androidx.activity.compose.LocalActivity.current as? com.aritxonly.bdfun.BdFunActivity)?.activitySlide
+    BackHandler(enabled = slide == null || interaction.transferMode != null || interaction.searching || interaction.batchMode) {
+        if (runtime.interaction.back()) runtime.navigation.onBack()
+    }
     LaunchedEffect(chrome.scrollTopRequest) {
         val tick = chrome.scrollTopRequest
         if (tick != ui.consumedScrollTop) { ui.consumedScrollTop = tick; if (tick > 0) ui.scrollTopTick = tick }

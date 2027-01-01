@@ -27,7 +27,9 @@ internal fun SettingsBrowser(controller: IndexedSettingsStateHolder, runtime: Se
     val selected = categories.firstOrNull { it.route == navigation.route } ?: categories.firstOrNull().takeIf { wide }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    BackHandler { if (!browser.back()) runtime.navigation.onBack() }
+    BackHandler(enabled = navigation.route != null || navigation.detail != null) {
+        if (!browser.back()) runtime.navigation.onBack()
+    }
     LaunchedEffect(navigation.searching) { if (!navigation.searching) { focus.clearFocus(); keyboard?.hide() } }
     LaunchedEffect(navigation.highlight) {
         navigation.highlight?.let { kotlinx.coroutines.delay(1800); browser.clearHighlight(it) }
@@ -48,7 +50,7 @@ internal fun rememberSettingsBrowser(): SettingsBrowserStateHolder {
             listOf(s.route.orEmpty(), s.searching.toString(), s.searchRoute.orEmpty(), s.query, s.detail.orEmpty(), s.confirmLogout.toString())
         }, restore = {
             SettingsBrowserStateHolder(SettingsBrowserState(it[0].ifEmpty { null }, it[1].toBoolean(),
-                it[2].ifEmpty { null }, it[3], detail = it.getOrNull(4)?.takeIf { name -> name in setOf("Help", "Changelog", "Credits", "Donation", "CustomPush") },
+                it[2].ifEmpty { null }, it[3], detail = it.getOrNull(4)?.takeIf { name -> name in setOf("Help", "Changelog", "Credits", "Donation", "CustomPush", MaterialQualityKey) },
                 confirmLogout = it.getOrNull(5)?.toBoolean() ?: false))
         })
     }

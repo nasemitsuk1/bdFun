@@ -1,0 +1,68 @@
+diff --git a/components/src/main/kotlin/com/aritxonly/teakui/modal/sheet/MiuixSheetContentLayout.kt b/components/src/main/kotlin/com/aritxonly/teakui/modal/sheet/MiuixSheetContentLayout.kt
+index 14278b4..3bef06b 100644
+--- a/components/src/main/kotlin/com/aritxonly/teakui/modal/sheet/MiuixSheetContentLayout.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/modal/sheet/MiuixSheetContentLayout.kt
+@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.DpSize
+ import androidx.compose.ui.unit.Velocity
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.util.lerp
++import androidx.navigationevent.NavigationEvent
+ import androidx.navigationevent.NavigationEventInfo
+ import androidx.navigationevent.NavigationEventTransitionState
+ import androidx.navigationevent.compose.NavigationBackHandler
+@@ -215,11 +216,16 @@ internal fun BottomSheetContentLayout(
+     popupHost(internalVisible.value) {
+         val predictiveBackEnabled = com.aritxonly.teakui.theme.LocalTeakPredictiveBackEnabled.current
+         val navigationEventState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
++        var startEvent by remember { mutableStateOf<NavigationEvent?>(null) }
+         NavigationBackHandler(
+             state = navigationEventState,
+             isBackEnabled = show,
+-            onBackCancelled = { coroutineScope.launch { resetGesture() } },
++            onBackCancelled = {
++                startEvent = null
++                coroutineScope.launch { resetGesture() }
++            },
+             onBackCompleted = {
++                startEvent = null
+                 if (allowDismiss) {
+                     coroutineScope.launch {
+                         val windowHeightPx = with(density) { windowInfo.containerDpSize.height.toPx() }
+@@ -247,11 +253,17 @@ internal fun BottomSheetContentLayout(
+                         predictiveBackEnabled && transitionState is NavigationEventTransitionState.InProgress &&
+                         transitionState.direction == NavigationEventTransitionState.TRANSITIONING_BACK
+                     ) {
++                        val event = transitionState.latestEvent
++                        val start = startEvent ?: event.also { startEvent = it }
++                        val width = with(density) { windowInfo.containerDpSize.width.toPx() }
++                        val progress = sheetFingerBackProgress(start, event, width)
+                         val maxOffset = if (sheetHeightPx.intValue > 0) sheetHeightPx.intValue.toFloat() else 500f
+-                        val offset = transitionState.latestEvent.progress * maxOffset
++                        val offset = progress * maxOffset
+                         val finalOffset = if (!allowDismiss) offset * 0.1f else offset
+                         dragSnapChannel.trySend(finalOffset)
+-                        if (allowDismiss) dimAlpha.floatValue = 1f - transitionState.latestEvent.progress
++                        if (allowDismiss) dimAlpha.floatValue = 1f - progress
++                    } else {
++                        startEvent = null
+                     }
+                 }
+         }
+@@ -962,3 +974,17 @@ object BottomSheetDefaults {
+      */
+     val insideMargin = DpSize(24.dp, 0.dp)
+ }
++
++private fun sheetFingerBackProgress(start: NavigationEvent, event: NavigationEvent, width: Float): Float {
++    val x = event.touchX
++    val initial = start.touchX
++    if (width <= 0f || !x.isFinite() || !initial.isFinite() || x < 0f || initial < 0f ||
++        (initial == 0f && x == 0f && start.touchY == 0f && event.touchY == 0f)
++    ) return event.progress
++    val delta = when (start.swipeEdge) {
++        NavigationEvent.EDGE_LEFT -> x - initial
++        NavigationEvent.EDGE_RIGHT -> initial - x
++        else -> return event.progress
++    }
++    return (delta / width).coerceIn(0f, 1f)
++}

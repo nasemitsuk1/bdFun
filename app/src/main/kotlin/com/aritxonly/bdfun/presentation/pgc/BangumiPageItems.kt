@@ -41,6 +41,7 @@ import com.aritxonly.bdfun.presentation.common.FullBleedRow
 import com.aritxonly.bdfun.presentation.common.discover.DiscoverErrorState
 import com.aritxonly.bdfun.presentation.common.discover.DiscoverSectionTitle
 import com.aritxonly.bdfun.ui.FeedCardShape
+import com.aritxonly.bdfun.presentation.common.card.rememberCardRadiusPx
 import com.aritxonly.bdfun.ui.TeakLoading
 import com.aritxonly.bdfun.ui.rememberImageRequest
 import kotlinx.coroutines.launch
@@ -104,13 +105,15 @@ internal fun BangumiCardItem(item: BangumiCard, onClick: () -> Unit) {
     val anchor = com.aritxonly.bdfun.ui.rememberOneTakeAnchor()
     val context = androidx.compose.ui.platform.LocalContext.current
     val colors = MiuixTheme.colorScheme
+    val cardShape = FeedCardShape
+    val radiusPx = rememberCardRadiusPx(anchor, cardShape)
     Column(
         modifier = Modifier
             .then(anchor.modifier)
             .reuseMediaCardLayer()
-            .clip(FeedCardShape)
+            .clip(cardShape)
             .background(colors.surfaceContainer)
-            .clickable(interactionSource = null, indication = null, onClick = { anchor.openSeason(context, item.seasonId, onClick) }),
+            .clickable(interactionSource = null, indication = null, onClick = { anchor.openSeason(context, item.seasonId, radiusPx(), onClick) }),
     ) {
         Box(
             modifier = Modifier

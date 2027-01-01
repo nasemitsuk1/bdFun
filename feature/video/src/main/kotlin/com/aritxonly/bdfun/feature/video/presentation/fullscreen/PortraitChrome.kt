@@ -36,12 +36,14 @@ internal fun BoxScope.PortraitChrome(
     val player = LocalPortraitActions.current ?: return
     Box(Modifier.fillMaxSize().portraitStoryGestures(
         onTap = {
-            mode.manualPause = playback.playing
-            actions.onPlayPause()
+            mode.clearScreen.onSurfaceTap {
+                mode.manualPause = playback.playing
+                actions.onPlayPause()
+            }
         },
         boost = mode.boostActions,
     ))
-    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp),
+    if (mode.clearScreen.chromeVisible) Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         PlayerIconButton(mode.directExit ?: actions.onBack, size = 44.dp) { AppGlyph(teakBackIcon(), Color.White, size = 22.dp) }
         if (viewerText(info).isNotBlank()) {
@@ -76,10 +78,10 @@ internal fun BoxScope.PortraitChrome(
         }
     }
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.Bottom) {
+        if (mode.clearScreen.chromeVisible) Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 VideoAuthorRow(
-                    identity = VideoAuthorIdentity(info.author, info.authorFace, info.video.authorSummary, info.followed, info.video.authorFollowers, info.video.authorVideos),
+                    identity = VideoAuthorIdentity(info.author, info.authorFace, info.video.authorSummary, info.followed, info.video.authorFollowers, info.video.authorVideos, mid = info.video.authorMid),
                     palette = VideoAuthorPalette(Color.White, Color.White.copy(alpha = .66f),
                         FullscreenOptionPanelFill, appearance.accentColor),
                     avatar = slots.avatar, onOpenSpace = player.navigation.onAuthorClick,
@@ -93,7 +95,7 @@ internal fun BoxScope.PortraitChrome(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(28.dp),
             scrub = scrub,
             accentColor = appearance.accentColor)
-        PortraitToolbar(playback.danmakuEnabled, actions, panel, appearance)
+        if (mode.clearScreen.chromeVisible) PortraitToolbar(playback.danmakuEnabled, actions, panel, appearance)
     }
 }
 
@@ -142,7 +144,7 @@ internal fun PortraitRail(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         RailAction(info.likeCount, actions?.onLike ?: {}) {
             ResourceGlyph(appearance.icons.likeFilled,
-                if (info.liked) accent else Color.White, size = 30.dp)
+                if (info.liked) accent else Color.White, size = 31.dp)
         }
         RailAction(info.replyCount, { if (actions != null) mode?.detailTab = 1 }) {
             AppGlyph(filledReplyIcon(), Color.White, size = 30.dp, contentDescription = "评论")

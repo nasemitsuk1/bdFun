@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.data.VideoItem
@@ -37,12 +36,10 @@ internal fun RelatedRow(
     val context = LocalContext.current
     val oneTake = rememberOneTakeAnchor()
     val browsingTransition = LocalRelatedVideoTransition.current
-    // 与搜索结果行保持一致的圆角基准。
-    val radiusPx = with(LocalDensity.current) { com.aritxonly.teakui.teakContainerRadius(10.dp).toPx() }
     Box(Modifier.fillMaxWidth().padding(horizontal = horizontalPadding)) {
         SearchResultRow(
             video = item,
-            onClick = {
+            onClick = { radiusPx ->
                 when {
                     !animateOpen -> onClick()
                     browsingTransition != null -> browsingTransition(item, oneTake.screenRect(), radiusPx, fromPlaybackEnd)

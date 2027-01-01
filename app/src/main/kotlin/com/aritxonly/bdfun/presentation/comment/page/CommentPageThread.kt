@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun CommentPageThread(runtime: CommentPageRuntime, layout: CommentScreenLayout, fullscreenProgress: State<Float>? = null) {
+internal fun CommentPageThread(runtime: CommentPageRuntime, layout: CommentScreenLayout, fullscreenProgress: ThreadMotion? = null) {
     val host = LocalCommentThreadOverlayHost.current
     // 全屏评论面板自己就在最上层，楼中楼直接铺在评论页上；页面没提供覆盖槽时同理。
     if (host == null || fullscreenProgress != null) {
@@ -24,7 +24,7 @@ internal fun CommentPageThread(runtime: CommentPageRuntime, layout: CommentScree
 
 /** 楼中楼宿主内容；评论页与页面顶层共用同一份，参数派生和原来的实现逐行对应。 */
 @Composable
-internal fun CommentThreadSheetFor(runtime: CommentPageRuntime, layout: CommentScreenLayout, fullscreenProgress: State<Float>? = null) {
+internal fun CommentThreadSheetFor(runtime: CommentPageRuntime, layout: CommentScreenLayout, fullscreenProgress: ThreadMotion? = null) {
     val state by key(runtime.replies) { runtime.replies.state.collectAsState() }
     val request = runtime.request
     val ui = runtime.ui
@@ -43,10 +43,12 @@ internal fun CommentThreadSheetFor(runtime: CommentPageRuntime, layout: CommentS
                 end = state.end || (ui.replySheetFocusRpid > 0L && state.error != null),
                 commentOid = request.commentOid, commentType = request.commentType,
                 bvid = request.bvid, videoTitle = request.title, sortHot = state.query.sortHot,
+                loadFailed = state.error != null,
             ),
             viewport = CommentThreadViewport(
                 focusRpid = ui.replySheetFocusRpid,
                 minTopPx = threadMinTopPx, playerBottomDp = layout.threadPlayerBottom, paneWidth = layout.threadPaneWidth,
+                paneEnd = layout.threadPaneEnd,
             ),
             navigation = CommentThreadNavigation(
                 onToggleSort = { runtime.scope.launch {

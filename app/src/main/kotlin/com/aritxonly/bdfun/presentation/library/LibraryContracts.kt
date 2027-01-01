@@ -1,12 +1,18 @@
 package com.aritxonly.bdfun.ui
 
 import androidx.compose.runtime.State
+import com.aritxonly.bdfun.core.domain.PlaybackCollectionSource
 import com.aritxonly.bdfun.core.model.library.FavoriteFolder
 import com.aritxonly.bdfun.core.model.library.HistoryItem
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.feature.library.application.*
 
 internal val MODES = listOf("收藏", "历史", "稍后再看")
+internal fun libraryPlaybackSource(mode: Int): PlaybackCollectionSource = when (mode) {
+    0 -> PlaybackCollectionSource.Favorites
+    1 -> PlaybackCollectionSource.History
+    else -> PlaybackCollectionSource.WatchLater
+}
 internal data class LibraryScreenRequest(val loggedIn: Boolean, val owner: Long?, val fixedMode: Int? = null, val title: String = "收藏", val sessionRevision: Long = 0)
 internal class LibraryNavigation(val onNeedLogin: () -> Unit, val onBack: () -> Unit, val onOpenVideo: (VideoItem) -> Unit)
 internal class LibraryDependencies(
@@ -44,5 +50,6 @@ internal class LibraryModeActions(
     val onLongPressVideo: (VideoItem) -> Unit = {},
     /** 省略号与长按共用同一菜单；坐标用于锚定。 */
     val onVideoMenu: (VideoItem, androidx.compose.ui.geometry.Rect) -> Unit = { _, _ -> },
+    val onFoldersDeleted: suspend (Set<Long>) -> Unit,
     val onHistoryCategory: (HistoryCategory) -> Unit = {},
 )

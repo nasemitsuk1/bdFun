@@ -16,8 +16,34 @@ class SpaceInfoMapperTest {
         room.put("roomid", 0)
         assertEquals(0L, map(p).liveRoomId)
     }
+    @Test fun contractResourceAndLayerParseOfficialFields() {
+        val p = payloads()
+        p.appSpace!!.put("contract_resource", JSONObject(
+            "{\"contract_card\":{\"title\":\"你触发了神秘契约\",\"subtitle\":\"成为契约者\",\"icon\":\"https://i0.hdslb.com/x.png\"},\"follow_show_type\":0}"))
+        val resource = map(p).contract!!
+        assertEquals("你触发了神秘契约", resource.title); assertEquals("成为契约者", resource.subtitle)
+        assertNull(map(payloads()).contract)
+        val layer = mapContractLayer(JSONObject(
+            "{\"title\":\"原始粉丝\",\"contract_desc\":\"说明\",\"button_desc\":\"投10硬币签订契约\"," +
+            "\"is_contracted\":false,\"contract_reward\":[{\"title\":\"徽章\",\"desc\":\"展示\",\"remark\":\"\"}]," +
+            "\"rules\":[{\"title\":\"规则\",\"desc\":[\"第一条\"]}]}"))
+        assertEquals("投10硬币签订契约", layer.buttonDesc); assertFalse(layer.isContracted)
+        assertEquals("徽章", layer.rewards.single().title)
+        assertEquals(listOf("规则", "第一条"), layer.rules)
+    }
+    @Test fun emptyContractCardMeansNoEntry() {
+        val p = payloads()
+        p.appSpace!!.put("contract_resource", JSONObject(
+            "{\"contract_card\":{},\"follow_show_type\":0}"))
+        assertNull(map(p).contract)
+        assertNull(readContractResource(JSONObject("{\"contract_resource\":{}}")))
+    }
     private fun data(label: String): JSONObject = javaClass.classLoader!!
         .getResourceAsStream("json/space-$label-2283296.json")!!.bufferedReader().use {
+            val root = JSONObject(it.readText()); assertEquals(0, root.getInt("code")); root.getJSONObject("data")
+        }
+    private fun dataFile(name: String): JSONObject = javaClass.classLoader!!
+        .getResourceAsStream("json/$name")!!.bufferedReader().use {
             val root = JSONObject(it.readText()); assertEquals(0, root.getInt("code")); root.getJSONObject("data")
         }
     private fun payloads() = SpacePayloadsDto(data("info"), data("stat"), null, data("nav"), data("app"))
@@ -83,6 +109,38 @@ class SpaceInfoMapperTest {
         val count = elec.getJSONArray("list").length().toLong(); assertEquals(4L, count)
         for (total in listOf(0, -1)) { elec.put("total", total); assertEquals(count, readSpaceCharge(p.appSpace)) }
         elec.remove("list"); assertEquals(0L, readSpaceCharge(p.appSpace)); assertEquals(0L, readSpaceCharge(null))
+    }
+    @Test fun ipLocationUsesFetchedInfoThenAppCardTagThenCardField() {
+        val p = payloads()
+        assertEquals("", map(p).profile.ipLocation)
+        val info = p.info.put("ip_location", "IP：上海")
+        val card = p.appSpace!!.getJSONObject("card")
+        card.put("ip_location", "IP属地：广东")
+        // 与 BiliPai 一致：acc/info 的 ip_location 优先，其次是 App 聚合的 location 标签。
+        assertEquals("上海", map(p).profile.ipLocation)
+        info.remove("ip_location")
+        card.put("space_tag", JSONArray()
+            .put(JSONObject().put("type", "real_name").put("title", "已实名"))
+            .put(JSONObject().put("type", "location").put("title", "IP属地：四川")))
+        assertEquals("四川", map(p).profile.ipLocation)
+        card.put("space_tag", JSONArray()
+            .put(JSONObject().put("type", "real_name").put("title", "已实名")))
+        assertEquals("广东", map(p).profile.ipLocation)
+        assertEquals("广东", normalizeIpLocation("IP属地：广东"))
+        // acc/info 只读 data.ip_location，不额外猜测 card 包装；聚合字段也不读不存在的 data.ip_location。
+        assertEquals("", readSpaceIpLocation(JSONObject("{\"card\":{\"ip_location\":\"广东\"}}")))
+        p.appSpace.put("ip_location", "北京")
+        card.remove("ip_location")
+        assertEquals("", map(p).profile.ipLocation)
+    }
+    @Test fun realAnonymousSpaceTagSampleKeepsNonLocationTagsWithoutIp() {
+        // 真实匿名响应：space_tag 中可以是 school 标签，不能误当成属地。
+        val app = dataFile("space-app-208259-anonymous.json")
+        val tag = app.getJSONObject("card").getJSONArray("space_tag").getJSONObject(0)
+        assertEquals("school", tag.get("type"))
+        assertEquals("", app.optString("ip_location"))
+        val p = SpacePayloadsDto(data("info"), null, null, null, app)
+        assertEquals("", map(p).profile.ipLocation)
     }
     @Test fun syntheticVlistProbePreservesOrderNullFilteringAndRawCountFallback() {
         val items = JSONArray().put(JSONObject().put("id", "first")).put(JSONObject().put("id", "skip"))

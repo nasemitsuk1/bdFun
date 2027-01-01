@@ -19,6 +19,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.VideoItem
+import com.aritxonly.bdfun.design.AdaptiveCardShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal enum class VideoGridMetadata { Owner, Date, None }
@@ -32,8 +33,7 @@ internal fun VideoGridCard(
     progress: Float = 0f,
     /** 批量管理：右上角勾选圈与选中态。 */
     selection: VideoCardSelection = VideoCardSelection(),
-    /** 历史页：统计行先占位，避免补数据时整行突然出现 */
-    reserveMeta: Boolean = false,
+    shape: AdaptiveCardShape = FeedCardShape,
     /** 个人主页等场景不需要最下面的 UP 行。 */
     metadata: VideoGridMetadata = VideoGridMetadata.Owner,
     onLongClick: (() -> Unit)? = null,
@@ -69,7 +69,7 @@ internal fun VideoGridCard(
     ) {
         Column(
             modifier = Modifier
-                .clip(FeedCardShape)
+                .clip(shape)
                 .background(colors.surfaceContainer)
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
@@ -92,7 +92,7 @@ internal fun VideoGridCard(
                 ),
         ) {
             GridVideoCover(
-                video, progress, selection.enabled, selection.selected, reserveMeta,
+                video, progress, selection.enabled, selection.selected, reserveMeta = false,
                 blurred = undo.blurred, undoMessage = undo.undoMessage,
             )
             GridVideoContent(

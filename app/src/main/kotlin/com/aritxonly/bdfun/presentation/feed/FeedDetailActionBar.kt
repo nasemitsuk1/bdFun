@@ -23,7 +23,7 @@ internal fun FeedDetailActionBar(snapshot: FeedDetailUiState, actions: FeedDetai
     val iconSize = 20.dp
     DetailActionBar {
         DetailBarAction(if (snapshot.liked) "取消点赞" else "点赞", formatCount(snapshot.likeCount.coerceAtLeast(0).toLong()), selected = snapshot.liked,
-            icon = { AppGlyph(teakIcons.drawables.like(snapshot.liked), it, size = iconSize - 1.dp) }, onClick = actions::like)
+            icon = { AppGlyph(teakIcons.drawables.like(snapshot.liked), it, size = iconSize) }, onClick = actions::like)
         DetailBarAction("评论", formatCount(snapshot.detail.comment.toLong()), icon = { tint ->
             AppGlyph(teakIcons.Reply, tint, size = iconSize)
         }, onClick = onComment)

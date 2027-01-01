@@ -24,7 +24,7 @@ import com.aritxonly.bdfun.core.model.video.VideoEpisode
 import com.aritxonly.bdfun.core.model.video.VideoPage
 import com.aritxonly.teakui.theme.LocalTeakContentColors
 import com.aritxonly.teakui.icons.AppGlyph
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.rememberCardShape
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
 import top.yukonga.miuix.kmp.icon.extended.Ok
@@ -52,7 +52,7 @@ internal fun VideoCollectionCard(
             VideoPage(episode.cid, index + 1, episode.title, episode.duration, episode.cover)
         }
     }
-    Column(Modifier.fillMaxWidth().clip(teakContainerShape(14.dp))
+    Column(Modifier.fillMaxWidth().clip(rememberCardShape())
         .background(LocalTeakContentColors.current.groupedBackground)) {
         VideoCollectionHeader(title, episodes.size, currentIndex) { open = true }
     }

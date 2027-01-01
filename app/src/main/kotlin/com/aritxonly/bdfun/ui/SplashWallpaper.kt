@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
-import kotlinx.coroutines.delay
+import com.aritxonly.teakui.interaction.blockTouches
 
 /**
  * 开屏：默认使用内置品牌图居中展示；用户自定义壁纸时优先用壁纸铺满。
@@ -29,17 +29,20 @@ import kotlinx.coroutines.delay
  * 首页在下面直接显影，不做横向滑出，也不改变 logo 位置。
  */
 @Composable
-fun SplashWallpaper(uri: String, dark: Boolean = androidx.compose.foundation.isSystemInDarkTheme()) {
+fun SplashWallpaper(
+    uri: String,
+    dark: Boolean = androidx.compose.foundation.isSystemInDarkTheme(),
+    ready: Boolean,
+) {
     val custom = uri.isNotBlank()
-    var visible by remember(uri) { mutableStateOf(true) }
+    var visible by remember(uri) { mutableStateOf(!ready) }
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = tween(320, easing = FastOutSlowInEasing),
         label = "splash-alpha",
     )
-    LaunchedEffect(uri) {
-        delay(1200)
-        visible = false
+    LaunchedEffect(uri, ready) {
+        if (ready) visible = false
     }
     if (alpha <= 0.01f && !visible) return
     val background = com.aritxonly.bdfun.appPageBackground(dark)
@@ -47,6 +50,8 @@ fun SplashWallpaper(uri: String, dark: Boolean = androidx.compose.foundation.isS
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer { this.alpha = alpha }
+            // 加载和淡出期间只展示开屏，不能让触摸落到尚未完成的首页。
+            .blockTouches(true)
             // 图片是透明 PNG：浅色模式跟页面白底，深色模式跟黑底。
             .background(background),
         contentAlignment = Alignment.Center,

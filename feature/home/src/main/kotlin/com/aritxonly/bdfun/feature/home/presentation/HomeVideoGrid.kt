@@ -19,6 +19,12 @@ import com.aritxonly.teakui.theme.TeakStyle
 import com.aritxonly.teakui.theme.TeakUiStyle
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 
+internal fun homeCardLayout(largeCards: Boolean, width: Dp): HomeCardLayout = when {
+    largeCards -> HomeCardLayout.Large
+    width >= 600.dp -> HomeCardLayout.Adaptive
+    else -> HomeCardLayout.TwoColumn
+}
+
 @Composable
 internal fun HomeVideoGrid(
     state: HomeFeedState, largeCards: Boolean, autoPlay: HomeLargeCardAutoPlay,
@@ -30,14 +36,15 @@ internal fun HomeVideoGrid(
     val sectionGap = if (TeakUiStyle.current == TeakStyle.Official) 5.dp else 0.dp
     val smallestWidthDp = LocalConfiguration.current.smallestScreenWidthDp
     // 列定义与内边距只在宽度/样式变化时重建，避免每次重组都让整张网格重新测量。
-    val columns = remember(width, height, largeCards, smallestWidthDp, host) {
-        when {
+    val layout = homeCardLayout(largeCards, width)
+    val columns = remember(width, height, layout, smallestWidthDp, host) {
+        when (layout) {
             // 大卡：大型设备横屏 4 列、中型横屏 2 列，竖屏和手机始终 1 列（规则见 core:domain）。
-            largeCards -> GridCells.Fixed(
+            HomeCardLayout.Large -> GridCells.Fixed(
                 homeLargeCardColumns(width.value, height.value, smallestWidthDp),
             )
-            width >= 600.dp -> host.gridCells(180.dp, 260.dp)
-            else -> GridCells.Fixed(2)
+            HomeCardLayout.Adaptive -> host.gridCells(180.dp, 260.dp)
+            HomeCardLayout.TwoColumn -> GridCells.Fixed(2)
         }
     }
     val contentPadding = remember(host, statusBarTop, sectionGap) {
@@ -52,6 +59,7 @@ internal fun HomeVideoGrid(
     LazyVerticalGrid(
         columns = columns,
         state = state.gridState,
+        cacheWindow = rememberHomeGridCacheWindow(state, width, largeCards),
         // 在网格的 post-fling 回调处理剩余速度，不等待外层分页或刷新结束。
         modifier = Modifier.fillMaxSize().overScrollVertical(),
         overscrollEffect = null,
@@ -62,15 +70,15 @@ internal fun HomeVideoGrid(
         val videos = state.videos
         val boundary = state.refreshBoundary?.takeIf { it in 1 until videos.size }
         if (boundary == null) {
-            homeVideoItems(state, largeCards, autoPlay, ui, onOpenVideo, host, videos)
+            homeVideoItems(state, layout, autoPlay, ui, onOpenVideo, host, videos)
         } else {
-            homeVideoItems(state, largeCards, autoPlay, ui, onOpenVideo, host, videos.subList(0, boundary))
+            homeVideoItems(state, layout, autoPlay, ui, onOpenVideo, host, videos.subList(0, boundary))
             item(key = "refresh-boundary", span = { GridItemSpan(maxLineSpan) }) {
                 HomeRefreshBoundary(state::requestRefresh)
             }
-            homeVideoItems(state, largeCards, autoPlay, ui, onOpenVideo, host, videos.subList(boundary, videos.size))
+            homeVideoItems(state, layout, autoPlay, ui, onOpenVideo, host, videos.subList(boundary, videos.size))
         }
-        if (state.videos.isNotEmpty()) {
+        if (videos.isNotEmpty()) {
             item(key = "footer", span = { GridItemSpan(maxLineSpan) }) { HomeFeedFooter(state, scope) }
         }
     }

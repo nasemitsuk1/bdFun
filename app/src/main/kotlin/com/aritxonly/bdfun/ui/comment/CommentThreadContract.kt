@@ -6,10 +6,11 @@ import com.aritxonly.bdfun.core.model.comment.CommentItem
 internal data class CommentThreadInput(
     val visible: Boolean, val comment: CommentItem, val replies: List<CommentItem>,
     val loading: Boolean, val end: Boolean, val commentOid: String, val commentType: Int,
-    val bvid: String, val videoTitle: String, val sortHot: Boolean,
+    val bvid: String, val videoTitle: String, val sortHot: Boolean, val loadFailed: Boolean = false,
 )
 internal data class CommentThreadViewport(
     val focusRpid: Long, val minTopPx: Float, val playerBottomDp: Dp?, val paneWidth: Dp?,
+    val paneEnd: Dp? = null,
 )
 internal class CommentThreadNavigation(
     val onToggleSort: () -> Unit, val onLoadMore: () -> Unit, val onDismiss: () -> Unit,

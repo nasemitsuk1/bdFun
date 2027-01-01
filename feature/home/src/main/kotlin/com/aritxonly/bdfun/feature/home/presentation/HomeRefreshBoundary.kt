@@ -27,7 +27,7 @@ internal fun HomeRefreshBoundary(onRefresh: () -> Unit) {
     val hapticsEnabled = LocalHapticsEnabled.current
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(
-            role = Role.Button,
+            interactionSource = null, indication = null, role = Role.Button,
             onClick = {
                 if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 onRefresh()

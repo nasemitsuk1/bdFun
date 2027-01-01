@@ -4,7 +4,11 @@ import androidx.compose.runtime.*
 import androidx.compose.animation.core.*
 import com.aritxonly.teakui.search.TeakSearchTransitionDefaults
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private const val SearchPageRetentionMs = 30_000L
 
 internal class BottomSearchShellStateHolder(
     private val main: MainShellUiStateHolder,
@@ -13,6 +17,12 @@ internal class BottomSearchShellStateHolder(
     private val animationsEnabled: () -> Boolean,
 ) {
     var showBottomSearch by mutableStateOf(false)
+    var searchOpenTick by mutableIntStateOf(0)
+        private set
+    var retainsSearchPage by mutableStateOf(false)
+        private set
+    private var retainJob: Job? = null
+    private var retentionSessionMid: Long? = null
     var bottomQuery by mutableStateOf("")
     var searchReturnTarget by mutableStateOf<Pair<String, String>?>(null)
     var searchHadResults by mutableStateOf(false)
@@ -37,6 +47,26 @@ internal class BottomSearchShellStateHolder(
     val bottomWindowAlpha = Animatable(0f)
     // 底栏单独一条弹簧（0.97 / 0.3），和内容那条（0.97 / 0.4）不是同一个时间线。
     val bottomTabBarProgress = Animatable(0f)
+
+    fun syncSearchPageRetention(visible: Boolean, sessionMid: Long?) {
+        if (retentionSessionMid != sessionMid) {
+            retentionSessionMid = sessionMid
+            retainJob?.cancel()
+            retainJob = null
+            retainsSearchPage = false
+        }
+        if (visible) {
+            retainJob?.cancel()
+            retainJob = null
+            retainsSearchPage = true
+        } else if (retainsSearchPage && retainJob?.isActive != true) {
+            retainJob = appScope.launch {
+                delay(SearchPageRetentionMs)
+                retainsSearchPage = false
+            }
+        }
+    }
+
     fun close() {
         searchReturnTarget = null
         // 输入/搜索结果在收起动画期间保持原样，避免动画中先闪出搜索首页。
@@ -95,6 +125,7 @@ internal class BottomSearchShellStateHolder(
         searchHadResults = false
         searchFocusRequested = false
         resetChrome()
+        searchOpenTick++
         showBottomSearch = true
         bottomQuery = ""
         bottomSubmitted = null

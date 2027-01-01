@@ -26,4 +26,12 @@ internal data class SpaceUiState(
     val shop: SpaceContentState<SpaceShopItem> = SpaceContentState(),
     val collection: SpaceContentState<VideoItem> = SpaceContentState(),
     val dynamics: SpaceFeedState = SpaceFeedState(),
+    val contract: SpaceContractState = SpaceContractState(),
 )
+
+/** 原始粉丝签订浮层状态：layer 为空表示未打开；signing 表示投币写请求进行中。 */
+internal data class SpaceContractState(
+    val layer: ContractLayer? = null, val busy: Boolean = false, val signed: Boolean = false,
+) {
+    val signing: Boolean get() = busy && layer != null
+}

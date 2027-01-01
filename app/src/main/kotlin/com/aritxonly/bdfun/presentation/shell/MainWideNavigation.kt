@@ -42,7 +42,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainWideNavigation(
     Row(
         modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .padding(MainWideNavigationEdgePadding)
-            .graphicsLayer { alpha = visual.tabBarAlpha }.blockTouches(visual.tabBarCovered),
+            .graphicsLayer { alpha = visual.tabBarAlpha.floatValue }.blockTouches(visual.tabBarCovered),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(

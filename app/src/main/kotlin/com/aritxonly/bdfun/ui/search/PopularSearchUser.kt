@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.presentation.common.card.rememberCardRadiusPx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,8 +18,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.aritxonly.teakui.icons.AppGlyph
-import com.aritxonly.teakui.icons.TeakIcons
-import com.aritxonly.teakui.icons.lucide.Award
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.bdfun.AppGraph
 import com.aritxonly.bdfun.core.common.Outcome
@@ -71,7 +70,7 @@ private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit
                     com.aritxonly.bdfun.design.UserStatValue(formatCount(user.videos), com.aritxonly.bdfun.design.UserStatKind.Videos, colors.onBackgroundVariant, 11.sp, lineHeight = 14.sp)
                 }
                 if (user.officialDesc.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
-                    AppGlyph(TeakIcons.Award, tint = androidx.compose.ui.graphics.Color(0xFFB8860B),
+                    AppGlyph(com.aritxonly.bdfun.R.drawable.miuix_app_permission_management, tint = androidx.compose.ui.graphics.Color(0xFFB8860B),
                         size = with(androidx.compose.ui.platform.LocalDensity.current) { 11.sp.toDp() },
                         modifier = Modifier.offset(x = (-1).dp))
                     Spacer(Modifier.width(3.dp))
@@ -135,7 +134,7 @@ internal fun SearchFollowButton(user: SearchUser) {
         mutableStateOf(user.followed == true)
     }
     var busy by remember(user.mid) { mutableStateOf(false) }
-    com.aritxonly.bdfun.design.FollowChip(
+    com.aritxonly.bdfun.design.FollowChip(mid = user.mid,
         followed = followed, surface = colors.surfaceContainerHigh, accent = AppAccent,
         secondary = colors.onBackgroundVariant, enabled = !busy, onClick = {
             busy = true
@@ -157,7 +156,8 @@ internal fun SearchFollowButton(user: SearchUser) {
 private fun PopularVideoCard(video: VideoItem, onOpenVideo: (VideoItem) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val anchor = rememberOneTakeAnchor()
+    val radiusPx = rememberCardRadiusPx(anchor, FeedCardShape)
     VideoGridCard(video, {
-        anchor.open(context, video, 12f * context.resources.displayMetrics.density) { onOpenVideo(video) }
+        anchor.open(context, video, radiusPx()) { onOpenVideo(video) }
     }, modifier = anchor.modifier, metadata = VideoGridMetadata.Date)
 }

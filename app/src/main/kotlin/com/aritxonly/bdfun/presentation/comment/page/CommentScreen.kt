@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.common.messageOr
-import com.aritxonly.teakui.chrome.TrackTeakPageScroll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -17,18 +16,16 @@ internal fun CommentScreen(
     request: CommentScreenRequest, onBack: () -> Unit,
     layout: CommentScreenLayout = CommentScreenLayout(), header: CommentScreenHeader? = null,
     showCommentCount: Boolean = true,
-    commentSectionIndex: Int = 0, scrollToSectionRequest: Int = 0,
+    scrollToSectionRequest: Int = 0,
 ) {
     val runtime = rememberCommentPageRuntime(request)
-    CommentPageEffects(runtime, layout, commentSectionIndex)
-    val sectionOffset = with(androidx.compose.ui.platform.LocalDensity.current) {
-        if (layout.immersiveStatusBar) -(com.aritxonly.teakui.chrome.TeakChromeDefaults.TopBarHeight - 8.dp).roundToPx() else 0
-    }
+    val detailScroll = LocalFeedDetailScrollState.current
+    val scrollToSection = rememberCommentSectionScroll(runtime.listState, header, layout.immersiveStatusBar, detailScroll)
+    CommentPageEffects(runtime, layout, header, detailScroll, scrollToSection)
     LaunchedEffect(scrollToSectionRequest) {
-        if (scrollToSectionRequest > 0) runtime.listState.animateScrollToItem(commentSectionIndex, sectionOffset)
+        if (scrollToSectionRequest > 0) scrollToSection()
     }
-    if (layout.scrollTop) RegisterScrollTop(runtime.listState, "comment")
-    if (layout.trackBackProgress) TrackTeakPageScroll(runtime.listState)
+    TrackFeedDetailScroll(detailScroll, runtime.listState, layout.trackBackProgress, layout.scrollTop)
     if (!layout.bare) BackHandler(onBack = onBack)
     val fullscreenProgress = if (LocalFullscreenCommentPanel.current) {
         rememberCommentThreadProgress(runtime.ui.replySheetVisible && !layout.playerFullscreen)

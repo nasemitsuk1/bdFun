@@ -55,7 +55,7 @@ class MediaPlaybackSession(
     private var shareUrl = shareUrl
     private var islandExtras = xiaomiMediaIslandExtras(title, artist, shareUrl)
     private var lastPlaying: Boolean? = null
-    private var released = false
+    @Volatile private var released = false
     private var artworkJob: Job? = null
     private var artwork = PlaybackNotificationArbiter.artworkFor(artworkUrl)
     private var lastDuration = 0L
@@ -275,9 +275,19 @@ class MediaPlaybackSession(
 
     private fun notifyState(playing: Boolean) {
         if (released) return
-        val notification = runCatching { buildStateNotification(playing) }.getOrNull() ?: return
+        // 一次性取出同一帧的媒体信息，工作线程不读取正在切换的页面状态。
+        val currentTitle = title
+        val currentArtist = artist
+        val currentArtwork = artwork
+        val extras = islandExtras
+        val token = session.sessionToken
         runCatching {
             notificationExecutor.execute {
+                if (released) return@execute
+                // Android 在 build 中缩放封面，不能占用收回动画的主线程。
+                val notification = runCatching {
+                    notificationBuilder(playing, currentTitle, currentArtist, currentArtwork, extras, token).build()
+                }.getOrNull() ?: return@execute
                 if (released) return@execute
                 runCatching { manager.notify(PlaybackNotificationArbiter.NOTIFICATION_ID, notification) }
             }
@@ -287,10 +297,17 @@ class MediaPlaybackSession(
     /** 保活服务使用页面当前的通知样式和同一个媒体会话。 */
     internal fun currentNotification(): Notification {
         val snapshot = playback.state.value
-        return buildStateNotification(playbackIntentIsPlaying(snapshot.ended, snapshot.playWhenReady))
+        return notificationBuilder(playbackIntentIsPlaying(snapshot.ended, snapshot.playWhenReady)).build()
     }
 
-    private fun buildStateNotification(playing: Boolean): Notification {
+    private fun notificationBuilder(
+        playing: Boolean,
+        title: String = this.title,
+        artist: String = this.artist,
+        artwork: android.graphics.Bitmap? = this.artwork,
+        islandExtras: android.os.Bundle? = this.islandExtras,
+        token: MediaSessionCompat.Token = session.sessionToken,
+    ): NotificationCompat.Builder {
         val contentIntent = appContext.packageManager
             .getLaunchIntentForPackage(appContext.packageName)
             ?.let {
@@ -338,11 +355,11 @@ class MediaPlaybackSession(
             )
             .setStyle(
                 MediaStyle()
-                    .setMediaSession(session.sessionToken)
+                    .setMediaSession(token)
                     .setShowActionsInCompactView(1, 2, 3),
             )
         islandExtras?.let(builder::addExtras)
-        return builder.build()
+        return builder
     }
 
     override fun release() {

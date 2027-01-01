@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun
 
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.rememberMediaCardShape
+import com.aritxonly.bdfun.design.rememberRoundedContentCardShape
 import com.aritxonly.bdfun.ui.rememberImageRequest
 
 import androidx.compose.foundation.background
@@ -28,7 +29,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.core.model.user.SpaceArticle
 import com.aritxonly.bdfun.core.model.user.SpaceShopItem
-import com.aritxonly.bdfun.ui.ContinuousCornerShape
 import com.aritxonly.bdfun.ui.formatCount
 import com.aritxonly.bdfun.ui.reuseMediaCardLayer
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -52,7 +52,7 @@ internal fun SpaceArticleRow(
             modifier = Modifier
                 .width(120.dp)
                 .height(68.dp)
-                .clip(ContinuousCornerShape(10.dp))
+                .clip(rememberMediaCardShape())
                 .background(colors.surfaceContainerHigh),
         ) {
             if (article.cover.isNotBlank()) {
@@ -94,7 +94,7 @@ internal fun SpaceShopCard(
     Column(
         modifier = modifier
             .reuseMediaCardLayer()
-            .clip(teakContainerShape(14.dp))
+            .clip(rememberRoundedContentCardShape())
             .background(colors.surfaceContainer)
             .clickable(interactionSource = null, indication = null, onClick = onClick),
     ) {
